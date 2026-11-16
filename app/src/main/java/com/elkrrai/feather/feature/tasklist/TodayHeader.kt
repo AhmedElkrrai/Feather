@@ -540,7 +540,7 @@ private fun TodayScene(status: TodayStatus, phase: DayPhase, flightTrigger: Int,
         )
         // The chick for the habits stands on the branch at the owl's right, in front of the top twig: awake, or asleep with two small z.
         if (chick != ChickState.NONE) {
-            // An awake chick rocks while a habit is open, at the pace of the owlet in the nest screen; an asleep one breathes slowly, as the sleeping
+            // An awake chick rocks while a habit is open, more slowly than the owlet in the nest screen; an asleep one breathes slowly, as the sleeping
             // owl does, and its z float up and fade. All still when bird animations are off or motion is reduced.
             val moving = rememberBirdMotionAllowed()
             val asleep = chick == ChickState.ASLEEP
@@ -627,8 +627,8 @@ private const val CHICK_Y = 52f
 private val ChickWidth = 26.dp
 private val ChickHeight = 33.dp
 
-/** The rocking of an awake chick: the same as the owlet in the nest screen (a swing every 2.1 seconds, 5 degrees to each side). */
-private const val CHICK_WIGGLE_MILLIS = 2_100
+/** The rocking of an awake chick: the owlet in the nest screen swings every 2.1 seconds; this one is slower, every 3.2 seconds, 5 degrees to each side. */
+private const val CHICK_WIGGLE_MILLIS = 3_200
 private const val CHICK_WIGGLE_DEGREES = 5f
 private const val CHICK_WIGGLE_START = 0.3f
 private const val CHICK_WIGGLE_STRETCH = 0.012f
