@@ -12,8 +12,8 @@ const val SQUIRREL_GROUND = 266
 /** The sprites: the picture of each, in the order the timelines number them. */
 val SQUIRREL_SPRITE_IDS: IntArray = intArrayOf(R.drawable.sq_run_0, R.drawable.sq_run_1, R.drawable.sq_run_2, R.drawable.sq_run_3, R.drawable.sq_run_4, R.drawable.sq_run_5, R.drawable.sq_run_6, R.drawable.sq_run_7, R.drawable.sq_run_8, R.drawable.sq_brake, R.drawable.sq_sit, R.drawable.sq_dig_0, R.drawable.sq_dig_1, R.drawable.sq_dig_2, R.drawable.sq_dig_3, R.drawable.sq_dig_4, R.drawable.sq_dig_5, R.drawable.sq_look_0, R.drawable.sq_look_1, R.drawable.sq_look_2, R.drawable.sq_bury_0, R.drawable.sq_bury_1, R.drawable.sq_bury_2)
 
-/** Animation one: [8820] ms. Each step is: how long, how many layers, then per layer: sprite, x, y, opacity in percent, size in per mille. */
-const val SQUIRREL_ONE_MILLIS = 8820
+/** Animation one: [6980] ms. Each step is: how long, how many layers, then per layer: sprite, x, y, opacity in percent, size in per mille. */
+const val SQUIRREL_ONE_MILLIS = 6980
 val SQUIRREL_ONE_STEPS: IntArray = intArrayOf(
     50, 1, 0, -440, 35, 100, 1000, 50, 1, 1, -428, 61, 100, 1000, 50, 1, 2, -416, 41, 100, 1000, 50, 1, 3,
     -404, 47, 100, 1000, 50, 1, 4, -392, 29, 100, 1000, 50, 1, 5, -380, 25, 100, 1000, 50, 1, 6, -368, 43, 100,
@@ -30,8 +30,8 @@ val SQUIRREL_ONE_STEPS: IntArray = intArrayOf(
     1, 9, 61, 0, 100, 1000, 70, 1, 9, 68, 0, 100, 1000, 70, 1, 9, 73, 0, 100, 1000, 70, 1, 9, 74,
     0, 100, 1000, 60, 2, 9, 74, 6, 67, 1000, 10, 230, 26, 33, 1000, 60, 2, 9, 74, 6, 33, 1000, 10, 230,
     26, 67, 1000, 650, 1, 10, 230, 26, 100, 1000, 70, 2, 10, 230, 26, 67, 1000, 11, 230, 25, 33, 1000, 70, 2,
-    10, 230, 26, 33, 1000, 11, 230, 25, 67, 1000, 800, 1, 11, 230, 25, 100, 1000, 700, 1, 12, 230, 20, 100, 1000,
-    900, 1, 13, 230, 14, 100, 1000, 800, 1, 14, 230, 26, 100, 1000, 700, 1, 15, 230, 23, 100, 1000, 1600, 1, 16,
+    10, 230, 26, 33, 1000, 11, 230, 25, 67, 1000, 480, 1, 11, 230, 25, 100, 1000, 400, 1, 12, 230, 20, 100, 1000,
+    520, 1, 13, 230, 14, 100, 1000, 460, 1, 14, 230, 26, 100, 1000, 400, 1, 15, 230, 23, 100, 1000, 1400, 1, 16,
     230, 25, 100, 1000,
 )
 

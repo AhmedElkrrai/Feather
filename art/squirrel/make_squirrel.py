@@ -161,7 +161,7 @@ bl = ex
 fade('one', lambda a: at_left(E, bl, sprites[E][1][1] + sprites[E][0].size[1] - 6, a), lambda a: at_left(D, L, None, a), 120, 2)
 add('one', 650, at_left(D, L))
 fade('one', lambda a: at_left(D, L, None, a), lambda a: at_left(dig[0], L, None, a), 140, 2)
-for k, ms in ((0, 800), (1, 700), (2, 900), (3, 800), (4, 700), (5, 1600)):
+for k, ms in ((0, 480), (1, 400), (2, 520), (3, 460), (4, 400), (5, 1400)):
     add('one', ms, at_left(dig[k], L))
 
 # ---------------- two
