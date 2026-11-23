@@ -11,9 +11,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -22,6 +24,8 @@ import androidx.compose.ui.unit.IntSize
 import com.elkrrai.feather.domain.habit.SquirrelVisit
 import com.elkrrai.feather.ui.brand.rememberBirdMotionAllowed
 import kotlinx.coroutines.delay
+import kotlin.math.PI
+import kotlin.math.cos
 
 /**
  * A squirrel on the ground of a picture, in front of whatever is drawn under it: one of two short scenes (see
@@ -51,6 +55,7 @@ fun SquirrelScene(
             for (i in used) all[i] = ImageBitmap.imageResource(resources, SQUIRREL_SPRITE_IDS[i])
         }
     }
+    val breathes = visit == SquirrelVisit.LOOKS_AROUND_AND_BURIES
     val moving = rememberBirdMotionAllowed()
     var now by remember(visit) { mutableLongStateOf(if (moving) -1L else total.toLong()) }
 
@@ -82,7 +87,9 @@ fun SquirrelScene(
         // after the scene its last picture fades out
         val fade = if (moving && now > total) (1f - (now - total) / FADE_OUT_MILLIS.toFloat()).coerceIn(0f, 1f) else 1f
         if (fade <= 0f) return@Canvas
-        drawStep(timeline, timeline.stepAt(t), sprites, k, originY, fade)
+        // the squirrel that stays put breathes slowly and smoothly (the other one is on the move)
+        val breath = if (breathes && moving) 1f + BREATH * (0.5f - 0.5f * cos(2f * PI.toFloat() * now / BREATH_MILLIS)) else 1f
+        drawStep(timeline, timeline.stepAt(t), sprites, k, originY, fade, breath)
     }
 }
 
@@ -128,27 +135,42 @@ private class Timeline(private val flat: IntArray) {
     }
 }
 
-private fun DrawScope.drawStep(timeline: Timeline, step: Int, sprites: Array<ImageBitmap?>, k: Float, originY: Float, fade: Float) {
+private fun DrawScope.drawStep(
+    timeline: Timeline,
+    step: Int,
+    sprites: Array<ImageBitmap?>,
+    k: Float,
+    originY: Float,
+    fade: Float,
+    breath: Float,
+) {
     for (layer in 0 until timeline.layers(step)) {
         val image = sprites[timeline.value(step, layer, 0)] ?: continue
         val x = timeline.value(step, layer, 1) * k
         val y = originY + timeline.value(step, layer, 2) * k
         val opacity = timeline.value(step, layer, 3) / 100f * fade
-        val grow = timeline.value(step, layer, 4) / 1000f
-        val width = image.width * k * grow
-        val height = image.height * k * grow
-        // a changed size grows from the feet: the middle of the bottom edge stays put
-        val left = x + image.width * k * (1f - grow) / 2f
-        val top = y + image.height * k * (1f - grow)
-        drawImage(
-            image = image,
-            srcOffset = IntOffset.Zero,
-            srcSize = IntSize(image.width, image.height),
-            dstOffset = IntOffset(left.toInt(), top.toInt()),
-            dstSize = IntSize(width.toInt().coerceAtLeast(1), height.toInt().coerceAtLeast(1)),
-            alpha = opacity,
-            filterQuality = FilterQuality.Medium,
-        )
+        val grow = timeline.value(step, layer, 4) / 1000f * breath
+        val width = image.width * k
+        val height = image.height * k
+        // The picture is placed and sized by the drawing matrix, with fractions of a pixel, not by whole-pixel rectangles: a size that
+        // changes a hair at a time would otherwise creep by a pixel and settle, which shimmers. It grows from the middle of its bottom
+        // edge, so its feet stay on the ground.
+        withTransform({
+            translate(x + width / 2f, y + height)
+            scale(grow, grow, Offset.Zero)
+            translate(-width / 2f, -height)
+            scale(k, k, Offset.Zero)
+        }) {
+            drawImage(
+                image = image,
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(image.width, image.height),
+                dstOffset = IntOffset.Zero,
+                dstSize = IntSize(image.width, image.height),
+                alpha = opacity,
+                filterQuality = FilterQuality.Medium,
+            )
+        }
     }
 }
 
@@ -157,6 +179,10 @@ private const val LAYER = 5
 
 /** The stage is a little wider than the scenes need, so the squirrel is smaller than the picture it stands on. */
 private const val STAGE_ACROSS = 1100f
+
+/** The slow breathing of the squirrel that stays put: how much it swells, and how long one breath is. */
+private const val BREATH = 0.012f
+private const val BREATH_MILLIS = 3200f
 
 private const val FADE_OUT_MILLIS = 700
 private const val REST_MILLIS = 3500

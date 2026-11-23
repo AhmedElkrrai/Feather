@@ -99,6 +99,56 @@ buryraw = [cutout(sheet.crop((i * cw7, 0, (i + 1) * cw7, sheet.height))) for i i
 f_b = TARGET / (lambda b: b[3] - b[1])(bbox(buryraw[2]))
 bury = [register(f'sq_bury_{i}', scaled(f, f_b)) for i, f in enumerate(buryraw)]
 
+def body_feature(im):
+    """How big the hind quarters are and where their middle is (the lower half, the left 60 percent of the picture)."""
+    w, h = im.size
+    a = im.getchannel('A').point(lambda p: 255 if p > 128 else 0)
+    reg = a.crop((0, int(h * 0.5), int(w * 0.6), h))
+    px = reg.load()
+    rw, rh = reg.size
+    sx = sy = c = 0
+    for y in range(rh):
+        for x in range(rw):
+            if px[x, y]:
+                sx += x; sy += y; c += 1
+    return c, sx / c, sy / c + int(h * 0.5)
+
+
+anchor = {}      # name -> (x, y) of the picture's top-left on the stage, relative to the left edge of the scene and the ground
+
+
+def normalise(group):
+    """The poses of a group are drawn a little differently by the generator (a few percent bigger, a few pixels off), which makes the
+    body jump when one replaces another. Scale each to the body size of the first and put its hind quarters in the same place."""
+    ref = group[0]
+    ref_im = sprites[ref][0]
+    area0, cx0, cy0 = body_feature(ref_im)
+    anchor[ref] = (0, -ref_im.size[1])
+    for name in group[1:]:
+        im, off, full = sprites[name]
+        f = math.sqrt(area0 / body_feature(im)[0])
+        im = scaled(im, f)
+        area, cx, cy = body_feature(im)
+        sprites[name] = (im, off, full)
+        anchor[name] = (round(cx0 - cx), round(-ref_im.size[1] + cy0 - cy))
+        print(name, 'scaled', round(f, 3), 'moved', anchor[name])
+
+
+normalise(look)
+normalise(bury)
+
+
+def stage_centroid(name):
+    _, cx, cy = body_feature(sprites[name][0])
+    return anchor[name][0] + cx, anchor[name][1] + cy
+
+
+# the buried-acorn poses are a side view and the looking ones a front view: put the hind quarters of the two groups in the same place
+lx, ly = stage_centroid(look[0])
+bx_, by_ = stage_centroid(bury[0])
+for name in bury:
+    anchor[name] = (anchor[name][0] + round(lx - bx_), anchor[name][1] + round(ly - by_))
+
 names = list(sprites)
 index = {n: i for i, n in enumerate(names)}
 print(len(names), 'sprites')
@@ -128,6 +178,8 @@ def add(which, ms, *layers):
 
 
 def at_left(name, left, ground_row=None, alpha=100, scale=1000):
+    if name in anchor:
+        return layer(name, left + anchor[name][0], GROUND + anchor[name][1], alpha, scale)
     im, (bx, by), full = sprites[name]
     bottom = by + im.size[1]
     gr = ground_row if ground_row is not None else bottom
@@ -165,24 +217,21 @@ for k, ms in ((0, 480), (1, 400), (2, 520), (3, 460), (4, 400), (5, 1400)):
     add('one', ms, at_left(dig[k], L))
 
 # ---------------- two
-def breathe(name, ms):
-    t = 0
-    while t < ms:
-        k = 1.0 + 0.012 * (0.5 - 0.5 * math.cos(2 * math.pi * (t / 3200.0)))
-        add('two', 100, at_left(name, L, None, 100, round(k * 1000)))
-        t += 100
+def hold(name, ms):
+    add('two', ms, at_left(name, L))
 
 
 for i in range(1, 6):
     t = i / 6
     add('two', 70, at_left(look[0], L, None, round(t * 100), round((0.9 + 0.1 * t) * 1000)))
-breathe(look[0], 700)
-fade('two', lambda a: at_left(look[0], L, None, a), lambda a: at_left(look[1], L, None, a), 140, 2); breathe(look[1], 900)
-fade('two', lambda a: at_left(look[1], L, None, a), lambda a: at_left(look[2], L, None, a), 160, 2); breathe(look[2], 900)
-fade('two', lambda a: at_left(look[2], L, None, a), lambda a: at_left(look[0], L, None, a), 160, 2); breathe(look[0], 500)
-fade('two', lambda a: at_left(look[0], L, None, a), lambda a: at_left(bury[0], L, None, a), 200, 3); breathe(bury[0], 900)
-fade('two', lambda a: at_left(bury[0], L, None, a), lambda a: at_left(bury[1], L, None, a), 120, 2); breathe(bury[1], 900)
-fade('two', lambda a: at_left(bury[1], L, None, a), lambda a: at_left(bury[2], L, None, a), 120, 2); breathe(bury[2], 1700)
+hold(look[0], 700)
+hold(look[1], 950)            # a head turn is a cut: the body stays put
+hold(look[2], 950)
+hold(look[0], 550)
+fade('two', lambda a: at_left(look[0], L, None, a), lambda a: at_left(bury[0], L, None, a), 200, 3)
+hold(bury[0], 900)
+hold(bury[1], 900)
+hold(bury[2], 1700)
 
 
 def kotlin_array(which):
