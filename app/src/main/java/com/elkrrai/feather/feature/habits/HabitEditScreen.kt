@@ -3,6 +3,10 @@ package com.elkrrai.feather.feature.habits
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.AlertDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -138,6 +142,16 @@ internal fun HabitEditContent(
 ) {
     val days = state.kind == HabitKind.DAYS
     val health by rememberReminderHealth()
+    // saving with a wrong "needed per day" says what is wrong instead of saving
+    var neededWarning by rememberSaveable { mutableStateOf(false) }
+    if (neededWarning) {
+        AlertDialog(
+            onDismissRequest = { neededWarning = false },
+            title = { Text(stringResource(R.string.habit_needed_label)) },
+            text = { Text(stringResource(R.string.habit_needed_warning, state.namedStages.size)) },
+            confirmButton = { TextButton(onClick = { neededWarning = false }) { Text(stringResource(R.string.action_ok)) } },
+        )
+    }
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -149,7 +163,10 @@ internal fun HabitEditContent(
                     }
                 },
                 actions = {
-                    TextButton(onClick = actions.onSave, enabled = state.canSave) { Text(stringResource(R.string.action_save)) }
+                    TextButton(
+                        onClick = { if (state.staged && !state.neededValid) neededWarning = true else actions.onSave() },
+                        enabled = state.canSave,
+                    ) { Text(stringResource(R.string.action_save)) }
                 },
             )
         },

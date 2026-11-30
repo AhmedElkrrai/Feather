@@ -47,7 +47,7 @@ data class HabitEditUiState(
     /** "Name each time": the day is a list of named times (only for a habit that counts days). */
     val named: Boolean = false,
     val stages: List<StageUi> = emptyList(),
-    /** How many stages a day needs, as typed; null means all of them. */
+    /** How many stages a day needs, as typed (an emptied field stays empty); null, while it was never touched, means all of them. */
     val needed: String? = null,
     val showInToday: Boolean = true,
     val todayFromStart: Boolean = false,
@@ -70,14 +70,15 @@ data class HabitEditUiState(
     val hasTime: Boolean get() = if (staged) namedStages.any { it.time.isSet } else time.isSet
     /** A reminder comes at the start of a time, so there has to be one. */
     val canRemind: Boolean get() = kind == HabitKind.DAYS && hasTime
-    val neededValid: Boolean get() = needed?.toIntOrNull()?.let { it in 1..namedStages.size } ?: (needed == null)
+    /** Empty, zero and more than there are parts are not valid; saving then says so (see the form). */
+    val neededValid: Boolean get() = needed == null || needed.toIntOrNull() in 1..namedStages.size
 
     /** How many times a day counts: for a habit with stages, how many of them (all by default); else the typed number. */
     val dailyTarget: Int get() = if (staged) needed?.toIntOrNull() ?: namedStages.size else dailyValue
 
     val canSave: Boolean
         get() = !isLoading && name.isNotBlank() && targetValid &&
-            if (staged) namedStages.isNotEmpty() && neededValid else dailyValue in 1..MAX_DAILY_TARGET
+            if (staged) namedStages.isNotEmpty() else dailyValue in 1..MAX_DAILY_TARGET
 }
 
 /**
@@ -210,9 +211,7 @@ class HabitEditViewModel @Inject constructor(
         state.copy(stages = stages, daily = stages.size.coerceAtLeast(1).toString())
     }
 
-    fun onNeededChange(text: String) = _uiState.update {
-        it.copy(needed = text.filter(Char::isDigit).trimStart('0').take(2).ifEmpty { null })
-    }
+    fun onNeededChange(text: String) = _uiState.update { it.copy(needed = text.filter(Char::isDigit).take(2)) }
 
     fun onShowInTodayChange(on: Boolean) = _uiState.update { it.copy(showInToday = on) }
 
@@ -227,7 +226,7 @@ class HabitEditViewModel @Inject constructor(
     fun save() {
         val state = _uiState.value
         val target = state.targetValue
-        if (!state.canSave || target == null) return
+        if (!state.canSave || target == null || (state.staged && !state.neededValid)) return
         viewModelScope.launch {
             val draft = HabitDraft(
                 name = state.name,

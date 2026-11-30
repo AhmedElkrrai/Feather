@@ -647,6 +647,7 @@
     <string name="habit_time_unset">لم يُحدَّد وقت</string>
     <string name="habit_needed_label">المطلوب في اليوم</string>
     <string name="habit_needed_hint">اختياري. اتركه عند %1$d ليُحتسب كل جزء. قلِّله فيُحتسب اليوم بعدد أقل.</string>
+    <string name="habit_needed_warning">أدخل رقمًا من 1 إلى %1$d، وهو عدد الأجزاء.</string>
     <string name="habit_today_section">في اليوم</string>
     <string name="habit_today_show">أظهرها في اليوم</string>
     <string name="habit_today_show_hint">يضيف بطاقة لهذه العادة في شاشة اليوم حتى يتحقق هدف الأسبوع.</string>

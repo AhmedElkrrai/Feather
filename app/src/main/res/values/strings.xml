@@ -571,6 +571,7 @@
     <string name="habit_time_unset">No time set</string>
     <string name="habit_needed_label">Needed per day</string>
     <string name="habit_needed_hint">Optional. Leave it at all %1$d and every part counts. Lower it and a day counts with fewer done.</string>
+    <string name="habit_needed_warning">Enter a number from 1 to %1$d, the number of parts.</string>
     <string name="habit_today_section">In Today</string>
     <string name="habit_today_show">Show in Today</string>
     <string name="habit_today_show_hint">Adds a card to Today until your goal for the week is met.</string>
