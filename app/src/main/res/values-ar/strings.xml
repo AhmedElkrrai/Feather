@@ -563,7 +563,6 @@
     <string name="counter_setup_title">العدّ حتى هدف</string>
     <string name="counter_remove">إزالة العدّاد</string>
     <string name="counter_chip">حتى %1$d بخطوة %2$d</string>
-    <string name="quick_add_tool_counter">العدّ حتى هدف</string>
     <string name="focus_title">التركيز</string>
     <string name="focus_action">ركّز على هذه المهمة</string>
     <string name="focus_notifications_off">الإشعارات متوقفة، لذا لن ينبّهك شيء عند انتهاء الوقت أثناء إغلاق التطبيق.</string>
@@ -787,10 +786,6 @@
     <string name="scene_trash_empty">مرتّب كعشٍّ في الربيع.</string>
 
     <!-- Quick add tools -->
-    <string name="quick_add_tool_date">اختر تاريخًا</string>
-    <string name="quick_add_tool_priority">حدد الأولوية</string>
-    <string name="quick_add_tool_tag">أضف وسمًا</string>
-    <string name="quick_add_tool_repeat">التكرار</string>
     <!-- M9 step 6: your rhythm -->
 
     <string name="rhythm_title">تقدّمك</string>
@@ -914,11 +909,16 @@
     <string name="weekly_feather_title">ريشة الأسبوع الماضي</string>
     <string name="weekly_feather_body_rest">أسبوع هادئ. الراحة جيدة أيضًا.</string>
     <string name="weekly_feather_body_plain">أُنجزت %1$d مهمة و%2$d أيام راحة.</string>
-    <string name="quick_add_tool_time">تحديد الوقت</string>
     <string name="reminder_permission_title">السماح بالتذكيرات؟</string>
     <string name="reminder_permission_intro">تم تحديد الوقت. لتذكيرك في %1$s يحتاج Feather إلى:</string>
     <string name="reminder_permission_notifications">من دونها لا يظهر أي تذكير.</string>
     <string name="reminder_permission_exact">من دونها قد يصل التذكير متأخرًا بضع دقائق.</string>
     <string name="action_allow">سماح</string>
     <string name="action_not_now">ليس الآن</string>
+    <string name="tool_label_date">التاريخ</string>
+    <string name="tool_label_time">الوقت</string>
+    <string name="tool_label_priority">الأولوية</string>
+    <string name="tool_label_tag">وسم</string>
+    <string name="tool_label_repeat">تكرار</string>
+    <string name="tool_label_target">هدف</string>
 </resources>

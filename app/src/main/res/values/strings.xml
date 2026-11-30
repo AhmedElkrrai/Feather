@@ -487,7 +487,6 @@
     <string name="counter_setup_title">Count toward a target</string>
     <string name="counter_remove">Remove the counter</string>
     <string name="counter_chip">To %1$d by %2$d</string>
-    <string name="quick_add_tool_counter">Count toward a target</string>
     <string name="focus_title">Focus</string>
     <string name="focus_action">Focus on this task</string>
     <string name="focus_notifications_off">Notifications are off, so nothing will tell you when the time is up while the app is closed.</string>
@@ -715,10 +714,6 @@
     <string name="scene_trash_empty">Tidy as a nest in spring.</string>
 
     <!-- Quick add tools -->
-    <string name="quick_add_tool_date">Pick a date</string>
-    <string name="quick_add_tool_priority">Set priority</string>
-    <string name="quick_add_tool_tag">Add a tag</string>
-    <string name="quick_add_tool_repeat">Repeat</string>
     <!-- M9 step 6: your rhythm -->
 
     <string name="rhythm_title">Progress</string>
@@ -822,11 +817,16 @@
     <string name="weekly_feather_title">Last week\'s feather</string>
     <string name="weekly_feather_body_rest">A quiet week. Resting is fine too.</string>
     <string name="weekly_feather_body_plain">%1$d finished and %2$d days of rest.</string>
-    <string name="quick_add_tool_time">Set time</string>
     <string name="reminder_permission_title">Allow reminders?</string>
     <string name="reminder_permission_intro">The time is set. To be reminded at %1$s, Feather needs:</string>
     <string name="reminder_permission_notifications">Without it no reminder can appear.</string>
     <string name="reminder_permission_exact">Without it a reminder can arrive minutes late.</string>
     <string name="action_allow">Allow</string>
     <string name="action_not_now">Not now</string>
+    <string name="tool_label_date">Date</string>
+    <string name="tool_label_time">Time</string>
+    <string name="tool_label_priority">Priority</string>
+    <string name="tool_label_tag">Tag</string>
+    <string name="tool_label_repeat">Repeat</string>
+    <string name="tool_label_target">Target</string>
 </resources>

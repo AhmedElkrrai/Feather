@@ -6,6 +6,16 @@ import android.content.Context
 import android.content.Intent
 import android.speech.RecognizerIntent
 import android.widget.Toast
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.annotation.StringRes
+import androidx.annotation.DrawableRes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -301,6 +311,15 @@ fun QuickAddSheet(
                         imeAction = ImeAction.Done,
                     ),
                     keyboardActions = KeyboardActions(onDone = { submit() }),
+                    trailingIcon = {
+                        IconButton(onClick = ::startVoice) {
+                            Icon(
+                                painterResource(R.drawable.ic_mic),
+                                contentDescription = stringResource(R.string.voice_input),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    },
                 )
                 FilledIconButton(
                     onClick = ::submit,
@@ -362,7 +381,6 @@ fun QuickAddSheet(
                     toolCounter = counter
                     chosen(QuickAddField.COUNTER)
                 },
-                onVoice = ::startVoice,
                 tags = tags,
                 chosenTags = toolTags,
                 onTagToggle = { name ->
@@ -379,8 +397,8 @@ fun QuickAddSheet(
 }
 
 /**
- * Date, priority, tag, repeat and voice: 48dp tools. Date, priority and repeat hand their choice up
- * (and tags) to be shown as badges; voice adds what it hears to the text.
+ * Date, time, priority, tag, repeat and target: named buttons, three to a row (two where tasks have no date, so no date and time).
+ * What each chooses is handed up and shown as a badge.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -393,7 +411,6 @@ private fun QuickAddTools(
     onRepeat: (Frequency) -> Unit,
     counter: Counter?,
     onCounter: (Counter?) -> Unit,
-    onVoice: () -> Unit,
     tags: List<Tag>,
     chosenTags: List<String>,
     onTagToggle: (String) -> Unit,
@@ -405,98 +422,98 @@ private fun QuickAddTools(
     var newTagDialog by remember { mutableStateOf(false) }
     var counterDialog by remember { mutableStateOf(false) }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.x1), verticalAlignment = Alignment.CenterVertically) {
+    val buttons = buildList<@Composable (Modifier) -> Unit> {
         if (showDateTool) {
-            IconButton(onClick = { showDatePicker = true }) {
-                Icon(painterResource(R.drawable.ic_calendar), stringResource(R.string.quick_add_tool_date))
+            add { modifier ->
+                ToolButton(R.drawable.ic_calendar, R.string.tool_label_date, { showDatePicker = true }, modifier)
             }
-            IconButton(onClick = onTime) {
-                Icon(painterResource(R.drawable.ic_clock), stringResource(R.string.quick_add_tool_time))
-            }
+            add { modifier -> ToolButton(R.drawable.ic_clock, R.string.tool_label_time, onTime, modifier) }
         }
-
-        Box {
-            IconButton(onClick = { priorityMenu = true }) {
-                Icon(painterResource(R.drawable.ic_flag), stringResource(R.string.quick_add_tool_priority))
-            }
-            DropdownMenu(expanded = priorityMenu, onDismissRequest = { priorityMenu = false }) {
-                val levels = listOf(
-                    R.string.priority_high to Priority.HIGH,
-                    R.string.priority_medium to Priority.MEDIUM,
-                    R.string.priority_low to Priority.LOW,
-                    R.string.priority_none to Priority.NONE,
-                )
-                levels.forEach { (label, priority) ->
-                    DropdownMenuItem(
-                        text = { Text(stringResource(label)) },
-                        onClick = {
-                            priorityMenu = false
-                            onPriority(priority)
-                        },
+        add { modifier ->
+            Box(modifier) {
+                ToolButton(R.drawable.ic_flag, R.string.tool_label_priority, { priorityMenu = true }, Modifier.fillMaxWidth())
+                DropdownMenu(expanded = priorityMenu, onDismissRequest = { priorityMenu = false }) {
+                    val levels = listOf(
+                        R.string.priority_high to Priority.HIGH,
+                        R.string.priority_medium to Priority.MEDIUM,
+                        R.string.priority_low to Priority.LOW,
+                        R.string.priority_none to Priority.NONE,
                     )
+                    levels.forEach { (label, priority) ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(label)) },
+                            onClick = {
+                                priorityMenu = false
+                                onPriority(priority)
+                            },
+                        )
+                    }
                 }
             }
         }
-
-        Box {
-            IconButton(onClick = { tagMenu = true }) {
-                Icon(painterResource(R.drawable.ic_tag), stringResource(R.string.quick_add_tool_tag))
-            }
-            DropdownMenu(expanded = tagMenu, onDismissRequest = { tagMenu = false }) {
-                tags.forEach { tag ->
-                    val picked = chosenTags.any { it.equals(tag.name, ignoreCase = true) }
+        add { modifier ->
+            Box(modifier) {
+                ToolButton(R.drawable.ic_tag, R.string.tool_label_tag, { tagMenu = true }, Modifier.fillMaxWidth())
+                DropdownMenu(expanded = tagMenu, onDismissRequest = { tagMenu = false }) {
+                    tags.forEach { tag ->
+                        val picked = chosenTags.any { it.equals(tag.name, ignoreCase = true) }
+                        DropdownMenuItem(
+                            text = { Text(tag.name) },
+                            trailingIcon = if (picked) {
+                                { Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(18.dp)) }
+                            } else {
+                                null
+                            },
+                            onClick = {
+                                tagMenu = false
+                                onTagToggle(tag.name)
+                            },
+                        )
+                    }
                     DropdownMenuItem(
-                        text = { Text(tag.name) },
-                        trailingIcon = if (picked) {
-                            { Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(18.dp)) }
-                        } else {
-                            null
-                        },
+                        text = { Text(stringResource(R.string.new_tag)) },
                         onClick = {
                             tagMenu = false
-                            onTagToggle(tag.name)
-                        },
-                    )
-                }
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.new_tag)) },
-                    onClick = {
-                        tagMenu = false
-                        newTagDialog = true
-                    },
-                )
-            }
-        }
-
-        Box {
-            IconButton(onClick = { repeatMenu = true }) {
-                Icon(painterResource(R.drawable.ic_repeat), stringResource(R.string.quick_add_tool_repeat))
-            }
-            DropdownMenu(expanded = repeatMenu, onDismissRequest = { repeatMenu = false }) {
-                val options = listOf(
-                    R.string.repeat_freq_daily to Frequency.DAILY,
-                    R.string.repeat_freq_weekly to Frequency.WEEKLY,
-                    R.string.repeat_freq_monthly to Frequency.MONTHLY,
-                    R.string.repeat_freq_yearly to Frequency.YEARLY,
-                )
-                options.forEach { (label, frequency) ->
-                    DropdownMenuItem(
-                        text = { Text(stringResource(label)) },
-                        onClick = {
-                            repeatMenu = false
-                            onRepeat(frequency)
+                            newTagDialog = true
                         },
                     )
                 }
             }
         }
-
-        IconButton(onClick = { counterDialog = true }) {
-            Icon(painterResource(R.drawable.ic_counter), stringResource(R.string.quick_add_tool_counter))
+        add { modifier ->
+            Box(modifier) {
+                ToolButton(R.drawable.ic_repeat, R.string.tool_label_repeat, { repeatMenu = true }, Modifier.fillMaxWidth())
+                DropdownMenu(expanded = repeatMenu, onDismissRequest = { repeatMenu = false }) {
+                    val options = listOf(
+                        R.string.repeat_freq_daily to Frequency.DAILY,
+                        R.string.repeat_freq_weekly to Frequency.WEEKLY,
+                        R.string.repeat_freq_monthly to Frequency.MONTHLY,
+                        R.string.repeat_freq_yearly to Frequency.YEARLY,
+                    )
+                    options.forEach { (label, frequency) ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(label)) },
+                            onClick = {
+                                repeatMenu = false
+                                onRepeat(frequency)
+                            },
+                        )
+                    }
+                }
+            }
         }
-
-        IconButton(onClick = onVoice) {
-            Icon(painterResource(R.drawable.ic_mic), stringResource(R.string.voice_input))
+        add { modifier -> ToolButton(R.drawable.ic_counter, R.string.tool_label_target, { counterDialog = true }, modifier) }
+    }
+    // three to a row; with four (no date and time) two to a row, so none is left alone
+    val perRow = if (buttons.size == 4) 2 else 3
+    Column(
+        modifier = Modifier.padding(top = Space.x2),
+        verticalArrangement = Arrangement.spacedBy(Space.x2),
+    ) {
+        buttons.chunked(perRow).forEach { line ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
+                line.forEach { button -> button(Modifier.weight(1f)) }
+            }
         }
     }
 
@@ -566,6 +583,25 @@ private fun QuickAddTools(
         ) {
             DatePicker(state = pickerState)
         }
+    }
+}
+
+/** One named tool: an outlined button with its icon and name. */
+@Composable
+private fun ToolButton(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .height(40.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 6.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(7.dp))
+        Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
