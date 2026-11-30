@@ -1,6 +1,7 @@
 package com.elkrrai.feather.feature.quickadd
 
 import com.elkrrai.feather.domain.model.Priority
+import com.elkrrai.feather.domain.model.ReminderKind
 import com.elkrrai.feather.domain.quickadd.ParsedQuickAdd
 import com.elkrrai.feather.domain.recurrence.Frequency
 import com.elkrrai.feather.domain.recurrence.Recurrence
@@ -49,6 +50,8 @@ class QuickAddTaskTest {
         val stored = tasks.getTask(task.id)!!
         assertEquals(tomorrow, stored.dueDate)
         assertEquals(LocalTime.of(17, 0), stored.dueTime)
+        // a time comes with a reminder at that time
+        assertEquals(listOf(ReminderKind.BEFORE_DUE to 0), stored.reminders.map { it.kind to it.offsetMinutes })
         assertEquals(Priority.HIGH, stored.priority)
         assertEquals(setOf("family", "calls"), stored.tags.map { it.name }.toSet())
         assertEquals(rule, stored.recurrence)
@@ -87,6 +90,7 @@ class QuickAddTaskTest {
         val stored = tasks.getTask(quickAdd(parsed).id)!!
 
         assertNull(stored.dueTime)
+        assertTrue(stored.reminders.isEmpty())
         assertNull(stored.recurrence)
         assertEquals(Priority.LOW, stored.priority)
     }

@@ -914,4 +914,11 @@
     <string name="weekly_feather_title">ريشة الأسبوع الماضي</string>
     <string name="weekly_feather_body_rest">أسبوع هادئ. الراحة جيدة أيضًا.</string>
     <string name="weekly_feather_body_plain">أُنجزت %1$d مهمة و%2$d أيام راحة.</string>
+    <string name="quick_add_tool_time">تحديد الوقت</string>
+    <string name="reminder_permission_title">السماح بالتذكيرات؟</string>
+    <string name="reminder_permission_intro">تم تحديد الوقت. لتذكيرك في %1$s يحتاج Feather إلى:</string>
+    <string name="reminder_permission_notifications">من دونها لا يظهر أي تذكير.</string>
+    <string name="reminder_permission_exact">من دونها قد يصل التذكير متأخرًا بضع دقائق.</string>
+    <string name="action_allow">سماح</string>
+    <string name="action_not_now">ليس الآن</string>
 </resources>

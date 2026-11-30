@@ -72,6 +72,10 @@ import com.elkrrai.feather.ui.theme.Space
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
+import com.elkrrai.feather.ui.components.ReminderPermissionDialog
+import com.elkrrai.feather.ui.components.TimeOfDayDialog
+import com.elkrrai.feather.ui.components.rememberReminderHealth
 import java.time.ZoneOffset
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.heightIn
@@ -131,6 +135,14 @@ fun QuickAddSheet(
     var toolRepeat by remember { mutableStateOf<Frequency?>(null) }
     var toolTags by remember { mutableStateOf(emptyList<String>()) }
     var toolCounter by remember { mutableStateOf<Counter?>(null) }
+    var toolTime by remember { mutableStateOf<LocalTime?>(null) }
+    var showTimePicker by remember { mutableStateOf(false) }
+    // A time comes with a reminder. If that reminder could not reach the person, the sheet asks once: right after the time tool, or
+    // when a task with a typed time is sent (then [sendAfterAsk] is set, and the task is added once the question is over).
+    val health by rememberReminderHealth()
+    var asking by remember { mutableStateOf(false) }
+    var sendAfterAsk by remember { mutableStateOf(false) }
+    var askedAlready by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     val hintStore = remember { QuickAddHintStore(context) }
     var addsSoFar by remember { mutableIntStateOf(hintStore.count()) }
@@ -170,18 +182,37 @@ fun QuickAddSheet(
     val fromText = remember(text, ignored) {
         QuickAddParser.parse(text, LocalDateTime.now(), emptyList(), ignored)
     }
-    val parsed = remember(fromText, toolDate, toolPriority, toolRepeat, toolTags, toolCounter) {
-        fromText.withTools(toolDate, toolPriority, toolRepeat, toolTags, toolCounter)
+    val parsed = remember(fromText, toolDate, toolPriority, toolRepeat, toolTags, toolCounter, toolTime) {
+        fromText.withTools(toolDate, toolPriority, toolRepeat, toolTags, toolCounter, toolTime)
     }
     val today = LocalDate.now()
 
-    fun submit() {
-        if (parsed.title.isBlank()) return
+    fun send() {
         haptics.thud()
         hintStore.recordAdd()
         addsSoFar = hintStore.count()
         onAdd(parsed)
         scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+    }
+
+    fun submit() {
+        if (parsed.title.isBlank()) return
+        if (parsed.dueTime != null && showDateTool && !askedAlready && !health.canDeliverOnTime) {
+            sendAfterAsk = true
+            asking = true
+            askedAlready = true
+        } else {
+            send()
+        }
+    }
+
+    /** The question is over: nothing is missing any more, or the person said not now. */
+    fun endAsking() {
+        asking = false
+        if (sendAfterAsk) {
+            sendAfterAsk = false
+            send()
+        }
     }
 
     /** A tool chose a value: that part must not stay switched off from an earlier tap on its badge. */
@@ -197,12 +228,42 @@ fun QuickAddSheet(
             QuickAddField.REPEAT -> toolRepeat = null
             QuickAddField.TAGS -> toolTags = emptyList()
             QuickAddField.COUNTER -> toolCounter = null
+            QuickAddField.TIME -> toolTime = null
             else -> Unit
         }
         ignored = ignored + field
     }
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    // allowed on the system's screens: the question goes away by itself
+    LaunchedEffect(asking, health) { if (asking && health.canDeliverOnTime) endAsking() }
+
+    if (showTimePicker) {
+        TimeOfDayDialog(
+            initial = parsed.dueTime ?: LocalTime.now().plusHours(1).withMinute(0),
+            onConfirm = { time ->
+                showTimePicker = false
+                toolTime = time.withSecond(0).withNano(0)
+                chosen(QuickAddField.TIME)
+                if (!health.canDeliverOnTime) {
+                    asking = true
+                    askedAlready = true
+                }
+            },
+            onDismiss = { showTimePicker = false },
+        )
+    }
+    if (asking && !health.canDeliverOnTime) {
+        ReminderPermissionDialog(
+            time = parsed.dueTime?.let { formatDueTime(it, locale) }.orEmpty(),
+            health = health,
+            onNotNow = ::endAsking,
+            onDismiss = {
+                asking = false
+                sendAfterAsk = false
+            },
+        )
+    }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, shape = SheetShape) {
         Column(
@@ -282,6 +343,7 @@ fun QuickAddSheet(
 
             QuickAddTools(
                 showDateTool = showDateTool,
+                onTime = { showTimePicker = true },
                 firstDate = firstDate,
                 onDate = { date ->
                     toolDate = date
@@ -324,6 +386,7 @@ fun QuickAddSheet(
 @Composable
 private fun QuickAddTools(
     showDateTool: Boolean,
+    onTime: () -> Unit,
     firstDate: LocalDate,
     onDate: (LocalDate) -> Unit,
     onPriority: (Priority) -> Unit,
@@ -346,6 +409,9 @@ private fun QuickAddTools(
         if (showDateTool) {
             IconButton(onClick = { showDatePicker = true }) {
                 Icon(painterResource(R.drawable.ic_calendar), stringResource(R.string.quick_add_tool_date))
+            }
+            IconButton(onClick = onTime) {
+                Icon(painterResource(R.drawable.ic_clock), stringResource(R.string.quick_add_tool_time))
             }
         }
 
@@ -503,13 +569,14 @@ private fun QuickAddTools(
     }
 }
 
-/** The tools' choices on top of what the text said; a repeat with no date starts today, tags are added. */
+/** The tools' choices on top of what the text said; a repeat with no date starts today, a time with no date today or tomorrow, tags are added. */
 private fun ParsedQuickAdd.withTools(
     date: LocalDate?,
     priority: Priority?,
     repeat: Frequency?,
     extraTags: List<String>,
     counter: Counter?,
+    time: LocalTime?,
 ): ParsedQuickAdd {
     var result = this
     if (counter != null) result = result.copy(counter = counter)
@@ -524,6 +591,15 @@ private fun ParsedQuickAdd.withTools(
             dueDate = due,
             dateIsImplied = result.dueDate == null || result.dateIsImplied,
             recurrence = Recurrence(repeat),
+        )
+    }
+    if (time != null) {
+        // as for a typed time: with no day given it is today if the time is still ahead, otherwise tomorrow
+        val implied = if (time.isAfter(LocalTime.now())) LocalDate.now() else LocalDate.now().plusDays(1)
+        result = result.copy(
+            dueTime = time,
+            dueDate = result.dueDate ?: implied,
+            dateIsImplied = result.dueDate == null || result.dateIsImplied,
         )
     }
     return result
