@@ -1,5 +1,8 @@
 package com.elkrrai.feather.ui.brand
 
+import kotlin.random.Random
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -48,6 +51,22 @@ data class OwlDress(val scarf: Int = -1, val glasses: Int = -1, val hat: Int = -
         val None = OwlDress()
     }
 }
+
+/** The pictures of the second preen, in order: the wing lifts, fans down with the head buried in it, and folds back. */
+private val WingPreenFrames = intArrayOf(
+    R.drawable.owl_wing_preen_0, R.drawable.owl_wing_preen_1, R.drawable.owl_wing_preen_2,
+    R.drawable.owl_wing_preen_3, R.drawable.owl_wing_preen_4, R.drawable.owl_wing_preen_5,
+)
+
+/** Where the glowing emblem sits on the chest in each of [WingPreenFrames] (as shares of the picture); null where the wing covers it. */
+private val WingPreenEmblem: List<Offset?> = listOf(
+    Offset(0.665f, 0.55f), Offset(0.665f, 0.55f), null, null, null, Offset(0.65f, 0.55f),
+)
+
+/** The second preen: which picture, and for how long. It lingers with the wing spread, combing it. */
+private val WingPreenSteps = listOf(
+    0 to 220L, 1 to 260L, 2 to 280L, 3 to 650L, 4 to 750L, 3 to 380L, 4 to 700L, 2 to 240L, 5 to 650L,
+)
 
 private val Scarves = intArrayOf(
     R.drawable.owl_dress_scarf_0, R.drawable.owl_dress_scarf_1, R.drawable.owl_dress_scarf_2,
@@ -133,6 +152,10 @@ private fun IdleOwl(dress: OwlDress, preens: Boolean) {
     val breathing = remember { Animatable(0f) }
     val headTilt = remember { Animatable(0f) }
     val preenPose = remember { Animatable(0f) }
+    // the second preen is a few drawn pictures that take the place of the resting owl
+    val wingPose = remember { Animatable(0f) }
+    var wingFrame by remember { mutableIntStateOf(0) }
+    val wingShown by remember { derivedStateOf { wingPose.value > 0f } }
     var eyesOpen by remember { mutableStateOf(true) }
 
     LaunchedEffect(motionAllowed) {
@@ -147,6 +170,7 @@ private fun IdleOwl(dress: OwlDress, preens: Boolean) {
     LaunchedEffect(motionAllowed, preens) {
         headTilt.snapTo(0f)
         preenPose.snapTo(0f)
+        wingPose.snapTo(0f)
         eyesOpen = true
         if (!motionAllowed) return@LaunchedEffect
 
@@ -165,11 +189,22 @@ private fun IdleOwl(dress: OwlDress, preens: Boolean) {
 
             delay(BEFORE_PREEN_MILLIS)
             if (preens) {
-                eyesOpen = false
-                preenPose.animateTo(1f, tween(PREEN_TRANSITION_MILLIS, easing = FastOutSlowInEasing))
-                delay(PREEN_HOLD_MILLIS)
-                preenPose.animateTo(0f, tween(PREEN_TRANSITION_MILLIS, easing = LinearOutSlowInEasing))
-                eyesOpen = true
+                // one of the two preens, by chance
+                if (Random.nextBoolean()) {
+                    eyesOpen = false
+                    preenPose.animateTo(1f, tween(PREEN_TRANSITION_MILLIS, easing = FastOutSlowInEasing))
+                    delay(PREEN_HOLD_MILLIS)
+                    preenPose.animateTo(0f, tween(PREEN_TRANSITION_MILLIS, easing = LinearOutSlowInEasing))
+                    eyesOpen = true
+                } else {
+                    wingFrame = WingPreenSteps.first().first
+                    wingPose.animateTo(1f, tween(WING_PREEN_FADE_MILLIS, easing = FastOutSlowInEasing))
+                    for ((frame, millis) in WingPreenSteps) {
+                        wingFrame = frame
+                        delay(millis)
+                    }
+                    wingPose.animateTo(0f, tween(WING_PREEN_FADE_MILLIS, easing = LinearOutSlowInEasing))
+                }
             }
             delay(REST_AFTER_PREEN_MILLIS)
         }
@@ -188,7 +223,7 @@ private fun IdleOwl(dress: OwlDress, preens: Boolean) {
         Box(
             Modifier
                 .fillMaxSize()
-                .graphicsLayer { alpha = 1f - preenPose.value },
+                .graphicsLayer { alpha = 1f - maxOf(preenPose.value, wingPose.value) },
         ) {
             OwlLayer(R.drawable.owl_body_back)
             OwlLayer(R.drawable.owl_body)
@@ -222,6 +257,23 @@ private fun IdleOwl(dress: OwlDress, preens: Boolean) {
             }
         }
         OwlLayer(R.drawable.owl_preen, Modifier.graphicsLayer { alpha = preenPose.value })
+        if (wingShown) {
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = wingPose.value }) {
+                OwlLayer(WingPreenFrames[wingFrame])
+                // the same glowing emblem as on the resting owl, wherever the chest is not covered by the wing
+                WingPreenEmblem[wingFrame]?.let { at ->
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawEmblem(
+                            center = Offset(size.width * at.x, size.height * at.y),
+                            halfWidth = CHEST_EMBLEM_HALF_WIDTH,
+                            halfHeight = CHEST_EMBLEM_HALF_HEIGHT,
+                            glowRadius = CHEST_GLOW_RADIUS + CHEST_GLOW_BREATH_RADIUS * breathing.value,
+                            glowAlpha = CHEST_GLOW_BASE_ALPHA + CHEST_GLOW_BREATH_ALPHA * breathing.value,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -426,6 +478,7 @@ private const val CURIOUS_HOLD_MILLIS = 800L
 private const val HEAD_RETURN_MILLIS = 450
 private const val BEFORE_PREEN_MILLIS = 1_000L
 private const val PREEN_TRANSITION_MILLIS = 450
+private const val WING_PREEN_FADE_MILLIS = 220
 private const val PREEN_HOLD_MILLIS = 1_250L
 private const val REST_AFTER_PREEN_MILLIS = 850L
 
