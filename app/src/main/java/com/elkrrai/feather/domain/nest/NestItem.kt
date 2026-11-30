@@ -11,7 +11,7 @@ enum class NestItem(val id: String) {
     /** Fairy lights, after the first backup. */
     FAIRY_LIGHTS("fairy_lights"),
 
-    /** Bunting, after a repeating task has been kept up for four weeks. */
+    /** Bunting, after a habit has met its weekly goal four weeks in a row. */
     BUNTING("bunting"),
 
     /** A lantern, after ten reminders have been set. */
@@ -45,7 +45,7 @@ const val BUNTING_WEEKS = 4
 data class NestFacts(
     val tasksFinished: Int = 0,
     val backedUp: Boolean = false,
-    val keptRepeaterFourWeeks: Boolean = false,
+    val habitKeptFourWeeks: Boolean = false,
     val remindersSet: Int = 0,
     val tagsMade: Int = 0,
     val voiceUsed: Boolean = false,
@@ -55,7 +55,7 @@ data class NestFacts(
 fun NestItem.isEarnedBy(fact: NestFacts): Boolean = when (this) {
     NestItem.SCARF -> fact.tasksFinished >= SCARF_AT
     NestItem.FAIRY_LIGHTS -> fact.backedUp
-    NestItem.BUNTING -> fact.keptRepeaterFourWeeks
+    NestItem.BUNTING -> fact.habitKeptFourWeeks
     NestItem.LANTERN -> fact.remindersSet >= LANTERN_REMINDERS
     NestItem.MOSS -> fact.tagsMade >= MOSS_TAGS
     NestItem.GLASSES -> fact.tasksFinished >= GLASSES_AT

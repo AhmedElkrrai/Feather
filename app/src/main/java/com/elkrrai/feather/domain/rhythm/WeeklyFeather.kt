@@ -64,25 +64,3 @@ fun thisWeekActiveDays(
 
 /** Whether today is the first day of the week, which is when the feather is shown. */
 fun isFeatherDay(today: LocalDate, firstDay: DayOfWeek): Boolean = today.dayOfWeek == firstDay
-
-/**
- * Whether some repeating task (one finished more than once) was finished in each of the last four
- * weeks, this one included: the bunting.
- */
-fun keptRepeaterFourWeeks(
-    records: List<CompletionRecord>,
-    today: LocalDate,
-    zone: ZoneId,
-    firstDay: DayOfWeek,
-): Boolean {
-    val thisWeek = today.minusDays(Math.floorMod(today.dayOfWeek.value - firstDay.value, 7).toLong())
-    return records.groupBy { it.taskId }
-        .filterValues { it.size > 1 }
-        .any { (_, list) ->
-            val days = list.map { it.completedAt.atZone(zone).toLocalDate() }
-            (0L..3L).all { weeksBack ->
-                val start = thisWeek.minusWeeks(weeksBack)
-                days.any { !it.isBefore(start) && !it.isAfter(start.plusDays(6)) }
-            }
-        }
-}

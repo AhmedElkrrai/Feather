@@ -68,13 +68,4 @@ class WeeklyFeatherTest {
         assertFalse(isFeatherDay(monday.plusDays(1), DayOfWeek.MONDAY))
         assertTrue(isFeatherDay(monday.plusDays(5), DayOfWeek.SATURDAY))
     }
-
-    @Test
-    fun aTaskKeptForFourWeeksEarnsTheBuntingCheck() {
-        val weekly = (0L..3L).map { done(monday.minusWeeks(it), task = "plants") }
-        val skipped = listOf(done(monday, task = "x"), done(monday.minusWeeks(2), task = "x"))
-
-        assertTrue(keptRepeaterFourWeeks(weekly, monday, zone, DayOfWeek.MONDAY))
-        assertFalse(keptRepeaterFourWeeks(skipped, monday, zone, DayOfWeek.MONDAY))
-    }
 }

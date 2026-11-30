@@ -1,12 +1,15 @@
 package com.elkrrai.feather.data.nest
 
+import com.elkrrai.feather.domain.habit.overview
+import com.elkrrai.feather.domain.habit.weekStartOf
+import com.elkrrai.feather.domain.nest.BUNTING_WEEKS
 import com.elkrrai.feather.domain.nest.NestFacts
 import com.elkrrai.feather.domain.nest.NestItem
 import com.elkrrai.feather.domain.nest.earnedNestItems
+import com.elkrrai.feather.domain.repository.HabitRepository
 import com.elkrrai.feather.domain.repository.TagRepository
 import com.elkrrai.feather.domain.repository.TaskRepository
 import com.elkrrai.feather.domain.rhythm.RhythmRepository
-import com.elkrrai.feather.domain.rhythm.keptRepeaterFourWeeks
 import com.elkrrai.feather.domain.settings.AppSettings
 import com.elkrrai.feather.domain.settings.SettingsRepository
 import java.time.Clock
@@ -23,7 +26,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
- * Keeps score for the bird's nest. It works out what has been done (tasks finished, a backup made,
+ * Keeps score for the bird's nest. It works out what has been done (tasks finished, habits kept, a backup made,
  * tags and reminders) and, whenever that earns something new, saves it: an earned item stays for
  * good, even if the tags or reminders that earned it are deleted later. Nothing here is ever
  * time-limited, random or paid.
@@ -34,6 +37,7 @@ class NestTracker @Inject constructor(
     private val tasks: TaskRepository,
     private val tagRepository: TagRepository,
     private val settings: SettingsRepository,
+    private val habits: HabitRepository,
     private val clock: Clock,
 ) {
     /** What has been done so far, updated as the data changes. */
@@ -42,12 +46,13 @@ class NestTracker @Inject constructor(
         tasks.observeTasks(),
         tagRepository.observeTags(),
         settings.settings,
-    ) { records, openAndDone, allTags, current ->
-        val today = LocalDate.now(clock.withZone(ZoneId.systemDefault()))
+        habits.observeHabits(),
+    ) { records, openAndDone, allTags, current, allHabits ->
+        val thisWeek = weekStartOf(LocalDate.now(clock.withZone(ZoneId.systemDefault())), firstDay)
         NestFacts(
             tasksFinished = records.size,
             backedUp = current.backedUp || current.lastBackupAt != null,
-            keptRepeaterFourWeeks = keptRepeaterFourWeeks(records, today, ZoneId.systemDefault(), firstDay),
+            habitKeptFourWeeks = allHabits.any { it.overview(thisWeek, firstDay).inARow >= BUNTING_WEEKS },
             remindersSet = openAndDone.sumOf { it.reminders.size },
             tagsMade = allTags.size,
             voiceUsed = current.voiceUsed,
