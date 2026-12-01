@@ -389,8 +389,8 @@ private fun DrawScope.drawTree(
     val snowWhite = tint(SnowWhite)
     val snowShade = tint(SnowShade)
 
-    // a drift of snow at the foot; it lies over the foot of a grown tree, but behind a sprout, which it would bury
-    fun drift() {
+    // a drift of snow on the ground, drawn before the roots and the trunk so the foot of the tree stands clear of it
+    if (snow != null && ground) {
         val deep = if (snow == Snow.Heavy) 1.35f else 1f
         val w = size.width / 290f
         for ((dx, rx, ry, white) in Drift) {
@@ -403,8 +403,6 @@ private fun DrawScope.drawTree(
             )
         }
     }
-    val buried = look.share >= 0.2f
-    if (snow != null && ground && !buried) drift()
 
     // the roots: a few thick arms that thin to a point, flowing out of the foot of the trunk
     val rootGrow = 0.45f + 0.55f * look.roots
@@ -548,7 +546,6 @@ private fun DrawScope.drawTree(
             drawOval(snowWhite, topLeft = Offset(mx - rx * 0.9f, my - ry * 1.3f), size = Size(rx * 1.8f, ry * 1.5f))
         }
     }
-    if (snow != null && ground && buried) drift()
 
     // before the first week: a sprout with two small leaves
     if (look.share < 0.04f) {
