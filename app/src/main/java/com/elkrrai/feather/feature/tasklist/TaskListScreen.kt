@@ -136,6 +136,7 @@ fun TaskListScreen(
     modifier: Modifier = Modifier,
     onOpenRhythm: () -> Unit = {},
     onOpenNest: () -> Unit = {},
+    onOpenSquirrels: () -> Unit = {},
     onOpenHabits: () -> Unit = {},
     viewModel: TaskListViewModel = hiltViewModel(),
     dayCards: DayCardsViewModel = hiltViewModel(),
@@ -251,6 +252,10 @@ fun TaskListScreen(
         onOpenNest = {
             closeDrawer()
             onOpenNest()
+        },
+        onOpenSquirrels = {
+            closeDrawer()
+            onOpenSquirrels()
         },
         onOpenTips = {
             closeDrawer()

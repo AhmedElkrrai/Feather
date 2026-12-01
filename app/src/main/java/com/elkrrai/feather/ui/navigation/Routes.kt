@@ -52,4 +52,7 @@ data object RhythmRoute
 data object NestRoute
 
 @Serializable
+data object SquirrelStoryRoute
+
+@Serializable
 data object TagsRoute

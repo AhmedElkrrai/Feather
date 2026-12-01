@@ -254,6 +254,7 @@ fun SettingsScreen(
             onReduceMotionChange = viewModel::setReduceMotion,
             onCelebrationsChange = viewModel::setCelebrations,
             onMessagesChange = viewModel::setMessages,
+            onSquirrelMenuChange = viewModel::setSquirrelMenu,
             onMorningCardChange = viewModel::setMorningCard,
             onEveningCardChange = viewModel::setEveningCard,
             onWeeklyFeatherChange = viewModel::setWeeklyFeather,

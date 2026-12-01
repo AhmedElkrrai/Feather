@@ -76,6 +76,8 @@ data class AppSettings(
     val celebrations: Boolean = true,
     /** The small messages after an action (moved, finished, backed up). Undo for a deleted task and failures show whatever this says. */
     val messages: Boolean = false,
+    /** The squirrel family's item in the side menu. */
+    val squirrelMenu: Boolean = true,
     /** The "your day" card on Today in the morning, and the wind-down card in the evening. */
     val morningCard: Boolean = true,
     val eveningCard: Boolean = true,
@@ -160,6 +162,8 @@ interface SettingsRepository : BackupPreferences {
     suspend fun setCelebrations(enabled: Boolean)
 
     suspend fun setMessages(enabled: Boolean)
+
+    suspend fun setSquirrelMenu(shown: Boolean)
 
     suspend fun setRhythmPausedDays(days: Set<LocalDate>)
 

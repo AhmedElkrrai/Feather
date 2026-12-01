@@ -56,15 +56,12 @@ import com.elkrrai.feather.domain.habit.TreeBranch
 import com.elkrrai.feather.domain.habit.TreeLook
 import com.elkrrai.feather.domain.habit.TreeProgress
 import com.elkrrai.feather.domain.habit.TreeRandom
-import com.elkrrai.feather.domain.habit.SquirrelVisit
 import com.elkrrai.feather.domain.habit.TreeShape
 import com.elkrrai.feather.domain.habit.overview
-import com.elkrrai.feather.domain.habit.squirrelVisit
 import com.elkrrai.feather.domain.habit.treeProgress
 import com.elkrrai.feather.domain.habit.treeSeed
 import com.elkrrai.feather.domain.habit.treeShape
 import com.elkrrai.feather.domain.habit.weekStartOf
-import com.elkrrai.feather.ui.brand.scenes.SquirrelScene
 import com.elkrrai.feather.ui.firstDayOfWeek
 import com.elkrrai.feather.ui.rememberLowEndMode
 import com.elkrrai.feather.ui.rememberReduceMotion
@@ -135,7 +132,6 @@ internal fun HabitTreeContent(
             Tree(
                 habitSeed = habit.habit.id.hashCode(),
                 progress = progress,
-                visit = squirrelVisit(progress.stage),
                 description = met,
                 modifier = Modifier.fillMaxWidth().weight(1f),
             )
@@ -201,8 +197,6 @@ private fun Tree(
     progress: TreeProgress,
     description: String,
     modifier: Modifier = Modifier,
-    /** The squirrel that visits at this stage (see [squirrelVisit]), once the tree has grown. */
-    visit: SquirrelVisit = SquirrelVisit.NONE,
 ) {
     val leaf = MaterialTheme.featherColors.leafColor(rememberSeason())
     val still = rememberReduceMotion()
@@ -224,10 +218,9 @@ private fun Tree(
         if (still) grown.snapTo(1f) else grown.animateTo(1f, tween(GROW_MILLIS, easing = FastOutSlowInEasing))
     }
 
-    Box(modifier.semantics { contentDescription = description }) {
     Box(
-        Modifier
-            .fillMaxSize()
+        modifier
+            .semantics { contentDescription = description }
             .drawWithCache {
                 // the forest does not move: it is drawn once into a picture, which is shown again and again
                 val forest = if (behind.isEmpty() || size.minDimension < 1f) {
@@ -245,9 +238,6 @@ private fun Tree(
                 }
             },
     )
-    // the squirrel stands on the ground in front of the tree, and comes when the tree has grown
-    SquirrelScene(visit, Modifier.fillMaxSize(), groundFraction = 0.975f, startDelayMillis = GROW_MILLIS + 400L)
-    }
 }
 
 /** The finished trees: two bands of ground, then each tree full grown, the farthest first, smaller and paler. */

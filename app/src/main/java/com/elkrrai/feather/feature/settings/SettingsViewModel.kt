@@ -97,6 +97,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { repository.setMessages(enabled) }
     }
 
+    fun setSquirrelMenu(shown: Boolean) {
+        viewModelScope.launch { repository.setSquirrelMenu(shown) }
+    }
+
     fun setWeeklyFeather(enabled: Boolean) {
         viewModelScope.launch { repository.setWeeklyFeather(enabled) }
     }

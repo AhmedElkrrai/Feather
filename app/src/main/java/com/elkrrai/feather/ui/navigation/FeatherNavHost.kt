@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.elkrrai.feather.feature.story.SquirrelStoryScreen
 import com.elkrrai.feather.feature.tasklist.TaskListViewModel
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
@@ -77,6 +78,7 @@ fun FeatherNavHost(
                 onOpenRhythm = { navController.navigate(RhythmRoute) },
                 onOpenHabits = { navController.navigate(HabitsRoute) },
                 onOpenNest = { navController.navigate(NestRoute) },
+                onOpenSquirrels = { navController.navigate(SquirrelStoryRoute) },
             )
         }
         // The editor's ViewModel reads the task id from the route itself.
@@ -118,6 +120,9 @@ fun FeatherNavHost(
         composable<NestRoute> {
             NestScreen(onBack = { navController.goBack() })
         }
+        composable<SquirrelStoryRoute> {
+            SquirrelStoryScreen(onBack = { navController.goBack() })
+        }
         composable<HabitEditRoute> {
             HabitEditScreen(
                 onBack = { navController.goBack() },
@@ -151,6 +156,7 @@ fun FeatherNavHost(
                 onOpenTrash = { navController.navigate(TrashRoute) { popUpTo<TaskListRoute>() } },
                 onOpenRhythm = { navController.navigate(RhythmRoute) { popUpTo<TaskListRoute>() } },
                 onOpenNest = { navController.navigate(NestRoute) { popUpTo<TaskListRoute>() } },
+                onOpenSquirrels = { navController.navigate(SquirrelStoryRoute) { popUpTo<TaskListRoute>() } },
                 onOpenSettings = { navController.navigate(SettingsRoute) { popUpTo<TaskListRoute>() } },
                 onNewHabit = { navController.navigate(HabitEditRoute()) },
                 onEditHabit = { habitId -> navController.navigate(HabitEditRoute(habitId)) },

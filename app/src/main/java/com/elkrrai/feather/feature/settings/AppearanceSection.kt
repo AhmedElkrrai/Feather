@@ -52,6 +52,7 @@ class AppearanceActions(
     val onReduceMotionChange: (Boolean) -> Unit = {},
     val onCelebrationsChange: (Boolean) -> Unit = {},
     val onMessagesChange: (Boolean) -> Unit = {},
+    val onSquirrelMenuChange: (Boolean) -> Unit = {},
     val onMorningCardChange: (Boolean) -> Unit = {},
     val onEveningCardChange: (Boolean) -> Unit = {},
     val onWeeklyFeatherChange: (Boolean) -> Unit = {},
@@ -157,6 +158,13 @@ internal fun AppearanceRows(
         supporting = stringResource(R.string.settings_menu_hints_summary),
         onClick = { actions.onMenuHintsChange(!settings.menuHints) },
         trailing = { Switch(checked = settings.menuHints, onCheckedChange = actions.onMenuHintsChange) },
+    )
+    SettingsRow(
+        title = stringResource(R.string.settings_squirrel_menu),
+        summary = null,
+        supporting = stringResource(R.string.settings_squirrel_menu_summary),
+        onClick = { actions.onSquirrelMenuChange(!settings.squirrelMenu) },
+        trailing = { Switch(checked = settings.squirrelMenu, onCheckedChange = actions.onSquirrelMenuChange) },
     )
     }
 }

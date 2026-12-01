@@ -40,6 +40,9 @@ object DisplayPrefs {
         private set
     var menuHints by mutableStateOf(true)
         private set
+    /** The squirrel family's item in the side menu. */
+    var squirrelMenu by mutableStateOf(true)
+        private set
     var birdAnimations by mutableStateOf(true)
         private set
     var reduceMotion by mutableStateOf(false)
@@ -61,6 +64,7 @@ object DisplayPrefs {
         pureBlack = settings.pureBlack
         haptics = settings.haptics
         menuHints = settings.menuHints
+        squirrelMenu = settings.squirrelMenu
         birdAnimations = settings.birdAnimations
         reduceMotion = settings.reduceMotion
         nestStyle = settings.nestStyle
