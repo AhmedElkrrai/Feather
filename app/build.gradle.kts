@@ -49,8 +49,12 @@ android {
 
     buildTypes {
         debug {
-            // With a keystore.properties (on the developer's PC only) a debug build carries the release signature, so it
-            // installs over a release build without uninstalling it first. Without the file: the usual debug key.
+            // A debug build is an app of its own ("Feather debug", id ending in .debug), so it installs next to a release
+            // build with its own data and neither has to be uninstalled. Its package name is repeated in
+            // src/debug/res/xml/shortcuts.xml, which cannot take it from here.
+            applicationIdSuffix = ".debug"
+            // With a keystore.properties (on the developer's PC only) it carries the release signature. Without the file:
+            // the usual debug key.
             if (keystoreProperties.isNotEmpty()) signingConfig = signingConfigs.getByName("release")
         }
         release {
