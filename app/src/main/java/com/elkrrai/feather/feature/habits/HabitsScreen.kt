@@ -123,7 +123,6 @@ fun HabitsScreen(
     onOpenTrash: () -> Unit,
     onOpenRhythm: () -> Unit,
     onOpenNest: () -> Unit,
-    onOpenSquirrels: () -> Unit,
     onOpenSettings: () -> Unit,
     onNewHabit: () -> Unit,
     onEditHabit: (habitId: String) -> Unit,
@@ -148,7 +147,6 @@ fun HabitsScreen(
         onOpenSettings = onOpenSettings,
         onOpenRhythm = onOpenRhythm,
         onOpenNest = onOpenNest,
-        onOpenSquirrels = onOpenSquirrels,
         onClose = ::closeDrawer,
     )
 

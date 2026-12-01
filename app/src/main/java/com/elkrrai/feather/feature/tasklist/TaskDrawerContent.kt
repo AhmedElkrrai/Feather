@@ -39,7 +39,6 @@ class DrawerActions(
     val onOpenRhythm: () -> Unit = {},
     val onOpenHabits: () -> Unit = {},
     val onOpenNest: () -> Unit = {},
-    val onOpenSquirrels: () -> Unit = {},
     val onOpenSettings: () -> Unit,
     val onOpenTips: () -> Unit = {},
     val onClose: () -> Unit = {},
@@ -150,14 +149,6 @@ fun TaskDrawerContent(
             },
             modifier = Modifier.padding(itemPadding),
         )
-        if (DisplayPrefs.squirrelMenu) {
-            NavigationDrawerItem(
-                label = { DrawerLabel(stringResource(R.string.squirrel_title), stringResource(R.string.drawer_hint_squirrels)) },
-                selected = false,
-                onClick = actions.onOpenSquirrels,
-                modifier = Modifier.padding(itemPadding),
-            )
-        }
         NavigationDrawerItem(
             label = { Text(stringResource(R.string.trash)) },
             selected = false,

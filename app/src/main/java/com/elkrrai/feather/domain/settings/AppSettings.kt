@@ -76,7 +76,7 @@ data class AppSettings(
     val celebrations: Boolean = true,
     /** The small messages after an action (moved, finished, backed up). Undo for a deleted task and failures show whatever this says. */
     val messages: Boolean = false,
-    /** The squirrel family's item in the side menu. */
+    /** The squirrel family's button on the Habits tab of Your progress. */
     val squirrelMenu: Boolean = true,
     /** The "your day" card on Today in the morning, and the wind-down card in the evening. */
     val morningCard: Boolean = true,

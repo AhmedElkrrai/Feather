@@ -82,6 +82,11 @@ import com.elkrrai.feather.feature.habits.HabitsViewModel
 import com.elkrrai.feather.domain.rhythm.WeeklyFeather
 import com.elkrrai.feather.domain.rhythm.isFeatherDay
 import com.elkrrai.feather.domain.rhythm.weeklyFeather
+import com.elkrrai.feather.domain.habit.overview
+import com.elkrrai.feather.domain.habit.squirrelFaceFor
+import com.elkrrai.feather.domain.time.FIRST_DAY_OF_WEEK
+import com.elkrrai.feather.feature.story.SquirrelButton
+import com.elkrrai.feather.ui.DisplayPrefs
 
 @Composable
 fun RhythmScreen(
@@ -92,6 +97,7 @@ fun RhythmScreen(
     onOpenHabitOverview: (habitId: String) -> Unit = {},
     onOpenHabitTree: (habitId: String) -> Unit = {},
     habitsViewModel: HabitsViewModel = hiltViewModel(),
+    onOpenSquirrels: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val habits by habitsViewModel.habits.collectAsStateWithLifecycle()
@@ -103,6 +109,7 @@ fun RhythmScreen(
         onOpenHabit = onOpenHabit,
         onOpenHabitOverview = onOpenHabitOverview,
         onOpenHabitTree = onOpenHabitTree,
+        onOpenSquirrels = onOpenSquirrels,
         onBack = onBack,
         onPause = viewModel::pause,
         onResume = viewModel::resume,
@@ -131,6 +138,7 @@ fun RhythmContent(
     onOpenHabit: (habitId: String) -> Unit = {},
     onOpenHabitOverview: (habitId: String) -> Unit = {},
     onOpenHabitTree: (habitId: String) -> Unit = {},
+    onOpenSquirrels: () -> Unit = {},
 ) {
     // 0 is the tasks (everything this screen was), 1 the habits.
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -163,6 +171,16 @@ fun RhythmContent(
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
+                        }
+                    },
+                    actions = {
+                        // the squirrel family's story, on the habits tab: a face a day from those the story has reached
+                        if (tab == 1 && habits != null && DisplayPrefs.squirrelMenu) {
+                            val best = remember(habits, today) {
+                                val thisWeek = weekStartOf(today, FIRST_DAY_OF_WEEK)
+                                habits.maxOfOrNull { it.overview(thisWeek, FIRST_DAY_OF_WEEK).weeksMet } ?: 0
+                            }
+                            SquirrelButton(squirrelFaceFor(today, best), onOpenSquirrels, Modifier.padding(end = 8.dp))
                         }
                     },
                 )

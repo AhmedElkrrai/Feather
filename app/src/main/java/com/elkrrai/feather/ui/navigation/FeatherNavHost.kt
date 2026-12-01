@@ -78,7 +78,6 @@ fun FeatherNavHost(
                 onOpenRhythm = { navController.navigate(RhythmRoute) },
                 onOpenHabits = { navController.navigate(HabitsRoute) },
                 onOpenNest = { navController.navigate(NestRoute) },
-                onOpenSquirrels = { navController.navigate(SquirrelStoryRoute) },
             )
         }
         // The editor's ViewModel reads the task id from the route itself.
@@ -156,7 +155,6 @@ fun FeatherNavHost(
                 onOpenTrash = { navController.navigate(TrashRoute) { popUpTo<TaskListRoute>() } },
                 onOpenRhythm = { navController.navigate(RhythmRoute) { popUpTo<TaskListRoute>() } },
                 onOpenNest = { navController.navigate(NestRoute) { popUpTo<TaskListRoute>() } },
-                onOpenSquirrels = { navController.navigate(SquirrelStoryRoute) { popUpTo<TaskListRoute>() } },
                 onOpenSettings = { navController.navigate(SettingsRoute) { popUpTo<TaskListRoute>() } },
                 onNewHabit = { navController.navigate(HabitEditRoute()) },
                 onEditHabit = { habitId -> navController.navigate(HabitEditRoute(habitId)) },
@@ -164,6 +162,7 @@ fun FeatherNavHost(
         }
         composable<RhythmRoute> {
             RhythmScreen(
+                onOpenSquirrels = { navController.navigate(SquirrelStoryRoute) },
                 onBack = { navController.goBack() },
                 onOpenHabit = { habitId -> navController.navigate(HabitDetailRoute(habitId)) },
                 onOpenHabitOverview = { habitId -> navController.navigate(HabitOverviewRoute(habitId)) },

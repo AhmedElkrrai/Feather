@@ -922,13 +922,12 @@
     <string name="tool_label_repeat">تكرار</string>
     <string name="tool_label_target">هدف</string>
     <string name="squirrel_title">عائلة السنجاب</string>
-    <string name="drawer_hint_squirrels">حكايتهم أسبوعًا بعد أسبوع</string>
     <string name="story_chapter">الفصل %1$d من %2$d</string>
     <string name="story_not_yet">ليس بعد</string>
     <string name="story_swipe">اسحب يمينًا أو يسارًا</string>
     <string name="story_locked_hint">حقّق الهدف الأسبوعي لعادة %1$d أسابيع لفتحه</string>
-    <string name="settings_squirrel_menu">عائلة السنجاب في القائمة</string>
-    <string name="settings_squirrel_menu_summary">إيقافه يخفيها من القائمة الجانبية. وتستمر الحكاية.</string>
+    <string name="settings_squirrel_menu">زر عائلة السنجاب</string>
+    <string name="settings_squirrel_menu_summary">إيقافه يخفيه من شاشة تقدّمك. وتستمر الحكاية.</string>
     <string name="story_line_1">وافد جديد.</string>
     <string name="story_line_2">يبني.</string>
     <string name="story_line_3">رفقة؟</string>

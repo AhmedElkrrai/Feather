@@ -40,7 +40,7 @@ object DisplayPrefs {
         private set
     var menuHints by mutableStateOf(true)
         private set
-    /** The squirrel family's item in the side menu. */
+    /** The squirrel family's button on the Habits tab of Your progress. */
     var squirrelMenu by mutableStateOf(true)
         private set
     var birdAnimations by mutableStateOf(true)
