@@ -1,9 +1,10 @@
 """Run it from anywhere: python art/squirrel_family/make_story.py [out_folder] (needs Pillow).
 
 The squirrel family story, weeks 2 to 13 of a habit's tree, from the generated sheets in art/squirrel_family/source. Each week is
-six (week 8 and 10: five) pictures cut out of its sheet. It writes into out_folder (art/squirrel_family/preview by default):
+six (week 8 and 10: five) pictures cut out of its sheet; the boxes below only say which shapes belong to which picture. It writes into out_folder (art/squirrel_family/preview by default):
 story.gif (all the weeks one after another, with their lines) and story_sheet.png (every picture used, one row a week)."""
 import os
+import re
 import sys
 from PIL import Image, ImageDraw, ImageFilter, ImageChops, ImageFont
 
@@ -43,69 +44,144 @@ WEEKS = {
                                     (850, 580, 1150, 950), (1220, 580, 2000, 950)]),
 }
 
+# white the rule would take for background but is drawn: teeth, muzzles, a glint, a tail stripe; places on the sheet
+KEEP_WHITE = {
+    2: [(386, 201)],
+    4: [(1076, 130)],
+    5: [(364, 176), (1010, 696)],
+    6: [(161, 253), (1033, 652), (1050, 664)],
+    7: [(1036, 420), (1747, 1009)],
+    10: [(306, 339), (484, 418), (971, 343), (1628, 342)],
+    11: [(1801, 417), (1808, 418), (1822, 422), (1117, 1081)],
+    13: [(260, 820)],
+}
+
 ADULT = 150          # how tall an adult squirrel is in the preview, in pixels
 
 
-def drop_slivers(alpha):
-    """Takes out small separate bits touching the left or right side: slivers of the picture next door."""
-    w, h = alpha.size
-    left = alpha.point(lambda p: 255 if p > 40 else 0)
-    for x in (1, w - 2, 0, w - 1):
+def regions(mask, w, h, corners):
+    """The connected patches of the set bytes of [mask], each a list of indices; [corners]: diagonals join too."""
+    seen = bytearray(len(mask))
+    at = mask.find(1)
+    while at >= 0:
+        if not seen[at]:
+            seen[at] = 1
+            patch, stack = [], [at]
+            while stack:
+                i = stack.pop()
+                patch.append(i)
+                x = i % w
+                near = [i - w, i + w]
+                if x > 0:
+                    near += [i - 1, i - w - 1, i + w - 1] if corners else [i - 1]
+                if x < w - 1:
+                    near += [i + 1, i - w + 1, i + w + 1] if corners else [i + 1]
+                for j in near:
+                    if 0 <= j < w * h and mask[j] and not seen[j]:
+                        seen[j] = 1
+                        stack.append(j)
+            yield patch
+        at = mask.find(1, at + 1)
+
+
+def darkest_of(image):
+    r, g, b = image.split()
+    return ImageChops.darker(ImageChops.darker(r, g), b)
+
+
+def erase_frames(sheet):
+    """Some sheets rule their pictures with black lines: long straight dark runs are painted white."""
+    r, g, b = sheet.split()
+    dark = ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda p: 1 if p < 90 else 0)
+    draw = ImageDraw.Draw(sheet)
+    for turned, mask in ((False, dark), (True, dark.transpose(Image.TRANSPOSE))):
+        w, h = mask.size
+        data = mask.tobytes()
+        long_run = re.compile(b'\\x01{%d,}' % (w // 5))
         for y in range(h):
-            if left.getpixel((x, y)) == 255:
-                ImageDraw.floodfill(left, (x, y), 100, thresh=0)
-                if left.histogram()[100] < ADULT * ADULT // 25:
-                    mask = left.point(lambda p: 0 if p == 100 else 255).filter(ImageFilter.MinFilter(5))
-                    alpha = ImageChops.multiply(alpha, mask)
-                ImageDraw.floodfill(left, (x, y), 50, thresh=0)
-    return alpha
+            for run in long_run.finditer(data, y * w, (y + 1) * w):
+                x0, x1 = run.start() - y * w, run.end() - y * w - 1
+                box = (x0 - 4, y - 4, x1 + 4, y + 4)
+                draw.rectangle((box[1], box[0], box[3], box[2]) if turned else box, fill=(255, 255, 255))
 
 
-def cut(piece):
-    """White to transparent: the white the border reaches, and large pure-white patches shut in by outlines."""
-    piece = piece.convert('RGB')
-    w, h = piece.size
-    darkest = ImageChops.darker(ImageChops.darker(piece.getchannel(0), piece.getchannel(1)), piece.getchannel(2))
-    white = darkest.point(lambda p: 255 if p > 238 else 0)
-    edge = [(x, y) for x in range(0, w, 5) for y in (0, h - 1)] + [(x, y) for y in range(0, h, 5) for x in (0, w - 1)]
-    for point in edge:
-        if white.getpixel(point) == 255:
-            ImageDraw.floodfill(white, point, 128, thresh=0)
-    # shut-in background (the open side of a home): only where it is really white, so pale fur stays
-    pure = darkest.point(lambda p: 255 if p > 251 else 0)
-    left = ImageChops.multiply(white.point(lambda p: 255 if p == 255 else 0), pure)
-    data = bytearray(left.tobytes())
-    at = data.find(bytes([255]))
-    tries = 0
-    while at >= 0 and tries < 40:
-        seed = (at % w, at // w)
-        ImageDraw.floodfill(left, seed, 64, thresh=0)
-        if left.histogram()[64] > 120:
-            if white.getpixel(seed) == 255:
-                ImageDraw.floodfill(white, seed, 128, thresh=0)
-        ImageDraw.floodfill(left, seed, 0, thresh=0)
-        data = bytearray(left.tobytes())
-        at = data.find(bytes([255]), at)
-        tries += 1
-    solid = white.point(lambda p: 0 if p == 128 else 255)
-    solid = solid.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.5))
-    solid = drop_slivers(solid)
-    out = piece.convert('RGBA')
-    out.putalpha(solid)
-    box = solid.point(lambda p: 255 if p > 40 else 0).getbbox()
-    return out.crop(box)
+def shut_in_white(rgb, darkest, solid, w, h):
+    """The white pockets the border cannot reach (between a tail and a body): bright, and walled by the brown of an outline.
+    A glint in an eye or on a raindrop is walled by black or blue and stays."""
+    pure = bytes(1 if solid[i] and darkest[i] > 243 else 0 for i in range(w * h))
+    for patch in regions(pure, w, h, corners=False):
+        if len(patch) < 4 or sum(darkest[i] for i in patch) / len(patch) < 247:
+            continue
+        inside = set(patch)
+        ring = set()
+        for i in patch:
+            for dy in (-3, 0, 3):
+                for dx in (-3, 0, 3):
+                    j = i + dy * w + dx
+                    if 0 <= j < w * h and j not in inside and darkest[j] <= 243:
+                        ring.add(j)
+        if not ring:
+            continue
+        colours = [rgb[j] for j in ring]
+        blue = sum(1 for r, g, b in colours if b > r + 20) / len(colours)
+        black = sum(1 for r, g, b in colours if max(r, g, b) < 70 and r - b < 20) / len(colours)
+        light = sum(1 for r, g, b in colours if r + g + b > 600) / len(colours)
+        if blue < 0.12 and black < 0.3 and light < 0.45:
+            yield patch
 
 
 def pictures(week):
+    """The week's pictures: each is the shapes of the sheet that lie in its box, whole even where they cross its sides."""
     _, _, adult, boxes = WEEKS[week]
     sheet = Image.open(os.path.join(SRC, f'week_{week:02d}.webp')).convert('RGB')
+    erase_frames(sheet)
     f = ADULT / adult
+    # sized before it is cut: much quicker, and the edge is as soft as it will be on screen
+    sheet = sheet.resize((round(sheet.width * f), round(sheet.height * f)), Image.LANCZOS)
+    w, h = sheet.size
+    darkest = darkest_of(sheet).tobytes()
+
+    # the background is the white the border of the sheet reaches; everything else is drawing
+    white = bytearray(1 if v > 238 else 0 for v in darkest)
+    solid = bytearray([1]) * (w * h)
+    for patch in regions(bytes(white), w, h, corners=False):
+        if any(i < w or i >= w * (h - 1) or i % w == 0 or i % w == w - 1 for i in patch):
+            for i in patch:
+                solid[i] = 0
+
+    scaled = [tuple(v * f for v in box) for box in boxes]
+    reach = 30 * f
+    mine = [[] for _ in boxes]
+    for shape in regions(bytes(solid), w, h, corners=True):
+        if len(shape) < 6:
+            continue
+        points = [(i % w, i // w) for i in shape]
+        inside = [sum(1 for x, y in points if x0 <= x < x1 and y0 <= y < y1) for x0, y0, x1, y1 in scaled]
+        best = max(range(len(boxes)), key=lambda n: inside[n])
+        x0, y0, x1, y1 = scaled[best]
+        near = sum(1 for x, y in points if x0 - reach <= x < x1 + reach and y0 - reach <= y < y1 + reach)
+        if inside[best] and near > len(points) * 0.7:
+            mine[best] += shape
+
+    rgb = list(sheet.getdata())
     result = []
-    for box in boxes:
-        crop = sheet.crop(box)
-        # sized before it is cut: much quicker, and the edge is as soft as it will be on screen
-        crop = crop.resize((round(crop.width * f), round(crop.height * f)), Image.LANCZOS)
-        result.append(cut(crop))
+    for shapes in mine:
+        keep = bytearray(w * h)
+        for i in shapes:
+            keep[i] = 255
+        for patch in shut_in_white(rgb, darkest, keep, w, h):
+            x = sum(i % w for i in patch) / len(patch) / f
+            y = sum(i // w for i in patch) / len(patch) / f
+            if any(abs(x - kx) < 5 and abs(y - ky) < 5 for kx, ky in KEEP_WHITE.get(week, ())):
+                continue
+            for i in patch:
+                keep[i] = 0
+        alpha = Image.frombytes('L', (w, h), bytes(keep))
+        alpha = alpha.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.5))
+        box = alpha.point(lambda p: 255 if p > 40 else 0).getbbox()
+        out = sheet.convert('RGBA')
+        out.putalpha(alpha)
+        result.append(out.crop(box))
     return result
 
 

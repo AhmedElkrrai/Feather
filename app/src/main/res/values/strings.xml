@@ -835,8 +835,6 @@
     <string name="story_not_yet">Not yet</string>
     <string name="story_swipe">Swipe left or right</string>
     <string name="story_locked_hint">Meet a habit\'s weekly goal for %1$d weeks to open it</string>
-    <string name="story_previous">Previous chapter</string>
-    <string name="story_next">Next chapter</string>
     <string name="settings_squirrel_menu">Squirrel family in the menu</string>
     <string name="settings_squirrel_menu_summary">Off hides it from the side menu. The story keeps going.</string>
     <string name="story_line_1">Someone new.</string>

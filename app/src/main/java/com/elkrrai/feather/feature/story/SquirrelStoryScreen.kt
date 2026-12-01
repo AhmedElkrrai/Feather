@@ -4,7 +4,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +31,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,8 +46,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -72,7 +68,6 @@ import com.elkrrai.feather.ui.theme.NestShapes
 import com.elkrrai.feather.ui.theme.Space
 import com.elkrrai.feather.ui.theme.featherColors
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /** The line under each chapter. */
 private val StoryLines = intArrayOf(
@@ -144,7 +139,6 @@ internal fun SquirrelStoryContent(bestWeeksMet: Int?, onBack: () -> Unit, modifi
 @Composable
 private fun ChapterPage(pager: PagerState, page: Int, open: Boolean) {
     val (top, bottom) = MaterialTheme.featherColors.sky.getValue(DayPhase.Day)
-    val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
@@ -155,16 +149,6 @@ private fun ChapterPage(pager: PagerState, page: Int, open: Boolean) {
                 .background(Brush.verticalGradient(listOf(top, bottom))),
         ) {
             StoryScene(page, open, playing = pager.settledPage == page, modifier = Modifier.fillMaxSize())
-            if (page > 0) {
-                Arrow("‹", stringResource(R.string.story_previous), Modifier.align(Alignment.CenterStart)) {
-                    scope.launch { pager.animateScrollToPage(page - 1) }
-                }
-            }
-            if (page < STORY_CHAPTERS - 1) {
-                Arrow("›", stringResource(R.string.story_next), Modifier.align(Alignment.CenterEnd)) {
-                    scope.launch { pager.animateScrollToPage(page + 1) }
-                }
-            }
         }
         Text(
             text = stringResource(R.string.story_chapter, page + 1, STORY_CHAPTERS),
@@ -178,21 +162,6 @@ private fun ChapterPage(pager: PagerState, page: Int, open: Boolean) {
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = Space.gutter, vertical = Space.x1),
         )
-    }
-}
-
-/** An arrow at the side of the card; mirrored by itself where the pages run right to left. */
-@Composable
-private fun Arrow(mark: String, description: String, modifier: Modifier, onClick: () -> Unit) {
-    Box(
-        modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onClick)
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(mark, fontSize = 30.sp, color = Color(0x73F6ECD8))
     }
 }
 

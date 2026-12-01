@@ -927,8 +927,6 @@
     <string name="story_not_yet">ليس بعد</string>
     <string name="story_swipe">اسحب يمينًا أو يسارًا</string>
     <string name="story_locked_hint">حقّق الهدف الأسبوعي لعادة %1$d أسابيع لفتحه</string>
-    <string name="story_previous">الفصل السابق</string>
-    <string name="story_next">الفصل التالي</string>
     <string name="settings_squirrel_menu">عائلة السنجاب في القائمة</string>
     <string name="settings_squirrel_menu_summary">إيقافه يخفيها من القائمة الجانبية. وتستمر الحكاية.</string>
     <string name="story_line_1">وافد جديد.</string>
