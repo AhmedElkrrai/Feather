@@ -12,6 +12,13 @@ data class NestOutfit(
     val pot: Int = 0,
     /** The patch of moss on the ground. */
     val moss: Int = 0,
+    /** The lantern hanging at the left. */
+    val lantern: Int = 0,
+    /** The basket of acorns, the mushrooms, the wind chime and the books. */
+    val basket: Int = 0,
+    val mushrooms: Int = 0,
+    val chime: Int = 0,
+    val books: Int = 0,
 ) {
     companion object {
         const val NONE = -1
@@ -22,5 +29,8 @@ data class NestOutfit(
         const val HATS = 4
         const val POTS = 6
         const val MOSSES = 2
+
+        /** Two of each: the lantern, basket, mushrooms, chime and books. */
+        const val PRIZE_CHOICES = 2
     }
 }

@@ -65,6 +65,11 @@ class DataStoreSettingsRepository @Inject constructor(
         val nestHat = intPreferencesKey("nest_hat")
         val nestPot = intPreferencesKey("nest_pot")
         val nestMoss = intPreferencesKey("nest_moss")
+        val nestLantern = intPreferencesKey("nest_lantern")
+        val nestBasket = intPreferencesKey("nest_basket")
+        val nestMushrooms = intPreferencesKey("nest_mushrooms")
+        val nestChime = intPreferencesKey("nest_chime")
+        val nestBooks = intPreferencesKey("nest_books")
         val voiceUsed = booleanPreferencesKey("voice_used")
         val backedUp = booleanPreferencesKey("backed_up")
         val morningCard = booleanPreferencesKey("morning_card")
@@ -119,6 +124,11 @@ class DataStoreSettingsRepository @Inject constructor(
                 hat = (prefs[Keys.nestHat] ?: 0).coerceIn(NestOutfit.NONE, NestOutfit.HATS - 1),
                 pot = (prefs[Keys.nestPot] ?: 0).coerceIn(NestOutfit.NONE, NestOutfit.POTS - 1),
                 moss = (prefs[Keys.nestMoss] ?: 0).coerceIn(NestOutfit.NONE, NestOutfit.MOSSES - 1),
+                lantern = (prefs[Keys.nestLantern] ?: 0).coerceIn(NestOutfit.NONE, NestOutfit.PRIZE_CHOICES - 1),
+                basket = (prefs[Keys.nestBasket] ?: 0).coerceIn(NestOutfit.NONE, NestOutfit.PRIZE_CHOICES - 1),
+                mushrooms = (prefs[Keys.nestMushrooms] ?: 0).coerceIn(NestOutfit.NONE, NestOutfit.PRIZE_CHOICES - 1),
+                chime = (prefs[Keys.nestChime] ?: 0).coerceIn(NestOutfit.NONE, NestOutfit.PRIZE_CHOICES - 1),
+                books = (prefs[Keys.nestBooks] ?: 0).coerceIn(NestOutfit.NONE, NestOutfit.PRIZE_CHOICES - 1),
             ),
             voiceUsed = prefs[Keys.voiceUsed] ?: defaults.voiceUsed,
             backedUp = prefs[Keys.backedUp] ?: defaults.backedUp,
@@ -263,6 +273,11 @@ class DataStoreSettingsRepository @Inject constructor(
             it[Keys.nestHat] = outfit.hat
             it[Keys.nestPot] = outfit.pot
             it[Keys.nestMoss] = outfit.moss
+            it[Keys.nestLantern] = outfit.lantern
+            it[Keys.nestBasket] = outfit.basket
+            it[Keys.nestMushrooms] = outfit.mushrooms
+            it[Keys.nestChime] = outfit.chime
+            it[Keys.nestBooks] = outfit.books
         }
     }
 
@@ -362,7 +377,7 @@ class DataStoreSettingsRepository @Inject constructor(
         )
         private val intKeys = listOf(
             Keys.defaultReminderMinute, Keys.snoozeMinutes, Keys.dailySummaryMinute, Keys.habitSwipeHintsShown,
-            Keys.nestScarf, Keys.nestGlasses, Keys.nestHat, Keys.nestPot, Keys.nestMoss, Keys.habitHoldHintShown,
+            Keys.nestScarf, Keys.nestGlasses, Keys.nestHat, Keys.nestPot, Keys.nestMoss, Keys.nestLantern, Keys.nestBasket, Keys.nestMushrooms, Keys.nestChime, Keys.nestBooks, Keys.habitHoldHintShown,
         )
         private val stringKeys = listOf(Keys.themeMode, Keys.timeFormat, Keys.voiceLanguage, Keys.voiceRegion, Keys.backupStyle, Keys.habitSwipeHintWeek, Keys.nestStyle)
         private val setKeys = listOf(Keys.habitTreesSeen, Keys.rhythmPausedDays, Keys.nestUnlocked, Keys.nestSeen)

@@ -83,6 +83,10 @@ private fun NestItem.nameRes(): Int = when (this) {
     NestItem.GLASSES -> R.string.nest_item_glasses
     NestItem.FLOWER_POT -> R.string.nest_item_flower_pot
     NestItem.PARTY_HAT -> R.string.nest_item_party_hat
+    NestItem.ACORN_BASKET -> R.string.nest_item_acorn_basket
+    NestItem.MUSHROOMS -> R.string.nest_item_mushrooms
+    NestItem.WIND_CHIME -> R.string.nest_item_wind_chime
+    NestItem.BOOKS -> R.string.nest_item_books
 }
 
 @StringRes
@@ -95,6 +99,10 @@ private fun NestItem.howRes(): Int = when (this) {
     NestItem.GLASSES -> R.string.nest_how_glasses
     NestItem.FLOWER_POT -> R.string.nest_how_flower_pot
     NestItem.PARTY_HAT -> R.string.nest_how_party_hat
+    NestItem.ACORN_BASKET -> R.string.nest_how_acorn_basket
+    NestItem.MUSHROOMS -> R.string.nest_how_mushrooms
+    NestItem.WIND_CHIME -> R.string.nest_how_wind_chime
+    NestItem.BOOKS -> R.string.nest_how_books
 }
 
 /**
@@ -256,6 +264,36 @@ private val Wardrobe = listOf(
         ),
         { it.hat },
         { outfit, choice -> outfit.copy(hat = choice) },
+    ),
+    Slot(
+        NestItem.LANTERN,
+        intArrayOf(R.drawable.dress_thumb_lantern_0, R.drawable.dress_thumb_lantern_1),
+        { it.lantern },
+        { outfit, choice -> outfit.copy(lantern = choice) },
+    ),
+    Slot(
+        NestItem.ACORN_BASKET,
+        intArrayOf(R.drawable.dress_thumb_basket_0, R.drawable.dress_thumb_basket_1),
+        { it.basket },
+        { outfit, choice -> outfit.copy(basket = choice) },
+    ),
+    Slot(
+        NestItem.MUSHROOMS,
+        intArrayOf(R.drawable.dress_thumb_mushrooms_0, R.drawable.dress_thumb_mushrooms_1),
+        { it.mushrooms },
+        { outfit, choice -> outfit.copy(mushrooms = choice) },
+    ),
+    Slot(
+        NestItem.WIND_CHIME,
+        intArrayOf(R.drawable.dress_thumb_chime_0, R.drawable.dress_thumb_chime_1),
+        { it.chime },
+        { outfit, choice -> outfit.copy(chime = choice) },
+    ),
+    Slot(
+        NestItem.BOOKS,
+        intArrayOf(R.drawable.dress_thumb_books_0, R.drawable.dress_thumb_books_1),
+        { it.books },
+        { outfit, choice -> outfit.copy(books = choice) },
     ),
 )
 

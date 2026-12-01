@@ -49,6 +49,8 @@ class NestTracker @Inject constructor(
         habits.observeHabits(),
     ) { records, openAndDone, allTags, current, allHabits ->
         val thisWeek = weekStartOf(LocalDate.now(clock.withZone(ZoneId.systemDefault())), firstDay)
+        val habitDates = allHabits.flatMap { habit -> habit.entries.filterValues { it > 0 }.keys }.toSet()
+        val finishedDates = records.map { it.completedAt.atZone(ZoneId.systemDefault()).toLocalDate() }
         NestFacts(
             tasksFinished = records.size,
             backedUp = current.backedUp || current.lastBackupAt != null,
@@ -56,6 +58,10 @@ class NestTracker @Inject constructor(
             remindersSet = openAndDone.sumOf { it.reminders.size },
             tagsMade = allTags.size,
             voiceUsed = current.voiceUsed,
+            habitWeeksMet = allHabits.maxOfOrNull { it.overview(thisWeek, firstDay).weeksMet } ?: 0,
+            habitDays = habitDates.size,
+            activeWeeks = (habitDates + finishedDates).map { weekStartOf(it, firstDay) }.toSet().size,
+            subtasksDone = openAndDone.sumOf { task -> task.subtasks.count { it.isCompleted } },
         )
     }.distinctUntilChanged()
 

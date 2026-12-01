@@ -849,4 +849,12 @@
     <string name="story_line_10">Like this.</string>
     <string name="story_line_11">Look at them.</string>
     <string name="story_line_12">It grew.</string>
+    <string name="nest_item_acorn_basket">Acorn basket</string>
+    <string name="nest_item_mushrooms">Mushrooms</string>
+    <string name="nest_item_wind_chime">Wind chime</string>
+    <string name="nest_item_books">Books</string>
+    <string name="nest_how_acorn_basket">Meet a habit\'s weekly goal in 13 weeks</string>
+    <string name="nest_how_mushrooms">Log habits on 100 days</string>
+    <string name="nest_how_wind_chime">Finish something in 10 different weeks</string>
+    <string name="nest_how_books">Finish 25 subtasks</string>
 </resources>

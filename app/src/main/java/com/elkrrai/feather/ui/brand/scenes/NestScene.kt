@@ -1,14 +1,22 @@
 package com.elkrrai.feather.ui.brand.scenes
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -30,7 +38,8 @@ import com.elkrrai.feather.ui.brand.rememberBirdMotionAllowed
 
 /**
  * The bird's nest with everything it has been given: a scarf, fairy lights, bunting, a lantern, moss,
- * glasses, a flower pot and a party hat (the scarf, the glasses and the hat are worn by the bird itself). Only what has been earned is drawn. It is the same scene
+ * glasses, a flower pot, a party hat, a basket of acorns, mushrooms, a wind chime and books (the scarf, the
+ * glasses and the hat are worn by the bird itself). Only what has been earned is drawn. It is the same scene
  * kit as the empty states, so the bird is alive and the whole thing stays quiet. The nest itself is
  * the person's choice ([style]); the bird sits in it whichever it is.
  */
@@ -49,17 +58,17 @@ fun NestScene(
         val nestTop = GROUND_LINE - nestHeight
         // the bird stands with its feet at the floor of this nest
         val bird = BirdPlacement(x = BIRD_X, y = nestTop + art.feet * nestHeight - BIRD_FEET * 96f * BIRD_SCALE, scale = BIRD_SCALE)
+        val glow = rememberGlow()
         Layer {
-            if (items.any { it == NestItem.FAIRY_LIGHTS || it == NestItem.BUNTING || it == NestItem.LANTERN }) {
-                // What hangs is hung on two ropes from the top of the board.
+            if (NestItem.BUNTING in items) {
+                // The bunting hangs on two ropes from the top of the board.
                 drawLine(p.weave, Offset(20f, 0f), Offset(20f, 29f), 1.6f, StrokeCap.Round)
                 drawLine(p.weave, Offset(180f, 0f), Offset(180f, 27f), 1.6f, StrokeCap.Round)
             }
             if (NestItem.BUNTING in items) drawBunting(p.coral, p.amber, p.sky, p.weave)
-            if (NestItem.FAIRY_LIGHTS in items) drawFairyLights(p.weave, listOf(p.amber, p.coral, p.sky, p.cream))
-            if (NestItem.LANTERN in items) drawLantern(p.weave, p.amber, p.bowl)
             drawGround(p, y = 176f, halfWidth = 70f)
         }
+        HangingThings(items, outfit, glow)
         NestLayer(art.back, nestTop, nestHeight)
         // what the bird wears: each garment shows once earned, in the choice made for it
         val dress = OwlDress(
@@ -83,9 +92,142 @@ fun NestScene(
         // the front of the nest, over the bird's feet
         NestLayer(art.front, nestTop, nestHeight)
         if (NestItem.FLOWER_POT in items) PotPicture(outfit.pot)
-        // the moss is on the ground in front, at the far left: nearer to the person than the nest
+        // what stands on the ground in front: the mushrooms behind the moss, then the basket and the books
+        if (NestItem.MUSHROOMS in items) {
+            Mushrooms.getOrNull(outfit.mushrooms)?.let { Standing(it, centre = 7.6f, bottom = 174f, width = 32.1f) }
+        }
         if (NestItem.MOSS in items) MossPicture(outfit.moss)
+        if (NestItem.ACORN_BASKET in items) {
+            Baskets.getOrNull(outfit.basket)?.let { Standing(it, centre = 48.4f, bottom = 199.9f, width = if (outfit.basket == 0) 31f else 35f) }
+        }
+        if (NestItem.BOOKS in items) {
+            Books.getOrNull(outfit.books)?.let { Standing(it, centre = 140.8f, bottom = 200.2f, width = if (outfit.books == 0) 25.6f else 36.7f) }
+        }
     }
+
+/** The soft light of the bulbs and the lantern, breathing slowly; steady when nothing moves. */
+@Composable
+private fun rememberGlow(): () -> Float {
+    if (!rememberBirdMotionAllowed()) return { 0.8f }
+    val level = rememberInfiniteTransition(label = "glow").animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(GLOW_MILLIS, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "glow",
+    )
+    return { level.value }
+}
+
+/** The fairy lights, the wind chime and the lantern, hanging along the top. */
+@Composable
+private fun SceneScope.HangingThings(items: Set<NestItem>, outfit: NestOutfit, glow: () -> Float) {
+    if (NestItem.FAIRY_LIGHTS in items) {
+        Picture(
+            R.drawable.nest_fairy_lights,
+            left = 100f - LIGHTS_WIDTH / 2f,
+            top = LIGHTS_TOP,
+            width = LIGHTS_WIDTH,
+            height = LIGHTS_WIDTH * LIGHTS_ASPECT,
+            light = Modifier.drawBehind {
+                val unitPx = size.width / LIGHTS_WIDTH
+                for ((x, y, color) in Bulbs) {
+                    drawHalo(Offset(x * size.width, y * size.height), 9f * unitPx, color, glow())
+                }
+            },
+        )
+    }
+    if (NestItem.WIND_CHIME in items) {
+        Chimes.getOrNull(outfit.chime)?.let {
+            val width = CHIME_HEIGHT / it.aspect
+            Picture(it.picture, 197f - width / 2f, 0f, width, CHIME_HEIGHT)
+        }
+    }
+    if (NestItem.LANTERN in items) {
+        Lanterns.getOrNull(outfit.lantern)?.let {
+            val width = LANTERN_HEIGHT / it.aspect
+            Picture(
+                it.picture,
+                left = LANTERN_CENTRE - width / 2f,
+                top = LANTERN_TOP,
+                width = width,
+                height = LANTERN_HEIGHT,
+                // a halo behind, and a little of the light over the glass itself
+                light = Modifier.drawWithContent {
+                    val unitPx = size.width / width
+                    val glass = Offset(size.width / 2f, 0.7f * size.height)
+                    drawHalo(glass, 30f * unitPx, LanternLight, glow())
+                    drawContent()
+                    drawHalo(glass, 11f * unitPx, LanternLight, glow() * 0.7f)
+                },
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawHalo(centre: Offset, radius: Float, color: Color, strength: Float) {
+    drawCircle(
+        brush = Brush.radialGradient(listOf(color.copy(alpha = 0.55f * strength), Color.Transparent), center = centre, radius = radius),
+        radius = radius,
+        center = centre,
+    )
+}
+
+/** A picture placed in board units; it may reach past the board, into the card around it. */
+@Composable
+private fun SceneScope.Picture(
+    @DrawableRes picture: Int,
+    left: Float,
+    top: Float,
+    width: Float,
+    height: Float,
+    light: Modifier = Modifier,
+) {
+    Image(
+        painter = painterResource(picture),
+        contentDescription = null,
+        contentScale = ContentScale.FillBounds,
+        modifier = Modifier
+            .offset(x = unit * left, y = unit * top)
+            .wrapContentSize(Alignment.TopStart, unbounded = true)
+            .size(unit * width, unit * height)
+            .then(light),
+    )
+}
+
+/** One choice of a prize: its picture, and that picture's height for each unit of its width. */
+private class PrizeArt(@DrawableRes val picture: Int, val aspect: Float)
+
+/** On the ground: [centre] across, its foot at [bottom]. */
+@Composable
+private fun SceneScope.Standing(art: PrizeArt, centre: Float, bottom: Float, width: Float) =
+    Picture(art.picture, centre - width / 2f, bottom - width * art.aspect, width, width * art.aspect)
+
+private val Lanterns = listOf(PrizeArt(R.drawable.nest_lantern_0, 340f / 153f), PrizeArt(R.drawable.nest_lantern_1, 340f / 173f))
+private val Chimes = listOf(PrizeArt(R.drawable.nest_chime_0, 320f / 248f), PrizeArt(R.drawable.nest_chime_1, 320f / 205f))
+private val Mushrooms = listOf(PrizeArt(R.drawable.nest_mushrooms_0, 155f / 180f), PrizeArt(R.drawable.nest_mushrooms_1, 174f / 180f))
+private val Baskets = listOf(PrizeArt(R.drawable.nest_basket_0, 192f / 180f), PrizeArt(R.drawable.nest_basket_1, 137f / 180f))
+private val Books = listOf(PrizeArt(R.drawable.nest_books_0, 260f / 190f), PrizeArt(R.drawable.nest_books_1, 117f / 190f))
+
+private const val LIGHTS_WIDTH = 226.7f
+private const val LIGHTS_ASPECT = 285f / 1100f
+private const val LIGHTS_TOP = -10f
+private const val CHIME_HEIGHT = 57.4f
+private const val LANTERN_HEIGHT = 61.7f
+private const val LANTERN_CENTRE = 3.6f
+private const val LANTERN_TOP = -9.6f
+private const val GLOW_MILLIS = 1_800
+private val LanternLight = Color(0xFFFFC76B)
+
+/** Where each bulb is in the picture of the lights (shares of its width and height), and its light. */
+private val Bulbs = listOf(
+    Triple(87f / 1100f, 138f / 285f, Color(0xFFFFC76B)),
+    Triple(228f / 1100f, 197f / 285f, Color(0xFFFF9C8A)),
+    Triple(355f / 1100f, 235f / 285f, Color(0xFFFFF0D8)),
+    Triple(518f / 1100f, 250f / 285f, Color(0xFFA9D4F5)),
+    Triple(690f / 1100f, 236f / 285f, Color(0xFFFFC76B)),
+    Triple(860f / 1100f, 196f / 285f, Color(0xFFFFF0D8)),
+    Triple(1017f / 1100f, 125f / 285f, Color(0xFFA9D4F5)),
+)
 
 /** One picture of the nest: the whole of it for the back layer, only its front for the front layer. */
 @Composable
@@ -124,9 +266,9 @@ private val Mosses = intArrayOf(R.drawable.nest_moss_0, R.drawable.nest_moss_1)
 
 // Each moss picture is 400 by 200, the moss standing on its bottom edge.
 private const val MOSS_ASPECT = 200f / 400f
-private const val MOSS_WIDTH = 68f
-private const val MOSS_X = 2f
-private const val MOSS_BOTTOM = 193f
+private const val MOSS_WIDTH = 36f
+private const val MOSS_X = -9.3f
+private const val MOSS_BOTTOM = 199f
 
 /** The flower pot beside the nest: the choice made for it, standing on the ground. */
 @Composable
@@ -190,27 +332,6 @@ private const val NESTLING_CENTRE = 130f
 /** The bird's feet are this far down its box. */
 private const val BIRD_FEET = 0.945f
 
-/** A swag of bulbs on a thin wire between the two ends of the branch. */
-private fun DrawScope.drawFairyLights(wire: Color, colors: List<Color>) {
-    val from = Offset(20f, 28f)
-    val to = Offset(180f, 26f)
-    val sag = 22f
-    val path = Path().apply {
-        moveTo(from.x, from.y)
-        quadraticTo((from.x + to.x) / 2f, (from.y + to.y) / 2f + 2f * sag, to.x, to.y)
-    }
-    drawPath(path, wire, style = Stroke(1.4f, cap = StrokeCap.Round))
-    for (i in 0..8) {
-        val t = (i + 0.5f) / 9f
-        val u = 1f - t
-        val x = u * u * from.x + 2f * u * t * ((from.x + to.x) / 2f) + t * t * to.x
-        val y = u * u * from.y + 2f * u * t * ((from.y + to.y) / 2f + 2f * sag) + t * t * to.y
-        val color = colors[i % colors.size]
-        drawCircle(color.copy(alpha = 0.28f), radius = 6f, center = Offset(x, y + 4f))
-        drawCircle(color, radius = 3f, center = Offset(x, y + 4f))
-    }
-}
-
 /** Triangular flags on a string, in three colors. */
 private fun DrawScope.drawBunting(a: Color, b: Color, c: Color, string: Color) {
     val from = Offset(20f, 30f)
@@ -237,17 +358,3 @@ private fun DrawScope.drawBunting(a: Color, b: Color, c: Color, string: Color) {
         drawPath(flag, colors[i % colors.size])
     }
 }
-
-/** A small lantern hanging from the branch, glowing. */
-private fun DrawScope.drawLantern(string: Color, glow: Color, frame: Color) {
-    drawLine(string, Offset(170f, 0f), Offset(170f, 46f), 1.4f, StrokeCap.Round)
-    drawCircle(
-        brush = Brush.radialGradient(listOf(glow.copy(alpha = 0.45f), Color.Transparent), center = Offset(170f, 60f), radius = 26f),
-        radius = 26f,
-        center = Offset(170f, 60f),
-    )
-    drawRoundRect(frame, topLeft = Offset(161f, 44f), size = Size(18f, 4f), cornerRadius = CornerRadius(2f))
-    drawRoundRect(glow, topLeft = Offset(162f, 48f), size = Size(16f, 20f), cornerRadius = CornerRadius(5f))
-    drawRoundRect(frame, topLeft = Offset(161f, 66f), size = Size(18f, 4f), cornerRadius = CornerRadius(2f))
-}
-

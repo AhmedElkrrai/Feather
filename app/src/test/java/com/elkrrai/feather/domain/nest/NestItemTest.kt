@@ -46,4 +46,13 @@ class NestItemTest {
         for (item in NestItem.entries) assertEquals(item, NestItem.fromId(item.id))
         assertNull(NestItem.fromId("unknown"))
     }
+
+    @Test
+    fun theLaterPrizesComeFromHabitsWeeksAndSubtasks() {
+        assertEquals(setOf(NestItem.ACORN_BASKET), earnedNestItems(NestFacts(habitWeeksMet = 13)))
+        assertEquals(setOf(NestItem.MUSHROOMS), earnedNestItems(NestFacts(habitDays = 100)))
+        assertEquals(setOf(NestItem.WIND_CHIME), earnedNestItems(NestFacts(activeWeeks = 10)))
+        assertEquals(setOf(NestItem.BOOKS), earnedNestItems(NestFacts(subtasksDone = 25)))
+        assertTrue(earnedNestItems(NestFacts(habitWeeksMet = 12, habitDays = 99, activeWeeks = 9, subtasksDone = 24)).isEmpty())
+    }
 }

@@ -941,4 +941,12 @@
     <string name="story_line_10">هكذا.</string>
     <string name="story_line_11">انظر إليهم.</string>
     <string name="story_line_12">لقد كبرت.</string>
+    <string name="nest_item_acorn_basket">سلة البلوط</string>
+    <string name="nest_item_mushrooms">فطر</string>
+    <string name="nest_item_wind_chime">أجراس الرياح</string>
+    <string name="nest_item_books">كتب</string>
+    <string name="nest_how_acorn_basket">حقّق الهدف الأسبوعي لعادة في 13 أسبوعًا</string>
+    <string name="nest_how_mushrooms">سجّل العادات في 100 يوم</string>
+    <string name="nest_how_wind_chime">أنجز شيئًا في 10 أسابيع مختلفة</string>
+    <string name="nest_how_books">أنهِ 25 مهمة فرعية</string>
 </resources>
