@@ -3,6 +3,7 @@ package com.elkrrai.feather.feature.settings
 import androidx.compose.ui.text.style.TextAlign
 import com.elkrrai.feather.feature.rhythm.WeeklyFeatherView
 import com.elkrrai.feather.feature.rhythm.DebugFeather
+import com.elkrrai.feather.ui.theme.DebugSeason
 import com.elkrrai.feather.domain.rhythm.WeeklyFeather
 import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.layout.FlowRow
@@ -104,6 +105,7 @@ import com.elkrrai.feather.ui.components.rememberReminderHealth
 import com.elkrrai.feather.ui.format.formatDueTime
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.Month
 
 @Composable
 fun SettingsScreen(
@@ -480,6 +482,7 @@ fun SettingsContent(
         SettingsDialog.About -> AboutDialog(versionName = versionName, onDismiss = { dialog = null })
 
         SettingsDialog.Feathers -> DebugFeathersDialog(onDismiss = { dialog = null })
+        SettingsDialog.Season -> DebugSeasonDialog(onDismiss = { dialog = null })
 
         SettingsDialog.Privacy -> PrivacyDialog(
             appLock = settings.appLock,
@@ -572,6 +575,40 @@ private fun DebugFeathersDialog(onDismiss: () -> Unit) {
         },
     )
 }
+
+/** Debug builds only: shows the app in any season (see [DebugSeason]). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DebugSeasonDialog(onDismiss: () -> Unit) {
+    val forced by DebugSeason.month.collectAsStateWithLifecycle()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.debug_season)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((month, label) in SeasonChoices) {
+                        FilterChip(selected = forced == month, onClick = { DebugSeason.month.value = month }, label = { Text(stringResource(label)) })
+                    }
+                }
+                Text(stringResource(R.string.debug_season_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_ok)) }
+        },
+    )
+}
+
+/** Each look of the year, by a month that has it. */
+private val SeasonChoices = listOf(
+    null to R.string.debug_season_today,
+    Month.APRIL to R.string.debug_season_spring,
+    Month.JULY to R.string.debug_season_summer,
+    Month.OCTOBER to R.string.debug_season_autumn,
+    Month.DECEMBER to R.string.debug_season_winter,
+    Month.FEBRUARY to R.string.debug_season_february,
+)
 
 /** About Feather: the chick, the version, a line on the app and where its code is. A dialog, not a page. */
 @Composable
@@ -731,6 +768,12 @@ private fun SettingsHome(
                 supporting = stringResource(R.string.debug_feathers_summary),
                 onClick = { onOpenDialog(SettingsDialog.Feathers) },
             )
+            SettingsRow(
+                title = stringResource(R.string.debug_season),
+                summary = null,
+                supporting = stringResource(R.string.debug_season_summary),
+                onClick = { onOpenDialog(SettingsDialog.Season) },
+            )
         }
     }
 }
@@ -832,7 +875,7 @@ private fun CategoryRow(
 }
 
 /** Which settings dialog is open. An enum so it survives rotation with `rememberSaveable`. */
-private enum class SettingsDialog { DefaultTime, SnoozeLength, SummaryTime, Theme, BackupStyle, LanguageTime, About, Privacy, Feathers }
+private enum class SettingsDialog { DefaultTime, SnoozeLength, SummaryTime, Theme, BackupStyle, LanguageTime, About, Privacy, Feathers, Season }
 
 @Composable
 internal fun SectionTitle(text: String) {

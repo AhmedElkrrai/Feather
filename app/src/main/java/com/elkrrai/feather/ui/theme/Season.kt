@@ -1,10 +1,13 @@
 package com.elkrrai.feather.ui.theme
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import java.time.LocalDate
 import java.time.Month
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * The time of year, for one small touch: the leaves in the scenes and on the Today branch turn amber
@@ -29,7 +32,22 @@ fun snowFor(date: LocalDate): Snow? = when (date.month) {
 }
 
 @Composable
-fun rememberSnow(): Snow? = remember { snowFor(LocalDate.now()) }
+fun rememberSnow(): Snow? = snowFor(rememberSeasonDate())
+
+/**
+ * Debug builds only: shows the app as if it were this month, to look at every season. Null is today. It is set from the
+ * debug dialog in Settings and lasts until the app is closed.
+ */
+object DebugSeason {
+    val month = MutableStateFlow<Month?>(null)
+}
+
+/** The date the seasons go by: today, or the month a debug build has picked. */
+@Composable
+private fun rememberSeasonDate(): LocalDate {
+    val forced by DebugSeason.month.collectAsState()
+    return remember(forced) { forced?.let { LocalDate.now().withDayOfMonth(1).withMonth(it.value) } ?: LocalDate.now() }
+}
 
 /** The soft pink of spring blossom. */
 private val Blossom = nest(0xE8A0B5)
@@ -43,4 +61,4 @@ fun FeatherColors.leafColor(season: Season): Color = when (season) {
 
 /** The season of today's date, worked out once while the screen is shown. */
 @Composable
-fun rememberSeason(): Season = remember { seasonFor(LocalDate.now()) }
+fun rememberSeason(): Season = seasonFor(rememberSeasonDate())
