@@ -18,6 +18,19 @@ fun seasonFor(date: LocalDate): Season = when (date.month) {
     else -> Season.Other
 }
 
+/** The snow on the habit trees in winter: a dusting in December and January, heavy in February. */
+enum class Snow { Light, Heavy }
+
+/** The snow of [date], or null outside winter. The small leaves elsewhere in the app do not change for it. */
+fun snowFor(date: LocalDate): Snow? = when (date.month) {
+    Month.DECEMBER, Month.JANUARY -> Snow.Light
+    Month.FEBRUARY -> Snow.Heavy
+    else -> null
+}
+
+@Composable
+fun rememberSnow(): Snow? = remember { snowFor(LocalDate.now()) }
+
 /** The soft pink of spring blossom. */
 private val Blossom = nest(0xE8A0B5)
 

@@ -7,6 +7,15 @@ import org.junit.Test
 
 class SeasonTest {
     @Test
+    fun snowIsLightInDecemberAndJanuaryAndHeavyInFebruary() {
+        assertEquals(Snow.Light, snowFor(LocalDate.of(2026, 12, 1)))
+        assertEquals(Snow.Light, snowFor(LocalDate.of(2027, 1, 31)))
+        assertEquals(Snow.Heavy, snowFor(LocalDate.of(2027, 2, 1)))
+        assertEquals(null, snowFor(LocalDate.of(2027, 3, 1)))
+        assertEquals(null, snowFor(LocalDate.of(2026, 11, 30)))
+    }
+
+    @Test
     fun octoberAndNovemberAreAutumn() {
         assertEquals(Season.Autumn, seasonFor(LocalDate.of(2026, 10, 1)))
         assertEquals(Season.Autumn, seasonFor(LocalDate.of(2026, 11, 30)))

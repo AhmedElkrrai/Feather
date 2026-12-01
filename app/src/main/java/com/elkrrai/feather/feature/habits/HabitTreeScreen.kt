@@ -2,7 +2,13 @@ package com.elkrrai.feather.feature.habits
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,18 +28,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas as GraphicsCanvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -62,13 +70,16 @@ import com.elkrrai.feather.domain.habit.treeProgress
 import com.elkrrai.feather.domain.habit.treeSeed
 import com.elkrrai.feather.domain.habit.treeShape
 import com.elkrrai.feather.domain.habit.weekStartOf
+import com.elkrrai.feather.ui.brand.rememberBirdMotionAllowed
 import com.elkrrai.feather.ui.firstDayOfWeek
 import com.elkrrai.feather.ui.rememberLowEndMode
 import com.elkrrai.feather.ui.rememberReduceMotion
+import com.elkrrai.feather.ui.theme.Snow
 import com.elkrrai.feather.ui.theme.Space
 import com.elkrrai.feather.ui.theme.featherColors
 import com.elkrrai.feather.ui.theme.leafColor
 import com.elkrrai.feather.ui.theme.rememberSeason
+import com.elkrrai.feather.ui.theme.rememberSnow
 import java.time.LocalDate
 import kotlin.math.PI
 import kotlin.math.max
@@ -176,6 +187,15 @@ private val Trunk = Color(0xFF8A6A4A)
 private val TrunkShade = Color(40, 28, 18, 70)
 private val Midrib = Color(0x781E461E)
 
+// winter: cooler leaves under the snow, and the snow with its blue shadow
+private val WinterLeaf = Color(112, 146, 128)
+private val DeepWinterLeaf = Color(96, 128, 118)
+private val SnowWhite = Color(236, 244, 250)
+private val SnowShade = Color(190, 212, 230)
+
+/** Flakes on a light page, where white ones would not show. */
+private val DayFlake = Color(150, 180, 205)
+
 /**
  * Where a finished tree stands in the forest, the latest finished one first: how far across the picture (0 to 1), where
  * its ground line is (0 to 1 down), how big it is next to the growing tree, and how pale the air makes it.
@@ -198,7 +218,13 @@ private fun Tree(
     description: String,
     modifier: Modifier = Modifier,
 ) {
-    val leaf = MaterialTheme.featherColors.leafColor(rememberSeason())
+    val snow = rememberSnow()
+    val seasonLeaf = MaterialTheme.featherColors.leafColor(rememberSeason())
+    val leaf = when (snow) {
+        Snow.Light -> WinterLeaf
+        Snow.Heavy -> DeepWinterLeaf
+        null -> seasonLeaf
+    }
     val still = rememberReduceMotion()
     // a phone that is struggling shows half of the leaves, a little larger
     val thin = rememberLowEndMode()
@@ -218,30 +244,67 @@ private fun Tree(
         if (still) grown.snapTo(1f) else grown.animateTo(1f, tween(GROW_MILLIS, easing = FastOutSlowInEasing))
     }
 
-    Box(
-        modifier
-            .semantics { contentDescription = description }
-            .drawWithCache {
-                // the forest does not move: it is drawn once into a picture, which is shown again and again
-                val forest = if (behind.isEmpty() || size.minDimension < 1f) {
-                    null
-                } else {
-                    val picture = ImageBitmap(size.width.toInt(), size.height.toInt())
-                    CanvasDrawScope().draw(this, LayoutDirection.Ltr, GraphicsCanvas(picture), size) {
-                        drawForest(behind, leaf, air, thin)
+    Box(modifier.semantics { contentDescription = description }) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .drawWithCache {
+                    // the forest does not move: it is drawn once into a picture, which is shown again and again
+                    val forest = if (behind.isEmpty() || size.minDimension < 1f) {
+                        null
+                    } else {
+                        val picture = ImageBitmap(size.width.toInt(), size.height.toInt())
+                        CanvasDrawScope().draw(this, LayoutDirection.Ltr, GraphicsCanvas(picture), size) {
+                            drawForest(behind, leaf, air, thin, snow)
+                        }
+                        picture
                     }
-                    picture
-                }
-                onDrawBehind {
-                    forest?.let { drawImage(it) }
-                    drawTree(shape, TreeLook(progress.stage * grown.value), habitSeed, leaf, thin)
-                }
-            },
-    )
+                    onDrawBehind {
+                        forest?.let { drawImage(it) }
+                        drawTree(shape, TreeLook(progress.stage * grown.value), habitSeed, leaf, thin, snow = snow)
+                    }
+                },
+        )
+        if (snow != null) {
+            val flake = if (scheme.background.luminance() > 0.5f) DayFlake else SnowWhite
+            Snowfall(snow, habitSeed, flake, Modifier.fillMaxSize())
+        }
+    }
+}
+
+/** The flakes in front of the tree, falling slowly; they hang still when nothing moves. Only they are redrawn as they fall. */
+@Composable
+private fun Snowfall(snow: Snow, seed: Int, color: Color, modifier: Modifier = Modifier) {
+    val fall = if (rememberBirdMotionAllowed()) {
+        rememberInfiniteTransition(label = "snow").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(FALL_MILLIS, easing = LinearEasing), RepeatMode.Restart),
+            label = "fall",
+        )
+    } else {
+        null
+    }
+    Canvas(modifier.graphicsLayer()) {
+        val phase = fall?.value ?: 0f
+        val u = size.width / 290f
+        val random = TreeRandom(seed + 5)
+        repeat(if (snow == Snow.Light) 26 else 60) {
+            val x = random.nextFloat()
+            val y = random.nextFloat()
+            val radius = (0.9f + random.nextFloat() * 1.4f) * u
+            val alpha = (110f + random.nextFloat() * 110f) / 255f
+            // each falls the height once or twice in a round, so the round joins up without a jump
+            val rounds = if (random.nextFloat() < 0.6f) 1 else 2
+            val sway = sin(2f * PI.toFloat() * (phase * 2f + x * 7f)) * 4f * u * (if (fall == null) 0f else 1f)
+            val down = (y * 0.9f + phase * rounds) % 1f
+            drawCircle(color.copy(alpha = alpha), radius, Offset(x * size.width + sway, down * size.height))
+        }
+    }
 }
 
 /** The finished trees: two bands of ground, then each tree full grown, the farthest first, smaller and paler. */
-private fun DrawScope.drawForest(trees: List<TreeShape>, leaf: Color, air: Color, thin: Boolean) {
+private fun DrawScope.drawForest(trees: List<TreeShape>, leaf: Color, air: Color, thin: Boolean, snow: Snow?) {
     drawOval(
         air.copy(alpha = 0.27f),
         topLeft = Offset(-size.width * 0.2f, size.height * 0.76f),
@@ -259,7 +322,7 @@ private fun DrawScope.drawForest(trees: List<TreeShape>, leaf: Color, air: Color
             translate(spot.across * size.width - spot.size * size.width / 2f, spot.ground * size.height - 0.97f * size.height * spot.size)
             scale(spot.size, spot.size, Offset.Zero)
         }) {
-            drawTree(trees[k], TreeLook(TREE_STAGES.toFloat()), 0, leaf, thin, ground = false, haze = spot.haze, hazeTo = air)
+            drawTree(trees[k], TreeLook(TREE_STAGES.toFloat()), 0, leaf, thin, ground = false, haze = spot.haze, hazeTo = air, snow = snow)
         }
     }
 }
@@ -288,6 +351,7 @@ private fun DrawScope.drawTree(
     ground: Boolean = true,
     haze: Float = 0f,
     hazeTo: Color = Color.Unspecified,
+    snow: Snow? = null,
 ) {
     // a far tree fades toward the colour of the air
     fun tint(color: Color) = if (haze > 0f) lerp(color, hazeTo.copy(alpha = color.alpha), haze) else color
@@ -321,6 +385,26 @@ private fun DrawScope.drawTree(
             drawLine(grass, Offset(x, groundY + 3 * u), Offset(x + bend, groundY + 3 * u - height), strokeWidth = 2 * u, cap = StrokeCap.Round)
         }
     }
+
+    val snowWhite = tint(SnowWhite)
+    val snowShade = tint(SnowShade)
+
+    // a drift of snow at the foot; it lies over the foot of a grown tree, but behind a sprout, which it would bury
+    fun drift() {
+        val deep = if (snow == Snow.Heavy) 1.35f else 1f
+        val w = size.width / 290f
+        for ((dx, rx, ry, white) in Drift) {
+            val half = scale * rx * deep
+            val top = groundY - ry * deep * w * 0.75f
+            drawOval(
+                if (white) snowWhite else snowShade,
+                topLeft = Offset(centreX + dx * scale - half, top),
+                size = Size(half * 2f, ry * deep * w * 1.35f),
+            )
+        }
+    }
+    val buried = look.share >= 0.2f
+    if (snow != null && ground && !buried) drift()
 
     // the roots: a few thick arms that thin to a point, flowing out of the foot of the trunk
     val rootGrow = 0.45f + 0.55f * look.roots
@@ -405,7 +489,38 @@ private fun DrawScope.drawTree(
         drawPath(shade, shadeColor)
     }
 
+    // snow lying along the top of the limbs: not where a branch stands upright, nor at a limb's foot over the trunk
+    if (snow != null) {
+        val thickness = if (snow == Snow.Light) 0.34f else 0.55f
+        val deepest = if (snow == Snow.Light) 2 else 3
+        branches.forEach { b ->
+            val g = look.branchGrowth(b.depth)
+            if (g <= 0.001f || b.depth > deepest) return@forEach
+            var last: Offset? = null
+            var lastWidth = 0f
+            for (k in 0..steps) {
+                val t = g * k / steps
+                val a = b.angle(t)
+                val lean = kotlin.math.abs(sin(a))
+                if (lean <= 0.35f || (b.depth == 1 && t < 0.42f)) {
+                    last = null
+                    continue
+                }
+                val width = b.widthAt(t) * look.girth(b.depth)
+                // the side of the branch that faces up
+                val up = if (-sin(a) < 0f) -1f else 1f
+                val at = Offset(px(b.x(t) + up * kotlin.math.cos(a) * width * 0.38f), py(b.y(t) - up * sin(a) * width * 0.38f))
+                val lies = max(1f, width * scale * thickness * min(1f, (lean - 0.35f) * 3f))
+                last?.let { drawLine(snowWhite, it, at, strokeWidth = (lies + lastWidth) / 2f, cap = StrokeCap.Round) }
+                last = at
+                lastWidth = lies
+            }
+        }
+    }
+
     // the leaves
+    val capped = if (snow == Snow.Heavy) 0.62f else 0.34f
+    val capSize = if (snow == Snow.Heavy) 0.44f else 0.30f
     val leafLength = scale * look.leafSize * (if (thin) 1.3f else 1f)
     shape.spots.forEachIndexed { index, spot ->
         if (thin && index % 2 == 1) return@forEachIndexed
@@ -415,14 +530,25 @@ private fun DrawScope.drawTree(
         if (growth <= 0f) return@forEachIndexed
         val length = leafLength * spot.size * growth
         val k = 0.78f + 0.3f * spot.shade
+        val foot = Offset(px(b.x(spot.along * g)), py(b.y(spot.along * g)))
         drawLeaf(
-            Offset(px(b.x(spot.along * g)), py(b.y(spot.along * g))),
+            foot,
             length,
             spot.angle,
             Color(min(1f, leafTint.red * k), min(1f, leafTint.green * k), min(1f, leafTint.blue * k)),
             midrib,
         )
+        // a cap of snow on the upper part of some leaves; which ones follows the leaf's own numbers, so it never flickers
+        if (snow != null && (spot.rank * 7.31f + spot.shade * 3.17f) % 1f < capped) {
+            val mx = foot.x + sin(spot.angle) * length * 0.62f
+            val my = foot.y - kotlin.math.cos(spot.angle) * length * 0.62f
+            val rx = length * capSize
+            val ry = rx * 0.62f
+            drawOval(snowShade, topLeft = Offset(mx - rx, my - ry * 1.15f), size = Size(rx * 2f, ry * 1.7f))
+            drawOval(snowWhite, topLeft = Offset(mx - rx * 0.9f, my - ry * 1.3f), size = Size(rx * 1.8f, ry * 1.5f))
+        }
     }
+    if (snow != null && ground && buried) drift()
 
     // before the first week: a sprout with two small leaves
     if (look.share < 0.04f) {
@@ -432,6 +558,18 @@ private fun DrawScope.drawTree(
         for (turn in floatArrayOf(-0.7f, 0.7f)) drawLeaf(tip, leafLength * 0.9f, turn, leafTint, midrib)
     }
 }
+
+/** One patch of the drift: how far from the middle and how wide (shares of the tree's scale), how tall, and white or shadow. */
+private data class Patch(val across: Float, val half: Float, val height: Float, val white: Boolean)
+
+private val Drift = listOf(
+    Patch(0f, 0.47f, 12f, false),
+    Patch(-0.14f, 0.27f, 11f, true),
+    Patch(0.17f, 0.24f, 9f, true),
+    Patch(0f, 0.2f, 8f, true),
+)
+
+private const val FALL_MILLIS = 16_000
 
 /** A leaf [length] long with its foot at [at], turned [angle] radians clockwise from straight up. */
 private fun DrawScope.drawLeaf(at: Offset, length: Float, angle: Float, color: Color, midrib: Color) {
