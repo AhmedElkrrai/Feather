@@ -205,7 +205,7 @@ private fun StoryScene(chapter: Int, open: Boolean, playing: Boolean, modifier: 
         index = 0
         if (!playing) return@LaunchedEffect
         while (true) {
-            delay(if (index == last) HOLD_LAST_MILLIS else HOLD_MILLIS)
+            delay(HOLD_MILLIS)
             index = if (index == last) 0 else index + 1
         }
     }
@@ -250,6 +250,5 @@ private fun DrawScope.drawPicture(image: ImageBitmap, left: Float, top: Float, w
     )
 }
 
-private const val HOLD_MILLIS = 750L
-private const val HOLD_LAST_MILLIS = 1_500L
+private const val HOLD_MILLIS = 500L
 private const val BLEND_MILLIS = 150
