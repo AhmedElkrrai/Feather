@@ -38,11 +38,7 @@
     <string name="edit_title_existing">تعديل المهمة</string>
     <string name="field_title">العنوان</string>
     <string name="field_notes">ملاحظات</string>
-    <string name="field_due_date">تاريخ الاستحقاق</string>
-    <string name="field_due_time">وقت الاستحقاق</string>
     <string name="field_priority">الأولوية</string>
-    <string name="set_date">تحديد التاريخ</string>
-    <string name="set_time">تحديد الوقت</string>
 
     <!-- Language setting -->
     <string name="language_system">لغة النظام</string>
@@ -264,7 +260,6 @@
     <!-- Task details: list, tags, subtasks, pin -->
     <string name="field_tags">الوسوم</string>
     <string name="new_tag">وسم جديد</string>
-    <string name="field_subtasks">المهام الفرعية</string>
     <string name="add_subtask">إضافة مهمة فرعية</string>
     <string name="subtasks_show">إظهار المهام الفرعية</string>
     <string name="subtasks_hide">إخفاء المهام الفرعية</string>
@@ -554,12 +549,10 @@
     <string name="today_all_done">تم كل شيء.</string>
     <string name="today_nothing_planned">لا شيء مخطط لليوم</string>
     <string name="subtasks_of">%1$d من %2$d</string>
-    <string name="field_counter">العدّاد</string>
-    <string name="counter_switch">العدّ حتى هدف</string>
     <string name="counter_target">الهدف</string>
     <string name="counter_step">الخطوة</string>
     <string name="counter_hint">كل نقرة على المهمة تضيف خطوة واحدة؛ اترك الخطوة فارغة للعدّ واحدًا واحدًا.</string>
-    <string name="counter_needs_empty_checklist">أزل عناصر القائمة أولًا: للمهمة عدّاد أو قائمة، وليس الاثنان معًا.</string>
+    <string name="counter_needs_empty_checklist">احذف الخطوات أولًا: للمهمة خطوات أو هدف، وليس كليهما.</string>
     <string name="counter_setup_title">العدّ حتى هدف</string>
     <string name="counter_remove">إزالة العدّاد</string>
     <string name="counter_chip">حتى %1$d بخطوة %2$d</string>
@@ -946,4 +939,26 @@
     <string name="habit_remind_each_part">عند بداية كل جزء</string>
     <string name="habit_step_less">%1$s، أقل</string>
     <string name="habit_step_more">%1$s، أكثر</string>
+    <string name="task_section_when">الموعد</string>
+    <string name="task_section_organize">التنظيم</string>
+    <string name="task_section_steps">الخطوات</string>
+    <string name="task_date">التاريخ</string>
+    <string name="task_time">الوقت</string>
+    <string name="task_none">لا شيء</string>
+    <string name="task_needs_date">يحتاج إلى تاريخ</string>
+    <string name="task_repeat_never">أبدًا</string>
+    <string name="task_reminder">التذكير</string>
+    <string name="task_add_step">أضف خطوة</string>
+    <string name="new_tag_short">+ جديد</string>
+    <string name="task_counter_instead">العدّ نحو هدف بدلًا من ذلك</string>
+    <string name="task_steps_instead">استخدم الخطوات بدلًا من ذلك</string>
+    <string name="task_clear">مسح %1$s</string>
+    <plurals name="task_reminder_count">
+        <item quantity="zero">لا تذكيرات</item>
+        <item quantity="one">تذكير واحد</item>
+        <item quantity="two">تذكيران</item>
+        <item quantity="few">%d تذكيرات</item>
+        <item quantity="many">%d تذكيرًا</item>
+        <item quantity="other">%d تذكير</item>
+    </plurals>
 </resources>

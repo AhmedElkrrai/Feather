@@ -3,12 +3,16 @@ package com.elkrrai.feather.ui.components
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -61,6 +65,33 @@ fun rememberLeaveGuard(hasChanges: Boolean, onLeave: () -> Unit): () -> Unit {
         )
     }
     return { if (hasChanges) asking = true else leave() }
+}
+
+/** The title over a card of a form. */
+@Composable
+fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 8.dp, top = 12.dp).semantics { heading() },
+    )
+}
+
+/** A rounded card holding the rows of one part of a form. */
+@Composable
+fun FormCard(content: @Composable ColumnScope.() -> Unit) {
+    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+        Column(content = content)
+    }
+}
+
+/** The room a switch or a field takes as a row of a card. */
+val CardRow = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
+
+@Composable
+fun CardDivider() {
+    HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 /** A dimmed line under a setting that says what it does. */

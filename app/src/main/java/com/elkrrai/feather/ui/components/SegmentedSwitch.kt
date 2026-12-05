@@ -29,6 +29,8 @@ fun SegmentedSwitch(
     container: Color = MaterialTheme.colorScheme.surfaceContainer,
     /** Which options can be picked. */
     enabled: (Int) -> Boolean = { true },
+    /** The background and text of an option while it is picked; null for the usual blue. */
+    lit: (Int) -> Pair<Color, Color>? = { null },
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
@@ -41,20 +43,21 @@ fun SegmentedSwitch(
     ) {
         options.forEachIndexed { index, label ->
             val on = index == selected
+            val own = lit(index)
             Text(
                 text = label,
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
                 color = when {
-                    on -> scheme.primary
+                    on -> own?.second ?: scheme.primary
                     enabled(index) -> scheme.onSurfaceVariant
                     else -> scheme.onSurfaceVariant.copy(alpha = 0.4f)
                 },
                 modifier = Modifier
                     .weight(1f)
                     .clip(CircleShape)
-                    .background(if (on) scheme.primary.copy(alpha = 0.16f) else Color.Transparent)
+                    .background(if (on) own?.first ?: scheme.primary.copy(alpha = 0.16f) else Color.Transparent)
                     .selectable(selected = on, enabled = enabled(index), role = Role.Tab, onClick = { onSelect(index) })
                     .padding(vertical = 8.dp),
             )

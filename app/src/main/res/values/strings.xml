@@ -39,11 +39,7 @@
     <string name="edit_title_existing">Edit task</string>
     <string name="field_title">Title</string>
     <string name="field_notes">Notes</string>
-    <string name="field_due_date">Due date</string>
-    <string name="field_due_time">Due time</string>
     <string name="field_priority">Priority</string>
-    <string name="set_date">Set date</string>
-    <string name="set_time">Set time</string>
 
     <!-- Language setting -->
     <string name="language_system">System default</string>
@@ -235,7 +231,6 @@
     <!-- Task details: list, tags, subtasks, pin -->
     <string name="field_tags">Tags</string>
     <string name="new_tag">New tag</string>
-    <string name="field_subtasks">Subtasks</string>
     <string name="add_subtask">Add subtask</string>
     <string name="subtasks_show">Show subtasks</string>
     <string name="subtasks_hide">Hide subtasks</string>
@@ -478,12 +473,10 @@
     <string name="today_all_done">All done.</string>
     <string name="today_nothing_planned">Nothing planned today</string>
     <string name="subtasks_of">%1$d of %2$d</string>
-    <string name="field_counter">Counter</string>
-    <string name="counter_switch">Count toward a target</string>
     <string name="counter_target">Target</string>
     <string name="counter_step">Step</string>
     <string name="counter_hint">Each tap on the task adds one step; leave the step empty to count one at a time.</string>
-    <string name="counter_needs_empty_checklist">Remove the checklist items first: a task has a counter or a checklist, not both.</string>
+    <string name="counter_needs_empty_checklist">Remove the steps first: a task has steps or a target, not both.</string>
     <string name="counter_setup_title">Count toward a target</string>
     <string name="counter_remove">Remove the counter</string>
     <string name="counter_chip">To %1$d by %2$d</string>
@@ -863,4 +856,22 @@
     <string name="habit_remind_each_part">When each part starts</string>
     <string name="habit_step_less">%1$s, less</string>
     <string name="habit_step_more">%1$s, more</string>
+    <string name="task_section_when">When</string>
+    <string name="task_section_organize">Organize</string>
+    <string name="task_section_steps">Steps</string>
+    <string name="task_date">Date</string>
+    <string name="task_time">Time</string>
+    <string name="task_none">None</string>
+    <string name="task_needs_date">Needs a date</string>
+    <string name="task_repeat_never">Never</string>
+    <string name="task_reminder">Reminder</string>
+    <string name="task_add_step">Add a step</string>
+    <string name="new_tag_short">+ New</string>
+    <string name="task_counter_instead">Count toward a target instead</string>
+    <string name="task_steps_instead">Use steps instead</string>
+    <string name="task_clear">Clear %1$s</string>
+    <plurals name="task_reminder_count">
+        <item quantity="one">%d reminder</item>
+        <item quantity="other">%d reminders</item>
+    </plurals>
 </resources>

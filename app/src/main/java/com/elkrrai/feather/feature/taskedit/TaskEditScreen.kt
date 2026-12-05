@@ -2,12 +2,12 @@ package com.elkrrai.feather.feature.taskedit
 
 import android.Manifest
 import android.content.Intent
-import android.net.Uri
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
-import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -17,41 +17,36 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,18 +57,27 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -83,36 +87,42 @@ import com.elkrrai.feather.domain.model.Priority
 import com.elkrrai.feather.domain.model.Subtask
 import com.elkrrai.feather.domain.model.Tag
 import com.elkrrai.feather.domain.model.possibleParentsOf
-import com.elkrrai.feather.feature.tags.ParentDialog
 import com.elkrrai.feather.domain.recurrence.Recurrence
-import com.elkrrai.feather.feature.tasklist.NameDialog
 import com.elkrrai.feather.domain.text.findLinks
+import com.elkrrai.feather.feature.tags.ParentDialog
+import com.elkrrai.feather.feature.tasklist.NameDialog
 import com.elkrrai.feather.reminders.ReminderHealth
 import com.elkrrai.feather.reminders.startActivitySafely
-import com.elkrrai.feather.ui.components.MenuAction
-import com.elkrrai.feather.ui.components.OverflowButton
+import com.elkrrai.feather.ui.components.CardDivider
+import com.elkrrai.feather.ui.components.CardRow
 import com.elkrrai.feather.ui.components.DurationDialog
+import com.elkrrai.feather.ui.components.FeatherConfettiOverlay
 import com.elkrrai.feather.ui.components.FieldSection
+import com.elkrrai.feather.ui.components.FormCard
+import com.elkrrai.feather.ui.components.FormHint
+import com.elkrrai.feather.ui.components.MenuAction
+import com.elkrrai.feather.ui.components.MiniRing
+import com.elkrrai.feather.ui.components.OverflowButton
 import com.elkrrai.feather.ui.components.ReminderWarning
+import com.elkrrai.feather.ui.components.SectionTitle
+import com.elkrrai.feather.ui.components.SegmentedSwitch
+import com.elkrrai.feather.ui.components.SwitchRow
 import com.elkrrai.feather.ui.components.TimeOfDayDialog
+import com.elkrrai.feather.ui.components.rememberConfettiController
 import com.elkrrai.feather.ui.components.rememberLeaveGuard
 import com.elkrrai.feather.ui.components.rememberReminderHealth
 import com.elkrrai.feather.ui.format.formatDueDate
 import com.elkrrai.feather.ui.format.formatDueTime
 import com.elkrrai.feather.ui.format.label
 import com.elkrrai.feather.ui.format.offsetLabel
+import com.elkrrai.feather.ui.theme.featherColors
 import java.time.Instant
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneOffset
-import androidx.compose.ui.geometry.Offset
-import com.elkrrai.feather.ui.components.FeatherConfettiOverlay
-import com.elkrrai.feather.ui.components.MiniRing
-import com.elkrrai.feather.ui.components.rememberConfettiController
-import androidx.compose.material3.SelectableDates
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 /** Everything the editor can ask its ViewModel to do. */
 class TaskEditActions(
@@ -234,6 +244,7 @@ fun TaskEditContent(
     var showRecurrence by rememberSaveable { mutableStateOf(false) }
     var showNewTag by rememberSaveable { mutableStateOf(false) }
     var movingTagId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showReminders by rememberSaveable { mutableStateOf(false) }
     var reminderStep by remember { mutableStateOf<ReminderStep>(ReminderStep.None) }
     val confetti = rememberConfettiController()
 
@@ -294,7 +305,7 @@ fun TaskEditContent(
                 .verticalScroll(rememberScrollState())
                 .imePadding()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             OutlinedTextField(
                 value = state.title,
@@ -307,12 +318,12 @@ fun TaskEditContent(
                 ),
             )
 
+            // one line until there is more to say
             OutlinedTextField(
                 value = state.notes,
                 onValueChange = actions.onNotesChange,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.field_notes)) },
-                minLines = 3,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
 
@@ -341,147 +352,115 @@ fun TaskEditContent(
                 }
             }
 
-            FieldSection(label = stringResource(R.string.field_due_date)) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    OutlinedButton(onClick = { showDatePicker = true }) {
-                        Text(
-                            state.dueDate?.let { formatDueDate(context, it, today, locale) }
-                                ?: stringResource(R.string.set_date)
-                        )
-                    }
-                    if (state.dueDate != null) {
-                        TextButton(onClick = { actions.onDueDateChange(null) }) {
-                            Text(stringResource(R.string.action_clear))
-                        }
-                    }
-                }
-            }
-
-            FieldSection(label = stringResource(R.string.field_due_time)) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // A time needs a date to attach to.
-                    OutlinedButton(
-                        onClick = { showTimePicker = true },
-                        enabled = state.dueDate != null,
-                    ) {
-                        Text(
-                            state.dueTime?.let { formatDueTime(it, locale) }
-                                ?: stringResource(R.string.set_time)
-                        )
-                    }
-                    if (state.dueTime != null) {
-                        TextButton(onClick = { actions.onDueTimeChange(null) }) {
-                            Text(stringResource(R.string.action_clear))
-                        }
-                    }
-                }
-            }
-
-            FieldSection(label = stringResource(R.string.field_repeat)) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    OutlinedButton(onClick = { showRecurrence = true }) {
-                        Text(
-                            state.recurrence?.label(state.dueDate ?: today)
-                                ?: stringResource(R.string.repeat_none)
-                        )
-                    }
-                    if (state.recurrence != null) {
-                        TextButton(onClick = { actions.onRecurrenceChange(null) }) {
-                            Text(stringResource(R.string.action_clear))
-                        }
-                    }
-                }
-            }
-
-            FieldSection(label = stringResource(R.string.field_reminders)) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (state.reminders.isNotEmpty() && !health.canDeliverOnTime) {
-                        ReminderWarning(onFix = actions.onOpenReliability)
-                    }
-                    state.reminders.forEach { reminder ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(reminder.label(today), style = MaterialTheme.typography.bodyLarge)
-                            IconButton(onClick = { actions.onRemoveReminder(reminder.id) }) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_close),
-                                    contentDescription = stringResource(R.string.remove_reminder),
-                                )
-                            }
-                        }
-                    }
-                    AssistChip(
-                        onClick = {
+            SectionTitle(stringResource(R.string.task_section_when))
+            FormCard {
+                ValueRow(
+                    label = stringResource(R.string.task_date),
+                    value = state.dueDate?.let { formatDueDate(context, it, today, locale) } ?: stringResource(R.string.task_none),
+                    onClick = { showDatePicker = true },
+                    onClear = state.dueDate?.let { { actions.onDueDateChange(null) } },
+                )
+                CardDivider()
+                // A time needs a date to attach to.
+                ValueRow(
+                    label = stringResource(R.string.task_time),
+                    value = state.dueTime?.let { formatDueTime(it, locale) }
+                        ?: stringResource(if (state.dueDate == null) R.string.task_needs_date else R.string.task_none),
+                    enabled = state.dueDate != null,
+                    onClick = { showTimePicker = true },
+                    onClear = state.dueTime?.let { { actions.onDueTimeChange(null) } },
+                )
+                CardDivider()
+                ValueRow(
+                    label = stringResource(R.string.field_repeat),
+                    value = state.recurrence?.label(state.dueDate ?: today) ?: stringResource(R.string.task_repeat_never),
+                    onClick = { showRecurrence = true },
+                )
+                CardDivider()
+                ValueRow(
+                    label = stringResource(R.string.task_reminder),
+                    value = when (state.reminders.size) {
+                        0 -> stringResource(R.string.task_none)
+                        1 -> state.reminders.first().label(today)
+                        else -> pluralStringResource(R.plurals.task_reminder_count, state.reminders.size, state.reminders.size)
+                    },
+                    onClick = {
+                        // with none yet there is no list to show: straight to adding one
+                        if (state.reminders.isEmpty()) {
+                            showReminders = false
                             onRequestNotificationPermission()
                             reminderStep = ReminderStep.Picker
-                        },
-                        label = { Text(stringResource(R.string.add_reminder)) },
-                    )
-                }
+                        } else {
+                            showReminders = true
+                        }
+                    },
+                )
+            }
+            if (state.reminders.isNotEmpty() && !health.canDeliverOnTime) {
+                ReminderWarning(onFix = actions.onOpenReliability)
             }
 
-            FieldSection(label = stringResource(R.string.field_priority)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Priority.entries.forEach { priority ->
-                        FilterChip(
-                            selected = state.priority == priority,
-                            onClick = { actions.onPriorityChange(priority) },
-                            label = { Text(priority.label()) },
-                        )
-                    }
-                }
-            }
-
-            FieldSection(label = stringResource(R.string.field_tags)) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+            SectionTitle(stringResource(R.string.task_section_organize))
+            FormCard {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    state.availableTags.forEach { tag ->
-                        TagChip(
-                            tag = tag,
-                            selected = state.tags.any { it.id == tag.id },
-                            onClick = { actions.onTagToggle(tag) },
-                            onMove = { movingTagId = tag.id },
+                    FieldSection(label = stringResource(R.string.field_priority)) {
+                        val feather = MaterialTheme.featherColors
+                        SegmentedSwitch(
+                            options = Priority.entries.map { it.label() },
+                            selected = state.priority.ordinal,
+                            onSelect = { actions.onPriorityChange(Priority.entries[it]) },
+                            container = MaterialTheme.colorScheme.surfaceContainerLow,
+                            lit = {
+                                when (Priority.entries[it]) {
+                                    Priority.NONE -> null
+                                    Priority.LOW -> feather.prioLowTint to feather.prioLowOn
+                                    Priority.MEDIUM -> feather.prioMedTint to feather.prioMedOn
+                                    Priority.HIGH -> feather.prioHighTint to feather.prioHighOn
+                                }
+                            },
                         )
                     }
-                    AssistChip(
-                        onClick = { showNewTag = true },
-                        label = { Text(stringResource(R.string.new_tag)) },
-                    )
+                    FieldSection(label = stringResource(R.string.field_tags)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            state.availableTags.forEach { tag ->
+                                TagChip(
+                                    tag = tag,
+                                    selected = state.tags.any { it.id == tag.id },
+                                    onClick = { actions.onTagToggle(tag) },
+                                    onMove = { movingTagId = tag.id },
+                                )
+                            }
+                            AssistChip(
+                                onClick = { showNewTag = true },
+                                label = { Text(stringResource(R.string.new_tag_short), color = MaterialTheme.colorScheme.primary) },
+                                shape = CircleShape,
+                            )
+                        }
+                    }
                 }
+                CardDivider()
+                SwitchRow(
+                    label = stringResource(R.string.pin_to_top),
+                    checked = state.isPinned,
+                    onCheckedChange = actions.onPinnedChange,
+                    modifier = CardRow,
+                )
             }
 
-            FieldSection(label = stringResource(R.string.field_counter)) {
-                CounterEditor(state, actions)
-            }
-
-            // A task has a counter or a checklist, not both.
-            if (!state.counterOn) {
-                FieldSection(label = stringResource(R.string.field_subtasks)) {
-                    SubtasksEditor(state.subtasks, actions, onCelebrate = confetti::celebrate)
+            // A task has steps or a counter, not both.
+            SectionTitle(stringResource(R.string.task_section_steps))
+            FormCard {
+                if (state.counterOn) {
+                    CounterEditor(state, actions)
+                } else {
+                    StepsEditor(state.subtasks, actions, onCelebrate = confetti::celebrate)
                 }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(stringResource(R.string.pin_to_top), style = MaterialTheme.typography.bodyLarge)
-                Switch(checked = state.isPinned, onCheckedChange = actions.onPinnedChange)
             }
         }
     }
@@ -519,6 +498,38 @@ fun TaskEditContent(
                 showRecurrence = false
             },
             onDismiss = { showRecurrence = false },
+        )
+    }
+
+    if (showReminders && state.reminders.isNotEmpty() && reminderStep == ReminderStep.None) {
+        AlertDialog(
+            onDismissRequest = { showReminders = false },
+            title = { Text(stringResource(R.string.field_reminders)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    state.reminders.forEach { reminder ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(reminder.label(today), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                            IconButton(onClick = { actions.onRemoveReminder(reminder.id) }) {
+                                Icon(painterResource(R.drawable.ic_close), stringResource(R.string.remove_reminder))
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showReminders = false }) { Text(stringResource(R.string.action_ok)) } },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        onRequestNotificationPermission()
+                        reminderStep = ReminderStep.Picker
+                    },
+                ) { Text(stringResource(R.string.add_reminder)) }
+            },
         )
     }
 
@@ -583,138 +594,177 @@ private fun TagChip(tag: Tag, selected: Boolean, onClick: () -> Unit, onMove: ()
         selected = selected,
         onClick = { if (!longPressed) onClick() },
         label = { Text(tag.name) },
+        shape = CircleShape,
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
         interactionSource = interactions,
         modifier = Modifier.semantics { onLongClick(label = moveLabel) { onMove(); true } },
     )
 }
 
-/** The switch that makes the task a counter, and its target, step and (when editing) count so far. */
+/** One row of a card: its name, what it is set to, and a chevron to change it or a cross to clear it. */
 @Composable
-private fun CounterEditor(state: TaskEditUiState, actions: TaskEditActions) {
-    val checklistInTheWay = !state.counterOn && state.subtasks.isNotEmpty()
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                text = stringResource(R.string.counter_switch),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
-            Switch(
-                checked = state.counterOn,
-                onCheckedChange = actions.onCounterToggle,
-                enabled = !checklistInTheWay,
-            )
-        }
-        if (checklistInTheWay) {
-            Text(
-                text = stringResource(R.string.counter_needs_empty_checklist),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (state.counterOn) {
-            val target = state.counterTarget.toIntOrNull()
-            val step = state.counterStep.toIntOrNull()
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = state.counterTarget,
-                    onValueChange = actions.onCounterTargetChange,
-                    label = { Text(stringResource(R.string.counter_target)) },
-                    isError = target == null || target < 1,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f),
-                )
-                OutlinedTextField(
-                    value = state.counterStep,
-                    onValueChange = actions.onCounterStepChange,
-                    label = { Text(stringResource(R.string.counter_step)) },
-                    isError = step != null && target != null && step > target,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f),
-                )
-                if (!state.isNew) {
-                    OutlinedTextField(
-                        value = state.counterDone,
-                        onValueChange = actions.onCounterDoneChange,
-                        label = { Text(stringResource(R.string.counter_set_label)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+private fun ValueRow(
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    onClear: (() -> Unit)? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val fade = if (enabled) 1f else 0.45f
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = 56.dp)
+            .padding(start = 16.dp, end = if (onClear == null) 16.dp else 4.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface.copy(alpha = fade))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = scheme.primary.copy(alpha = fade),
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
+        )
+        if (onClear != null) {
+            IconButton(onClick = onClear) {
+                Icon(painterResource(R.drawable.ic_close), stringResource(R.string.task_clear, label), tint = scheme.onSurfaceVariant)
             }
-            Text(
-                text = stringResource(R.string.counter_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        } else {
+            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            val ink = scheme.onSurfaceVariant.copy(alpha = fade)
+            Canvas(Modifier.size(8.dp, 14.dp)) {
+                val tip = if (rtl) 0f else size.width
+                val back = size.width - tip
+                val line = 2.dp.toPx()
+                drawLine(ink, Offset(back, 0f), Offset(tip, size.height / 2f), line, StrokeCap.Round)
+                drawLine(ink, Offset(tip, size.height / 2f), Offset(back, size.height), line, StrokeCap.Round)
+            }
         }
     }
 }
 
-/** The checklist: existing items (editable, removable) plus a field to add another. */
+/** The fields of a task that counts toward a target, and the way back to steps. */
 @Composable
-private fun SubtasksEditor(
+private fun CounterEditor(state: TaskEditUiState, actions: TaskEditActions) {
+    val target = state.counterTarget.toIntOrNull()
+    val step = state.counterStep.toIntOrNull()
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = CardRow) {
+        OutlinedTextField(
+            value = state.counterTarget,
+            onValueChange = actions.onCounterTargetChange,
+            label = { Text(stringResource(R.string.counter_target)) },
+            isError = target == null || target < 1,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedTextField(
+            value = state.counterStep,
+            onValueChange = actions.onCounterStepChange,
+            label = { Text(stringResource(R.string.counter_step)) },
+            isError = step != null && target != null && step > target,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.weight(1f),
+        )
+        if (!state.isNew) {
+            OutlinedTextField(
+                value = state.counterDone,
+                onValueChange = actions.onCounterDoneChange,
+                label = { Text(stringResource(R.string.counter_set_label)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+    CardDivider()
+    TextButton(onClick = { actions.onCounterToggle(false) }, modifier = Modifier.padding(4.dp)) {
+        Text(stringResource(R.string.task_steps_instead))
+    }
+}
+
+/** The steps (subtasks): tick, rename or remove them, add more; or count toward a target instead. */
+@Composable
+private fun StepsEditor(
     subtasks: List<Subtask>,
     actions: TaskEditActions,
     onCelebrate: (Offset, Float) -> Unit,
 ) {
+    var adding by rememberSaveable { mutableStateOf(false) }
     var newTitle by rememberSaveable { mutableStateOf("") }
+    var inTheWay by rememberSaveable { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
 
     fun addNew() {
-        if (newTitle.isBlank()) return
+        if (newTitle.isBlank()) {
+            adding = false
+            return
+        }
         actions.onAddSubtask(newTitle)
         newTitle = ""
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        subtasks.forEach { subtask ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MiniRing(
-                    checked = subtask.isCompleted,
-                    onCheckedChange = { actions.onSubtaskToggle(subtask.id) },
-                    contentDescription = subtask.title,
-                    onCelebrate = { origin -> onCelebrate(origin, 0.6f) },
-                )
-                OutlinedTextField(
-                    value = subtask.title,
-                    onValueChange = { actions.onSubtaskTitleChange(subtask.id, it) },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                )
-                IconButton(onClick = { actions.onSubtaskRemove(subtask.id) }) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_close),
-                        contentDescription = stringResource(R.string.remove_subtask),
-                    )
-                }
+    subtasks.forEach { subtask ->
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 8.dp, end = 4.dp)) {
+            MiniRing(
+                checked = subtask.isCompleted,
+                onCheckedChange = { actions.onSubtaskToggle(subtask.id) },
+                contentDescription = subtask.title,
+                onCelebrate = { origin -> onCelebrate(origin, 0.6f) },
+            )
+            BasicTextField(
+                value = subtask.title,
+                onValueChange = { actions.onSubtaskTitleChange(subtask.id, it) },
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    color = if (subtask.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+            )
+            IconButton(onClick = { actions.onSubtaskRemove(subtask.id) }) {
+                Icon(painterResource(R.drawable.ic_close), stringResource(R.string.remove_subtask))
             }
         }
+    }
+    if (adding) {
         OutlinedTextField(
             value = newTitle,
             onValueChange = { newTitle = it },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.add_subtask)) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(focus),
+            label = { Text(stringResource(R.string.task_add_step)) },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Sentences,
-                imeAction = ImeAction.Done,
-            ),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { addNew() }),
             trailingIcon = {
-                if (newTitle.isNotBlank()) {
-                    IconButton(onClick = ::addNew) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_add),
-                            contentDescription = stringResource(R.string.add_subtask),
-                        )
-                    }
+                IconButton(onClick = ::addNew) {
+                    Icon(painterResource(R.drawable.ic_add), stringResource(R.string.task_add_step))
                 }
             },
         )
+        LaunchedEffect(Unit) { focus.requestFocus() }
+    } else {
+        TextButton(onClick = { adding = true }, modifier = Modifier.padding(horizontal = 4.dp)) {
+            Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.task_add_step), modifier = Modifier.padding(start = 8.dp))
+        }
+    }
+    CardDivider()
+    TextButton(
+        onClick = { if (subtasks.isEmpty()) actions.onCounterToggle(true) else inTheWay = true },
+        modifier = Modifier.padding(4.dp),
+    ) { Text(stringResource(R.string.task_counter_instead)) }
+    if (inTheWay && subtasks.isNotEmpty()) {
+        FormHint(stringResource(R.string.counter_needs_empty_checklist), Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
     }
 }
 

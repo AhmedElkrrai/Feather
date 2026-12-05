@@ -10,7 +10,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,17 +18,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -69,9 +65,13 @@ import com.elkrrai.feather.domain.habit.HabitKind
 import com.elkrrai.feather.domain.habit.MAX_DAILY_TARGET
 import com.elkrrai.feather.domain.habit.MAX_STAGES
 import com.elkrrai.feather.domain.habit.StageMode
+import com.elkrrai.feather.ui.components.CardDivider
+import com.elkrrai.feather.ui.components.CardRow
 import com.elkrrai.feather.ui.components.FieldSection
+import com.elkrrai.feather.ui.components.FormCard
 import com.elkrrai.feather.ui.components.FormHint
 import com.elkrrai.feather.ui.components.ReminderWarning
+import com.elkrrai.feather.ui.components.SectionTitle
 import com.elkrrai.feather.ui.components.SegmentedSwitch
 import com.elkrrai.feather.ui.components.SwitchRow
 import com.elkrrai.feather.ui.components.rememberLeaveGuard
@@ -406,30 +406,6 @@ private fun TodayCard(state: HabitEditUiState, actions: HabitEditActions) {
             }
         }
     }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 8.dp, top = 12.dp).semantics { heading() },
-    )
-}
-
-@Composable
-private fun FormCard(content: @Composable ColumnScope.() -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
-        Column(content = content)
-    }
-}
-
-private val CardRow = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
-
-@Composable
-private fun CardDivider() {
-    HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 @Composable

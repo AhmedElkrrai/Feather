@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertCountEquals
 import androidx.test.platform.app.InstrumentationRegistry
 import com.elkrrai.feather.R
@@ -96,14 +97,14 @@ class TaskEditContentTest {
     fun timeCannotBeSetWithoutADate() {
         show(TaskEditUiState(isLoading = false, title = "Dentist", dueDate = null))
 
-        rule.onNodeWithText(string(R.string.set_time)).assertIsNotEnabled()
+        rule.onNodeWithText(string(R.string.task_needs_date)).assertIsNotEnabled()
     }
 
     @Test
     fun timeCanBeSetOnceThereIsADate() {
         show(TaskEditUiState(isLoading = false, title = "Dentist", dueDate = dueOn20th))
 
-        rule.onNodeWithText(string(R.string.set_time)).assertIsEnabled()
+        rule.onNodeWithText(string(R.string.task_time)).assertIsEnabled()
     }
 
     @Test
@@ -148,6 +149,7 @@ class TaskEditContentTest {
             )
         )
 
+        rule.onNodeWithText(string(R.string.task_reminder)).performScrollTo().performClick()
         rule.onNodeWithText(string(R.string.reminder_at_due_time)).assertIsDisplayed()
         rule.onNodeWithText(resources.getQuantityString(R.plurals.reminder_minutes_before, 30, 30)).assertIsDisplayed()
 
@@ -159,7 +161,7 @@ class TaskEditContentTest {
     fun addingAReminderAsksForPermissionAndOffersPresetsRelativeToTheDueDate() {
         show(TaskEditUiState(isLoading = false, title = "Dentist", dueDate = dueOn20th))
 
-        rule.onNodeWithText(string(R.string.add_reminder)).performClick()
+        rule.onNodeWithText(string(R.string.task_reminder)).performScrollTo().performClick()
         assertEquals(1, permissionRequests)
 
         rule.onNodeWithText(resources.getQuantityString(R.plurals.reminder_hours_before, 1, 1)).performClick()
@@ -170,7 +172,7 @@ class TaskEditContentTest {
     fun withoutADueDateOnlySpecificTimesAreOffered() {
         show(TaskEditUiState(isLoading = false, title = "Dentist", dueDate = null))
 
-        rule.onNodeWithText(string(R.string.add_reminder)).performClick()
+        rule.onNodeWithText(string(R.string.task_reminder)).performScrollTo().performClick()
 
         rule.onNodeWithText(string(R.string.reminder_needs_due_date)).assertIsDisplayed()
         rule.onNodeWithText(string(R.string.reminder_at_due_time)).performClick()
