@@ -250,5 +250,5 @@ private fun DrawScope.drawPicture(image: ImageBitmap, left: Float, top: Float, w
     )
 }
 
-private const val HOLD_MILLIS = 500L
+private const val HOLD_MILLIS = 2_000L
 private const val BLEND_MILLIS = 150
