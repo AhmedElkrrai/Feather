@@ -10,6 +10,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 RES = os.path.join(ROOT, 'app', 'src', 'main', 'res', 'drawable-nodpi')
 SIZE = 512
+# The sheet does not draw the owl the same size in every picture, which made it flicker. Each picture's size and shift that
+# lay its feet (and its head) over the first one's, measured about the middle of the feet: (size, right, down)
+FIT = {1: (0.9675, 0, 1), 2: (0.9625, 0, 1), 3: (0.9575, 12, 1), 4: (0.954, 12, 1), 5: (0.9725, 0, 1)}
+FEET_MIDDLE = (252.5, 460)
 IDLE = ('owl_body_back', 'owl_body', 'owl_wing', 'owl_chest', 'owl_head', 'owl_eyes_open')
 
 
@@ -90,10 +94,13 @@ scale = (iy1 - iy0) / (first[3] - first[1])
 print('scale', round(scale, 3), 'resting owl', (ix0, iy0, ix1, iy1), 'feet', [round(v) for v in idle_feet])
 
 for n, frame in enumerate(frames):
-    frame = frame.resize((round(frame.width * scale), round(frame.height * scale)), Image.LANCZOS)
-    fx, fy = feet(frame)
+    fx, fy = feet(frame.resize((round(frame.width * scale), round(frame.height * scale)), Image.LANCZOS))
+    size, right, down = FIT.get(n, (1.0, 0, 0))
+    frame = frame.resize((round(frame.width * scale * size), round(frame.height * scale * size)), Image.LANCZOS)
     layer = Image.new('RGBA', (SIZE, SIZE), (0, 0, 0, 0))
-    dx, dy = round(idle_feet[0] - fx), round(idle_feet[1] - fy)
+    cx, cy = FEET_MIDDLE
+    dx = round(cx + size * (round(idle_feet[0] - fx) - cx) + right)
+    dy = round(cy + size * (round(idle_feet[1] - fy) - cy) + down)
     layer.paste(frame, (dx, dy))
     kept = bbox(layer)
     lost = sum(opaque(frame).histogram()[255:]) - sum(opaque(layer).histogram()[255:])

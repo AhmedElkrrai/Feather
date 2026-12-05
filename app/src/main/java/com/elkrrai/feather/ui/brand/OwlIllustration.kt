@@ -60,7 +60,7 @@ private val WingPreenFrames = intArrayOf(
 
 /** Where the glowing emblem sits on the chest in each of [WingPreenFrames] (as shares of the picture); null where the wing covers it. */
 private val WingPreenEmblem: List<Offset?> = listOf(
-    Offset(0.665f, 0.55f), Offset(0.665f, 0.55f), null, null, null, Offset(0.65f, 0.55f),
+    Offset(0.665f, 0.55f), Offset(0.659f, 0.563f), null, null, null, Offset(0.646f, 0.562f),
 )
 
 /** The second preen: which picture, and for how long. It lingers with the wing spread, combing it. */
