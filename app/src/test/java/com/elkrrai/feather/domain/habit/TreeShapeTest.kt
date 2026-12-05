@@ -84,12 +84,12 @@ class TreeShapeTest {
     }
 
     @Test
-    fun after_stage_ten_the_trunk_grows_taller_to_twelve_and_the_crown_to_thirteen() {
+    fun after_stage_ten_the_trunk_grows_taller_to_thirteen_and_the_crown_with_it() {
         val ten = TreeLook(10f)
         val thirteen = TreeLook(13f)
         assertTrue(TreeLook(11f).lift > ten.lift)
         assertTrue(TreeLook(12f).lift > TreeLook(11f).lift)
-        assertEquals(TreeLook(12f).lift, thirteen.lift, 0f)
+        assertTrue(thirteen.lift > TreeLook(12f).lift)
         assertEquals(ten.girth(0), thirteen.girth(0), 0f)
         assertEquals(0f, ten.stretch, 0f)
         assertTrue(thirteen.stretch > 0f)
@@ -100,12 +100,19 @@ class TreeShapeTest {
         var branches = 0f
         var leaves = 0f
         var girth = 0f
+        var size = 0f
+        var lift = 0f
         for (tenth in 0..130) {
             val look = TreeLook(tenth / 10f)
             val b = (0..5).sumOf { look.branchGrowth(it).toDouble() }.toFloat()
             assertTrue(b >= branches)
             assertTrue(look.leafShare >= leaves)
             assertTrue(look.girth(0) >= girth)
+            // the picture and the trunk never get smaller
+            assertTrue(look.size >= size - 0.0001f)
+            assertTrue(look.lift >= lift - 0.0001f)
+            size = look.size
+            lift = look.lift
             branches = b
             leaves = look.leafShare
             girth = look.girth(0)

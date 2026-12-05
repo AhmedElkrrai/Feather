@@ -76,6 +76,10 @@ TRUNK_TALLER_FROM_STAGE = 10   # the trunk starts growing taller at this stage
 TRUNK_LATE_BY = 0.50           # the trunk keeps growing at stages 11 and 12: this much more of its first height
 TRUNK_TALLER_BY = 0.70         # and ends this much taller than at first (0.70 = 70% longer)
 CROWN_STRETCH = 0.42           # after stage 10 the crown grows this much taller by stage 13 (0.42 = 42%)
+# so every week is a step to see: how big the whole picture is at each stage, 0 (the seed) to 13 ...
+STAGE_SIZE = [0.613, 0.613, 0.638, 0.666, 0.716, 0.771, 0.832, 0.892, 0.924, 1.0, 1.0, 1.0, 1.0, 1.0]
+# ... and how much shorter the trunk is than the rules above would make it
+STAGE_TRIM = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.079, 0.112, 0.134, 0.123, 0.0]
 
 # --- colours (red, green, blue) ----------------------------------------------------------------
 LEAF_COLOR = (102, 168, 92)
@@ -263,6 +267,13 @@ def look_of(stage):
     return float(STAGES)
 
 
+def at_stage(table, stage):
+    """The table at this stage, evenly between two stages."""
+    at = max(0.0, min(len(table) - 1.0, stage))
+    below = min(int(at), len(table) - 2)
+    return table[below] + (table[below + 1] - table[below]) * (at - below)
+
+
 def render(seed, stage, W=250, H=400):
     """The tree of [seed] at [stage] (0 to 13, may be in between), W by H pixels."""
     stretch = CROWN_STRETCH * max(0.0, min(1.0, (stage - 10) / 3))
@@ -276,6 +287,7 @@ def render(seed, stage, W=250, H=400):
     # trunk it leaves); then each limb grows taller from where it leaves the trunk
     lift = lift_max * max(0.0, min(1.0, (f - taller_from) / (1 - taller_from)))
     lift += TRUNK_LATE_BY * TRUNK_HEIGHT * max(0.0, min(1.0, (stage - 10) / 2))
+    lift = max(0.0, lift - at_stage(STAGE_TRIM, stage))
     branches = []
     owner = {}       # the limb each branch belongs to
     limb_base = {}   # where each limb leaves the trunk, lifted
@@ -319,7 +331,7 @@ def render(seed, stage, W=250, H=400):
     centre = W / 2 * SS
     half = max(max(abs(b['x0']), abs(b['x1'])) for b in branches) + 0.07
     room = 1 + lift_max + TRUNK_LATE_BY * TRUNK_HEIGHT + CROWN_STRETCH * 0.62
-    sc = min(H * 0.90 / room, W * 0.47 / half) * SS * (0.70 + 0.30 * smooth(min(1.0, f / 0.9)))
+    sc = min(H * 0.90 / room, W * 0.47 / half) * SS * (0.70 + 0.30 * smooth(min(1.0, f / 0.9))) * at_stage(STAGE_SIZE, stage)
 
     def P(x, y):
         return (centre + x * sc, ground - y * sc)

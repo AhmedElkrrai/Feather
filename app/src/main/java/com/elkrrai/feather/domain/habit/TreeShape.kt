@@ -276,6 +276,22 @@ private val WINDOWS = arrayOf(
     0.00f to 0.04f, 0.04f to 0.11f, 0.11f to 0.19f, 0.19f to 0.27f, 0.27f to 0.34f, 0.34f to 0.41f,
 )
 
+/**
+ * So that every week is a step to see, the tree starts as a sapling: at each stage (0 to 13) the whole picture is this
+ * much of what the other rules would draw, and after stage 8 the trunk is this much shorter than they would make it.
+ * The full tree is untouched, and the seed is drawn as small as stage 1. Together: stage 1 is a quarter of the full height,
+ * then about 11% more a week up to stage 8 and about 14% more a week from there.
+ */
+private val STAGE_SIZE = floatArrayOf(0.613f, 0.613f, 0.638f, 0.666f, 0.716f, 0.771f, 0.832f, 0.892f, 0.924f, 1f, 1f, 1f, 1f, 1f)
+private val STAGE_TRIM = floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.079f, 0.112f, 0.134f, 0.123f, 0f)
+
+/** [table] at [stage], evenly between two stages while the tree grows from one to the next. */
+private fun atStage(table: FloatArray, stage: Float): Float {
+    val at = stage.coerceIn(0f, (table.size - 1).toFloat())
+    val below = at.toInt().coerceAtMost(table.size - 2)
+    return table[below] + (table[below + 1] - table[below]) * (at - below)
+}
+
 private const val STAGE_THICKER = 5f / TREE_STAGES
 private const val STAGE_TALLER = 10f / TREE_STAGES
 
@@ -288,8 +304,8 @@ private fun smooth(t: Float): Float {
  * How much of the tree has grown at [stage] (0 to 13, in between while it grows): which branches are
  * out, how many leaves, how thick and tall the trunk is.
  *
- * Stage 1 already looks as the tree did at 3 of an even run of stages (a young tree, not a stub), and stages 2
- * to 7 fill it out. Stages 8, 9 and 10 take the trunk to its full, tall and thick form (they look as the tree
+ * Stage 1 already has the branches the tree had at 3 of an even run of stages (a young tree, not a stub), drawn small
+ * (see STAGE_SIZE), and stages 2 to 7 fill it out. Stages 8, 9 and 10 take the trunk to its full, tall and thick form (they look as the tree
  * did at 9, 11 and 13 of an even run); after stage 10 the trunk keeps growing taller through stages 11 and 12,
  * and the crown grows taller to stage 13.
  */
@@ -301,14 +317,17 @@ class TreeLook(stage: Float) {
     val roots: Float = min(1f, share * 6f)
 
     /** How far up the whole crown is lifted by the trunk growing tall. */
-    val lift: Float = TREE_LIFT_MAX * ((share - STAGE_TALLER) / (1 - STAGE_TALLER)).coerceIn(0f, 1f) +
-        TREE_LATE_LIFT * ((stage - 10f) / 2f).coerceIn(0f, 1f)
+    val lift: Float = max(
+        0f,
+        TREE_LIFT_MAX * ((share - STAGE_TALLER) / (1 - STAGE_TALLER)).coerceIn(0f, 1f) +
+            TREE_LATE_LIFT * ((stage - 10f) / 2f).coerceIn(0f, 1f) - atStage(STAGE_TRIM, stage),
+    )
 
     /** How much taller than before the crown has grown, as a share of its height above the trunk. */
     val stretch: Float = TREE_CROWN_STRETCH * ((stage - 10f) / 3f).coerceIn(0f, 1f)
 
     /** How big the whole picture is drawn, relative to the full size. */
-    val size: Float = 0.70f + 0.30f * smooth(min(1f, share / 0.9f))
+    val size: Float = (0.70f + 0.30f * smooth(min(1f, share / 0.9f))) * atStage(STAGE_SIZE, stage)
 
     /** The leaf length, as a part of the picture's scale: a little larger as the crown grows taller, to keep it full. */
     val leafSize: Float = 0.040f + 0.012f * smooth(min(1f, share / 0.9f)) + 0.016f * (stretch / TREE_CROWN_STRETCH)
