@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -148,13 +149,13 @@ private fun Garden(
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.x1)) {
                 Text(
-                    text = stringResource(R.string.habit_overview_met, overview.weeksMet, overview.weeksSoFar),
+                    text = pluralStringResource(R.plurals.habit_overview_met, overview.weeksSoFar, overview.weeksMet, overview.weeksSoFar),
                     style = MaterialTheme.typography.titleLarge,
                 )
                 val weeks = overview.weeks.size
                 Text(
                     text = if (habit.habit.kind == HabitKind.DAYS) {
-                        stringResource(R.string.habit_overview_total_days, overview.total)
+                        pluralStringResource(R.plurals.habit_overview_total_days, overview.total, overview.total)
                     } else {
                         stringResource(
                             R.string.habit_overview_total_amount,
@@ -170,7 +171,7 @@ private fun Garden(
                     val range = weekRange(context, best.weekStart, zone)
                     Text(
                         text = if (habit.habit.kind == HabitKind.DAYS) {
-                            stringResource(R.string.habit_overview_best_days, best.total, range)
+                            pluralStringResource(R.plurals.habit_overview_best_days, best.total, best.total, range)
                         } else {
                             stringResource(R.string.habit_overview_best_amount, best.total, unit, range).replace("  ", " ")
                         },
@@ -180,7 +181,7 @@ private fun Garden(
                 }
                 if (overview.inARow >= 2) {
                     Text(
-                        text = stringResource(R.string.habit_weeks_in_a_row, overview.inARow),
+                        text = pluralStringResource(R.plurals.habit_weeks_in_a_row, overview.inARow, overview.inARow),
                         style = MaterialTheme.typography.bodyMedium,
                         color = scheme.onSurfaceVariant,
                     )
@@ -206,7 +207,7 @@ private fun Garden(
                 leaf = leaf,
                 dot = scheme.onSurface,
                 description = if (habit.habit.kind == HabitKind.DAYS) {
-                    stringResource(R.string.habit_garden_week_days, range, week.total, week.target)
+                    pluralStringResource(R.plurals.habit_garden_week_days, week.target, range, week.total, week.target)
                 } else {
                     stringResource(R.string.habit_garden_week_amount, range, week.total, week.target, unit).replace("  ", " ")
                 },

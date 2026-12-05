@@ -160,7 +160,7 @@ internal fun HabitTreeContent(
             }
             if (all.inARow >= 2) {
                 Text(
-                    text = stringResource(R.string.habit_weeks_in_a_row, all.inARow),
+                    text = pluralStringResource(R.plurals.habit_weeks_in_a_row, all.inARow, all.inARow),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

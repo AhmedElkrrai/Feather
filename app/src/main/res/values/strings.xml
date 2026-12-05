@@ -569,18 +569,37 @@
     <string name="habit_chip_now">Now</string>
     <string name="habit_today_progress_stages">%1$d of %2$d</string>
     <string name="habit_today_progress_times">%1$d of %2$d today</string>
-    <string name="habit_today_progress_days">%1$d of %2$d days</string>
+    <plurals name="habit_today_progress_days">
+        <item quantity="one">%1$d of %2$d day</item>
+        <item quantity="other">%1$d of %2$d days</item>
+    </plurals>
     <string name="habit_today_progress_amount">%1$d of %2$d %3$s</string>
     <string name="habit_stage_state_done">%1$s, done</string>
     <string name="habit_stage_state_open">%1$s, not done</string>
     <string name="habit_notification_done">Done</string>
     <string name="habit_remind_label">Remind me</string>
-    <string name="habit_progress_days">%1$d of %2$d days</string>
+    <plurals name="habit_progress_days">
+        <item quantity="one">%1$d of %2$d day</item>
+        <item quantity="other">%1$d of %2$d days</item>
+    </plurals>
     <string name="habit_progress_amount">%1$d / %2$d %3$s</string>
-    <string name="habit_daily_needs">%1$d times a day</string>
-    <string name="habit_next_week_days">From next week: %1$d days, %2$d times a day</string>
+    <plurals name="habit_daily_needs">
+        <item quantity="one">Once a day</item>
+        <item quantity="other">%1$d times a day</item>
+    </plurals>
+    <plurals name="habit_next_week_days_times">
+        <item quantity="one">From next week: %1$d day, %2$d times a day</item>
+        <item quantity="other">From next week: %1$d days, %2$d times a day</item>
+    </plurals>
+    <plurals name="habit_next_week_days">
+        <item quantity="one">From next week: %1$d day</item>
+        <item quantity="other">From next week: %1$d days</item>
+    </plurals>
     <string name="habit_next_week_amount">From next week: %1$d %2$s</string>
-    <string name="habit_weeks_in_a_row">Met %1$d weeks in a row</string>
+    <plurals name="habit_weeks_in_a_row">
+        <item quantity="one">Met %1$d week in a row</item>
+        <item quantity="other">Met %1$d weeks in a row</item>
+    </plurals>
     <string name="habit_day_done">%1$s, done</string>
     <string name="habit_day_open">%1$s, not logged</string>
     <string name="habit_amount_title">%1$s on %2$s</string>
@@ -608,10 +627,19 @@
     <string name="rhythm_tab_habits">Habits</string>
     <string name="habits_rhythm_empty_title">No habits to look back on</string>
     <string name="habits_rhythm_empty_body">Make a habit in the Habits screen and its weeks will show here.</string>
-    <string name="habit_history_summary">Met %1$d of the last %2$d weeks</string>
+    <plurals name="habit_history_summary">
+        <item quantity="one">Met %1$d of the last %2$d week</item>
+        <item quantity="other">Met %1$d of the last %2$d weeks</item>
+    </plurals>
     <string name="habit_this_week">This week</string>
-    <string name="habit_goal_days">Goal: %1$d days</string>
-    <string name="habit_goal_days_times">Goal: %1$d days, %2$d times a day</string>
+    <plurals name="habit_goal_days">
+        <item quantity="one">Goal: %1$d day</item>
+        <item quantity="other">Goal: %1$d days</item>
+    </plurals>
+    <plurals name="habit_goal_days_times">
+        <item quantity="one">Goal: %1$d day, %2$d times a day</item>
+        <item quantity="other">Goal: %1$d days, %2$d times a day</item>
+    </plurals>
     <string name="habit_goal_amount">Goal: %1$d %2$s</string>
     <string name="habit_week_met">Goal met</string>
     <string name="habit_swipe_hint">Swipe to see earlier weeks</string>
@@ -650,13 +678,25 @@
     <string name="habit_tree_full">Fully grown. Meet another week\'s goal and a new tree will sprout beside it.</string>
     <string name="habit_tree_new_growth">Your tree grew</string>
     <string name="habit_tree_empty">Meet a week\'s goal and the tree will sprout.</string>
-    <string name="habit_overview_met">Met %1$d of %2$d weeks</string>
-    <string name="habit_overview_total_days">%1$d days in all</string>
+    <plurals name="habit_overview_met">
+        <item quantity="one">Met %1$d of %2$d week</item>
+        <item quantity="other">Met %1$d of %2$d weeks</item>
+    </plurals>
+    <plurals name="habit_overview_total_days">
+        <item quantity="one">%1$d day in all</item>
+        <item quantity="other">%1$d days in all</item>
+    </plurals>
     <string name="habit_overview_total_amount">%1$d %2$s in all, about %3$d a week</string>
-    <string name="habit_overview_best_days">Best week: %1$d days, %2$s</string>
+    <plurals name="habit_overview_best_days">
+        <item quantity="one">Best week: %1$d day, %2$s</item>
+        <item quantity="other">Best week: %1$d days, %2$s</item>
+    </plurals>
     <string name="habit_overview_best_amount">Best week: %1$d %2$s, %3$s</string>
     <string name="habit_garden_legend">One leaf for each week. A glowing leaf met its goal. A dot is a week the goal changed. Tap a leaf to open that week.</string>
-    <string name="habit_garden_week_days">%1$s: %2$d of %3$d days</string>
+    <plurals name="habit_garden_week_days">
+        <item quantity="one">%1$s: %2$d of %3$d day</item>
+        <item quantity="other">%1$s: %2$d of %3$d days</item>
+    </plurals>
     <string name="habit_garden_week_amount">%1$s: %2$d of %3$d %4$s</string>
     <string name="debug_season" translatable="false">Season (debug build)</string>
     <string name="debug_season_summary" translatable="false">See the trees and leaves in any season.</string>

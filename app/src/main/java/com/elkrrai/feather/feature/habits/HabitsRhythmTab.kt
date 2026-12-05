@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -124,7 +125,7 @@ private fun HabitHistoryCard(
     val existed = weeks.filter { it.goal != null }
     val met = existed.count { it.met }
     val inARow = state.weeksMetInARow(weekStart)
-    val summary = stringResource(R.string.habit_history_summary, met, existed.size)
+    val summary = pluralStringResource(R.plurals.habit_history_summary, existed.size, met, existed.size)
 
     // the card opens the habit's tree; the two buttons in it open the weeks
     Surface(
@@ -179,7 +180,7 @@ private fun HabitHistoryCard(
             if (inARow >= 2) {
                 Spacer(Modifier.height(Space.x3))
                 Text(
-                    text = stringResource(R.string.habit_weeks_in_a_row, inARow),
+                    text = pluralStringResource(R.plurals.habit_weeks_in_a_row, inARow, inARow),
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.onSurfaceVariant,
                 )

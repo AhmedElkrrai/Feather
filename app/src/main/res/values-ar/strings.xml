@@ -645,18 +645,61 @@
     <string name="habit_chip_now">الآن</string>
     <string name="habit_today_progress_stages">%1$d من %2$d</string>
     <string name="habit_today_progress_times">%1$d من %2$d اليوم</string>
-    <string name="habit_today_progress_days">%1$d من %2$d أيام</string>
+    <plurals name="habit_today_progress_days">
+        <item quantity="zero">%1$d من %2$d أيام</item>
+        <item quantity="one">%1$d من يوم واحد</item>
+        <item quantity="two">%1$d من يومين</item>
+        <item quantity="few">%1$d من %2$d أيام</item>
+        <item quantity="many">%1$d من %2$d يومًا</item>
+        <item quantity="other">%1$d من %2$d يوم</item>
+    </plurals>
     <string name="habit_today_progress_amount">%1$d من %2$d %3$s</string>
     <string name="habit_stage_state_done">%1$s، تم</string>
     <string name="habit_stage_state_open">%1$s، لم يتم</string>
     <string name="habit_notification_done">تم</string>
     <string name="habit_remind_label">ذكّرني</string>
-    <string name="habit_progress_days">%1$d من %2$d أيام</string>
+    <plurals name="habit_progress_days">
+        <item quantity="zero">%1$d من %2$d أيام</item>
+        <item quantity="one">%1$d من يوم واحد</item>
+        <item quantity="two">%1$d من يومين</item>
+        <item quantity="few">%1$d من %2$d أيام</item>
+        <item quantity="many">%1$d من %2$d يومًا</item>
+        <item quantity="other">%1$d من %2$d يوم</item>
+    </plurals>
     <string name="habit_progress_amount">%1$d / %2$d %3$s</string>
-    <string name="habit_daily_needs">%1$d مرات في اليوم</string>
-    <string name="habit_next_week_days">من الأسبوع القادم: %1$d أيام، %2$d مرات في اليوم</string>
+    <plurals name="habit_daily_needs">
+        <item quantity="zero">%1$d مرات في اليوم</item>
+        <item quantity="one">مرة في اليوم</item>
+        <item quantity="two">مرتان في اليوم</item>
+        <item quantity="few">%1$d مرات في اليوم</item>
+        <item quantity="many">%1$d مرة في اليوم</item>
+        <item quantity="other">%1$d مرة في اليوم</item>
+    </plurals>
+    <plurals name="habit_next_week_days_times">
+        <item quantity="zero">من الأسبوع القادم: %1$d أيام، %2$d مرات في اليوم</item>
+        <item quantity="one">من الأسبوع القادم: يوم واحد، %2$d مرات في اليوم</item>
+        <item quantity="two">من الأسبوع القادم: يومان، %2$d مرات في اليوم</item>
+        <item quantity="few">من الأسبوع القادم: %1$d أيام، %2$d مرات في اليوم</item>
+        <item quantity="many">من الأسبوع القادم: %1$d يومًا، %2$d مرات في اليوم</item>
+        <item quantity="other">من الأسبوع القادم: %1$d يوم، %2$d مرات في اليوم</item>
+    </plurals>
+    <plurals name="habit_next_week_days">
+        <item quantity="zero">من الأسبوع القادم: %1$d أيام</item>
+        <item quantity="one">من الأسبوع القادم: يوم واحد</item>
+        <item quantity="two">من الأسبوع القادم: يومان</item>
+        <item quantity="few">من الأسبوع القادم: %1$d أيام</item>
+        <item quantity="many">من الأسبوع القادم: %1$d يومًا</item>
+        <item quantity="other">من الأسبوع القادم: %1$d يوم</item>
+    </plurals>
     <string name="habit_next_week_amount">من الأسبوع القادم: %1$d %2$s</string>
-    <string name="habit_weeks_in_a_row">حققتَ الهدف %1$d أسابيع متتالية</string>
+    <plurals name="habit_weeks_in_a_row">
+        <item quantity="zero">حققتَ الهدف %1$d أسابيع متتالية</item>
+        <item quantity="one">حققتَ الهدف أسبوعًا واحدًا</item>
+        <item quantity="two">حققتَ الهدف أسبوعين متتاليين</item>
+        <item quantity="few">حققتَ الهدف %1$d أسابيع متتالية</item>
+        <item quantity="many">حققتَ الهدف %1$d أسبوعًا متتاليًا</item>
+        <item quantity="other">حققتَ الهدف %1$d أسبوع متتالي</item>
+    </plurals>
     <string name="habit_day_done">%1$s، تم</string>
     <string name="habit_day_open">%1$s، لم يُسجَّل</string>
     <string name="habit_amount_title">%1$s يوم %2$s</string>
@@ -684,10 +727,31 @@
     <string name="rhythm_tab_habits">العادات</string>
     <string name="habits_rhythm_empty_title">لا عادات لنظرة إلى الوراء</string>
     <string name="habits_rhythm_empty_body">أنشئ عادة في شاشة العادات وستظهر أسابيعها هنا.</string>
-    <string name="habit_history_summary">تحقق الهدف في %1$d من آخر %2$d أسابيع</string>
+    <plurals name="habit_history_summary">
+        <item quantity="zero">تحقق الهدف في %1$d من آخر %2$d أسابيع</item>
+        <item quantity="one">تحقق الهدف في %1$d من آخر أسبوع</item>
+        <item quantity="two">تحقق الهدف في %1$d من آخر أسبوعين</item>
+        <item quantity="few">تحقق الهدف في %1$d من آخر %2$d أسابيع</item>
+        <item quantity="many">تحقق الهدف في %1$d من آخر %2$d أسبوعًا</item>
+        <item quantity="other">تحقق الهدف في %1$d من آخر %2$d أسبوع</item>
+    </plurals>
     <string name="habit_this_week">هذا الأسبوع</string>
-    <string name="habit_goal_days">الهدف: %1$d أيام</string>
-    <string name="habit_goal_days_times">الهدف: %1$d أيام، %2$d مرات في اليوم</string>
+    <plurals name="habit_goal_days">
+        <item quantity="zero">الهدف: %1$d أيام</item>
+        <item quantity="one">الهدف: يوم واحد</item>
+        <item quantity="two">الهدف: يومان</item>
+        <item quantity="few">الهدف: %1$d أيام</item>
+        <item quantity="many">الهدف: %1$d يومًا</item>
+        <item quantity="other">الهدف: %1$d يوم</item>
+    </plurals>
+    <plurals name="habit_goal_days_times">
+        <item quantity="zero">الهدف: %1$d أيام، %2$d مرات في اليوم</item>
+        <item quantity="one">الهدف: يوم واحد، %2$d مرات في اليوم</item>
+        <item quantity="two">الهدف: يومان، %2$d مرات في اليوم</item>
+        <item quantity="few">الهدف: %1$d أيام، %2$d مرات في اليوم</item>
+        <item quantity="many">الهدف: %1$d يومًا، %2$d مرات في اليوم</item>
+        <item quantity="other">الهدف: %1$d يوم، %2$d مرات في اليوم</item>
+    </plurals>
     <string name="habit_goal_amount">الهدف: %1$d %2$s</string>
     <string name="habit_week_met">تحقق الهدف</string>
     <string name="habit_swipe_hint">اسحب لرؤية الأسابيع السابقة</string>
@@ -730,13 +794,41 @@
     <string name="habit_tree_full">اكتمل نمو الشجرة. حقّق هدف أسبوع آخر وستنبت شجرة جديدة بجانبها.</string>
     <string name="habit_tree_new_growth">نمت شجرتك</string>
     <string name="habit_tree_empty">حقّق هدف أسبوع وستنبت الشجرة.</string>
-    <string name="habit_overview_met">تحقق الهدف في %1$d من %2$d أسابيع</string>
-    <string name="habit_overview_total_days">%1$d أيام في المجموع</string>
+    <plurals name="habit_overview_met">
+        <item quantity="zero">تحقق الهدف في %1$d من %2$d أسابيع</item>
+        <item quantity="one">تحقق الهدف في %1$d من أسبوع واحد</item>
+        <item quantity="two">تحقق الهدف في %1$d من أسبوعين</item>
+        <item quantity="few">تحقق الهدف في %1$d من %2$d أسابيع</item>
+        <item quantity="many">تحقق الهدف في %1$d من %2$d أسبوعًا</item>
+        <item quantity="other">تحقق الهدف في %1$d من %2$d أسبوع</item>
+    </plurals>
+    <plurals name="habit_overview_total_days">
+        <item quantity="zero">%1$d أيام في المجموع</item>
+        <item quantity="one">يوم واحد في المجموع</item>
+        <item quantity="two">يومان في المجموع</item>
+        <item quantity="few">%1$d أيام في المجموع</item>
+        <item quantity="many">%1$d يومًا في المجموع</item>
+        <item quantity="other">%1$d يوم في المجموع</item>
+    </plurals>
     <string name="habit_overview_total_amount">%1$d %2$s في المجموع، بمعدل %3$d في الأسبوع</string>
-    <string name="habit_overview_best_days">أفضل أسبوع: %1$d أيام، %2$s</string>
+    <plurals name="habit_overview_best_days">
+        <item quantity="zero">أفضل أسبوع: %1$d أيام، %2$s</item>
+        <item quantity="one">أفضل أسبوع: يوم واحد، %2$s</item>
+        <item quantity="two">أفضل أسبوع: يومان، %2$s</item>
+        <item quantity="few">أفضل أسبوع: %1$d أيام، %2$s</item>
+        <item quantity="many">أفضل أسبوع: %1$d يومًا، %2$s</item>
+        <item quantity="other">أفضل أسبوع: %1$d يوم، %2$s</item>
+    </plurals>
     <string name="habit_overview_best_amount">أفضل أسبوع: %1$d %2$s، %3$s</string>
     <string name="habit_garden_legend">ورقة لكل أسبوع. الورقة المتوهجة حققت هدفها. النقطة أسبوع تغيّر فيه الهدف. اضغط على ورقة لفتح ذلك الأسبوع.</string>
-    <string name="habit_garden_week_days">%1$s: %2$d من %3$d أيام</string>
+    <plurals name="habit_garden_week_days">
+        <item quantity="zero">%1$s: %2$d من %3$d أيام</item>
+        <item quantity="one">%1$s: %2$d من يوم واحد</item>
+        <item quantity="two">%1$s: %2$d من يومين</item>
+        <item quantity="few">%1$s: %2$d من %3$d أيام</item>
+        <item quantity="many">%1$s: %2$d من %3$d يومًا</item>
+        <item quantity="other">%1$s: %2$d من %3$d يوم</item>
+    </plurals>
     <string name="habit_garden_week_amount">%1$s: %2$d من %3$d %4$s</string>
     <string name="counter_of">%1$d / %2$d</string>
     <string name="counter_step_label">+%1$d</string>

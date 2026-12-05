@@ -60,6 +60,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -502,5 +503,5 @@ private fun progressText(row: TodayHabit): String = when {
     row.stages.isNotEmpty() -> stringResource(R.string.habit_today_progress_stages, row.doneCount, row.totalCount)
     row.kind == HabitKind.AMOUNT -> stringResource(R.string.habit_today_progress_amount, row.weekTotal, row.weekTarget, row.unit).trim()
     row.totalCount > 1 -> stringResource(R.string.habit_today_progress_times, row.doneCount, row.totalCount)
-    else -> stringResource(R.string.habit_today_progress_days, row.weekTotal, row.weekTarget)
+    else -> pluralStringResource(R.plurals.habit_today_progress_days, row.weekTarget, row.weekTotal, row.weekTarget)
 }

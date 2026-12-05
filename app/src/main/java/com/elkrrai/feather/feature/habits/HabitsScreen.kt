@@ -65,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -420,7 +421,7 @@ private fun HabitCard(
             Column(Modifier.padding(end = Space.x3)) {
                 Text(
                     text = if (state.habit.kind == HabitKind.DAYS) {
-                        stringResource(R.string.habit_progress_days, progress.total, progress.target)
+                        pluralStringResource(R.plurals.habit_progress_days, progress.target, progress.total, progress.target)
                     } else {
                         stringResource(R.string.habit_progress_amount, progress.total, progress.target, state.habit.unit).trim()
                     },
@@ -429,7 +430,7 @@ private fun HabitCard(
                 )
                 if (state.habit.kind == HabitKind.DAYS && daily > 1) {
                     Text(
-                        text = stringResource(R.string.habit_daily_needs, daily),
+                        text = pluralStringResource(R.plurals.habit_daily_needs, daily, daily),
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.onSurfaceVariant,
                     )
@@ -465,7 +466,7 @@ private fun HabitCard(
                 if (inARow >= 2) {
                     Spacer(Modifier.height(Space.x3))
                     Text(
-                        text = stringResource(R.string.habit_weeks_in_a_row, inARow),
+                        text = pluralStringResource(R.plurals.habit_weeks_in_a_row, inARow, inARow),
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.onSurfaceVariant,
                     )
@@ -474,7 +475,11 @@ private fun HabitCard(
                     Spacer(Modifier.height(Space.x1))
                     Text(
                         text = if (state.habit.kind == HabitKind.DAYS) {
-                            stringResource(R.string.habit_next_week_days, queued.target, queued.dailyTarget)
+                            if (queued.dailyTarget > 1) {
+                                pluralStringResource(R.plurals.habit_next_week_days_times, queued.target, queued.target, queued.dailyTarget)
+                            } else {
+                                pluralStringResource(R.plurals.habit_next_week_days, queued.target, queued.target)
+                            }
                         } else {
                             stringResource(R.string.habit_next_week_amount, queued.target, state.habit.unit).trim()
                         },

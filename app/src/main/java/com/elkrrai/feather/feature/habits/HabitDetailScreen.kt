@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -197,7 +198,7 @@ private fun WeeksPager(
                 val goal = progress.goal
                 Text(
                     text = if (habit.habit.kind == HabitKind.DAYS) {
-                        stringResource(R.string.habit_progress_days, progress.total, progress.target)
+                        pluralStringResource(R.plurals.habit_progress_days, progress.target, progress.total, progress.target)
                     } else {
                         stringResource(R.string.habit_progress_amount, progress.total, progress.target, habit.habit.unit).trim()
                     },
@@ -208,8 +209,8 @@ private fun WeeksPager(
                         text = when {
                             habit.habit.kind == HabitKind.AMOUNT ->
                                 stringResource(R.string.habit_goal_amount, goal.target, habit.habit.unit).trim()
-                            goal.dailyTarget > 1 -> stringResource(R.string.habit_goal_days_times, goal.target, goal.dailyTarget)
-                            else -> stringResource(R.string.habit_goal_days, goal.target)
+                            goal.dailyTarget > 1 -> pluralStringResource(R.plurals.habit_goal_days_times, goal.target, goal.target, goal.dailyTarget)
+                            else -> pluralStringResource(R.plurals.habit_goal_days, goal.target, goal.target)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
