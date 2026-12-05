@@ -46,9 +46,9 @@ Taken from a development build with sample data.
 |---|---|---|
 | <img src="docs/screenshots/story.png" alt="The squirrel family story" width="260"> | <img src="docs/screenshots/nest.png" alt="Your nest, with ways to customize it" width="260"> | <img src="docs/screenshots/prizes.png" alt="Nest prizes and how to earn them" width="260"> |
 
-| Settings |
-|---|
-| <img src="docs/screenshots/settings.png" alt="Settings" width="260"> |
+| A habit's week | All its weeks | Settings |
+|---|---|---|
+| <img src="docs/screenshots/week.png" alt="One week of a habit, its days on a leaf" width="260"> | <img src="docs/screenshots/weeks.png" alt="All the weeks of a habit, one leaf each" width="260"> | <img src="docs/screenshots/settings.png" alt="Settings" width="260"> |
 
 ## Building it
 
