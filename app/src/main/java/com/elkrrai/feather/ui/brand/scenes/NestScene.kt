@@ -2,6 +2,7 @@ package com.elkrrai.feather.ui.brand.scenes
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -21,8 +22,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
@@ -34,6 +37,8 @@ import com.elkrrai.feather.domain.nest.NestStyle
 import com.elkrrai.feather.ui.brand.BirdMood
 import com.elkrrai.feather.ui.brand.OwlDress
 import com.elkrrai.feather.ui.brand.rememberBirdMotionAllowed
+import kotlin.math.PI
+import kotlin.math.sin
 
 
 /**
@@ -137,10 +142,7 @@ private fun SceneScope.HangingThings(items: Set<NestItem>, outfit: NestOutfit, g
         )
     }
     if (NestItem.WIND_CHIME in items) {
-        Chimes.getOrNull(outfit.chime)?.let {
-            val width = CHIME_HEIGHT / it.aspect
-            Picture(it.picture, 197f - width / 2f, 0f, width, CHIME_HEIGHT)
-        }
+        Chimes.getOrNull(outfit.chime)?.let { WindChime(it) }
     }
     if (NestItem.LANTERN in items) {
         Lanterns.getOrNull(outfit.lantern)?.let {
@@ -194,6 +196,79 @@ private fun SceneScope.Picture(
     )
 }
 
+/** One string of a wind chime: its picture, the size of the whole chime, and where on it the string is tied. */
+private class Strand(@DrawableRes val picture: Int, val x: Float, val y: Float)
+
+/** A wind chime taken apart (see art/nest_prizes/split_chime.py): the branch and what hangs from it, [width] by 320. */
+private class ChimeArt(val width: Float, @DrawableRes val branch: Int, val strands: List<Strand>)
+
+private val Chimes = listOf(
+    ChimeArt(
+        248f,
+        R.drawable.nest_chime_0_branch,
+        listOf(
+            Strand(R.drawable.nest_chime_0_0, 45f, 29f), Strand(R.drawable.nest_chime_0_1, 86f, 39f),
+            Strand(R.drawable.nest_chime_0_2, 136f, 47f), Strand(R.drawable.nest_chime_0_3, 191f, 47f),
+        ),
+    ),
+    ChimeArt(
+        205f,
+        R.drawable.nest_chime_1_branch,
+        listOf(
+            Strand(R.drawable.nest_chime_1_0, 47f, 45f), Strand(R.drawable.nest_chime_1_1, 63f, 49f),
+            Strand(R.drawable.nest_chime_1_2, 97f, 51f), Strand(R.drawable.nest_chime_1_3, 127f, 48f),
+            Strand(R.drawable.nest_chime_1_4, 161f, 40f),
+        ),
+    ),
+)
+
+private const val CHIME_PIXELS_HIGH = 320f
+
+/** One round of the wind: a gust that rises and dies away, and the strings swinging in it. */
+private const val WIND_MILLIS = 7_000
+
+/**
+ * The wind chime at the right: the branch holds still and each string swings from its knot, a little out of step with
+ * the others, more in a gust and hardly at all between. With nothing moving they hang straight.
+ */
+@Composable
+private fun SceneScope.WindChime(art: ChimeArt) {
+    val wind = if (rememberBirdMotionAllowed()) {
+        rememberInfiniteTransition(label = "wind").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(WIND_MILLIS, easing = LinearEasing), RepeatMode.Restart),
+            label = "wind",
+        )
+    } else {
+        null
+    }
+    val width = CHIME_HEIGHT * art.width / CHIME_PIXELS_HIGH
+    val left = 197f - width / 2f
+    art.strands.forEachIndexed { n, strand ->
+        Picture(
+            strand.picture,
+            left,
+            top = 0f,
+            width = width,
+            height = CHIME_HEIGHT,
+            light = Modifier.graphicsLayer {
+                transformOrigin = TransformOrigin(strand.x / art.width, strand.y / CHIME_PIXELS_HIGH)
+                rotationZ = wind?.let { swing(n, it.value) } ?: 0f
+            },
+        )
+    }
+    Picture(art.branch, left, 0f, width, CHIME_HEIGHT)
+}
+
+/** The angle of string [n] at [phase] (0 to 1) of a round, in degrees. Whole turns only, so the round joins up. */
+private fun swing(n: Int, phase: Float): Float {
+    val turn = 2f * PI.toFloat()
+    val gust = 0.3f + 0.7f * (sin(turn * phase) + 1f) / 2f
+    val sway = sin(turn * (3f * phase + n * 0.19f)) + 0.35f * sin(turn * (7f * phase + n * 0.31f))
+    return gust * (3f + 5f * sway)
+}
+
 /** One choice of a prize: its picture, and that picture's height for each unit of its width. */
 private class PrizeArt(@DrawableRes val picture: Int, val aspect: Float)
 
@@ -203,7 +278,6 @@ private fun SceneScope.Standing(art: PrizeArt, centre: Float, bottom: Float, wid
     Picture(art.picture, centre - width / 2f, bottom - width * art.aspect, width, width * art.aspect)
 
 private val Lanterns = listOf(PrizeArt(R.drawable.nest_lantern_0, 340f / 153f), PrizeArt(R.drawable.nest_lantern_1, 340f / 173f))
-private val Chimes = listOf(PrizeArt(R.drawable.nest_chime_0, 320f / 248f), PrizeArt(R.drawable.nest_chime_1, 320f / 205f))
 private val Mushrooms = listOf(PrizeArt(R.drawable.nest_mushrooms_0, 155f / 180f), PrizeArt(R.drawable.nest_mushrooms_1, 174f / 180f))
 private val Baskets = listOf(PrizeArt(R.drawable.nest_basket_0, 192f / 180f), PrizeArt(R.drawable.nest_basket_1, 137f / 180f))
 private val Books = listOf(PrizeArt(R.drawable.nest_books_0, 260f / 190f), PrizeArt(R.drawable.nest_books_1, 117f / 190f))

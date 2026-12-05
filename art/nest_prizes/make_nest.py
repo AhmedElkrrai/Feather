@@ -36,3 +36,6 @@ with tempfile.TemporaryDirectory() as out:
     lights = lights.resize((1100, round(lights.height * f)), Image.LANCZOS)
     lights.save(os.path.join(RES, 'nest_fairy_lights.webp'), 'WEBP', quality=90, method=6)
     print('nest_fairy_lights', lights.size, 'height per width', round(lights.height / lights.width, 4))
+
+# the wind chimes are taken apart, so their strings can swing
+runpy.run_path(os.path.join(HERE, 'split_chime.py'), run_name='__main__')
