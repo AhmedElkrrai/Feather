@@ -948,4 +948,6 @@
     <string name="nest_how_mushrooms">سجّل العادات في 100 يوم</string>
     <string name="nest_how_wind_chime">أنجز شيئًا في 10 أسابيع مختلفة</string>
     <string name="nest_how_books">أنهِ 25 مهمة فرعية</string>
+    <string name="nest_tab_customize">التخصيص</string>
+    <string name="nest_tab_prizes">الجوائز</string>
 </resources>

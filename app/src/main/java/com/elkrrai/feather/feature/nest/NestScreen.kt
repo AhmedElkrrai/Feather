@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +33,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +60,7 @@ import com.elkrrai.feather.domain.nest.NestStyle
 import com.elkrrai.feather.domain.nest.progress
 import com.elkrrai.feather.ui.brand.scenes.NestScene
 import com.elkrrai.feather.ui.brand.scenes.pictureRes
+import com.elkrrai.feather.ui.components.SegmentedSwitch
 import com.elkrrai.feather.ui.theme.DayPhase
 import com.elkrrai.feather.ui.theme.NestShapes
 import com.elkrrai.feather.ui.theme.Space
@@ -106,9 +111,9 @@ private fun NestItem.howRes(): Int = when (this) {
 }
 
 /**
- * The bird's nest: a picture with everything earned so far, and under it every item with how it is
- * earned and how far along it is. Nothing is time-limited, random or paid; locked items are simply
- * not there yet.
+ * The bird's nest, in two tabs. Customize: a picture with everything earned so far, staying put while the choices
+ * under it are scrolled. Prizes: every item with how it is earned and how far along it is. Nothing is
+ * time-limited, random or paid; locked items are simply not there yet.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,60 +124,108 @@ fun NestContent(
     onWear: (NestOutfit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // 0 is customizing, 1 the prizes
+    var tab by rememberSaveable { mutableIntStateOf(0) }
     Scaffold(
         modifier = modifier,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.nest_title), style = MaterialTheme.typography.headlineSmall) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
-                    }
-                },
-            )
+            Column {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.nest_title), style = MaterialTheme.typography.headlineSmall) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
+                        }
+                    },
+                )
+                Box(Modifier.fillMaxWidth().padding(start = Space.x4, end = Space.x4, bottom = Space.x3)) {
+                    SegmentedSwitch(
+                        options = listOf(stringResource(R.string.nest_tab_customize), stringResource(R.string.nest_tab_prizes)),
+                        selected = tab,
+                        onSelect = { tab = it },
+                    )
+                }
+            }
         },
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = Space.gutter,
-                end = Space.gutter,
-                top = padding.calculateTopPadding() + Space.x2,
-                bottom = padding.calculateBottomPadding() + Space.x8,
-            ),
-            verticalArrangement = Arrangement.spacedBy(Space.x3),
-        ) {
-            item(key = "scene") {
-                val (top, bottom) = MaterialTheme.featherColors.sky.getValue(DayPhase.Day)
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(NestShapes.extraLarge)
-                        .background(Brush.verticalGradient(listOf(top, bottom)))
-                        .padding(vertical = Space.x4),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    NestScene(items = state.earned, size = 280.dp, style = state.style, outfit = state.outfit)
+        if (tab == 0) {
+            CustomizeTab(state, onPickStyle, onWear, padding)
+        } else {
+            PrizesTab(state, padding)
+        }
+    }
+}
+
+/** The picture of the nest, and under it what can be chosen. */
+@Composable
+private fun CustomizeTab(state: NestUiState, onPickStyle: (NestStyle) -> Unit, onWear: (NestOutfit) -> Unit, padding: PaddingValues) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+        // on a short screen (a phone on its side) a fixed picture would leave no room for the choices, so it scrolls too
+        val pinned = maxHeight >= PIN_FROM
+        val picture: @Composable () -> Unit = {
+            val (top, bottom) = MaterialTheme.featherColors.sky.getValue(DayPhase.Day)
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(NestShapes.extraLarge)
+                    .background(Brush.verticalGradient(listOf(top, bottom)))
+                    .padding(vertical = Space.x4),
+                contentAlignment = Alignment.Center,
+            ) {
+                NestScene(items = state.earned, size = 280.dp, style = state.style, outfit = state.outfit)
+            }
+        }
+        Column(Modifier.fillMaxSize()) {
+            if (pinned) {
+                Box(Modifier.padding(start = Space.gutter, end = Space.gutter, bottom = Space.x3)) { picture() }
+            }
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentPadding = PaddingValues(
+                    start = Space.gutter,
+                    end = Space.gutter,
+                    bottom = padding.calculateBottomPadding() + Space.x8,
+                ),
+                verticalArrangement = Arrangement.spacedBy(Space.x3),
+            ) {
+                if (!pinned) item(key = "scene") { picture() }
+                item(key = "styles") {
+                    NestPicker(selected = state.style, onPick = onPickStyle)
+                }
+                if (Wardrobe.any { slot -> slot.item in state.earned }) {
+                    item(key = "wardrobe") {
+                        WardrobePicker(state.earned, state.outfit, onWear)
+                    }
                 }
             }
-            item(key = "styles") {
-                NestPicker(selected = state.style, onPick = onPickStyle)
-            }
-            if (Wardrobe.any { slot -> slot.item in state.earned }) {
-                item(key = "wardrobe") {
-                    WardrobePicker(state.earned, state.outfit, onWear)
-                }
-            }
-            item(key = "intro") {
-                Text(
-                    text = stringResource(R.string.nest_intro),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            items(NestItem.entries, key = { it.id }) { item ->
-                NestRow(item, earned = item in state.earned, fresh = item in state.news, facts = state.facts)
-            }
+        }
+    }
+}
+
+private val PIN_FROM = 520.dp
+
+/** What the nest can hold, how each is earned, and how far along it is. */
+@Composable
+private fun PrizesTab(state: NestUiState, padding: PaddingValues) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = Space.gutter,
+            end = Space.gutter,
+            top = padding.calculateTopPadding() + Space.x1,
+            bottom = padding.calculateBottomPadding() + Space.x8,
+        ),
+        verticalArrangement = Arrangement.spacedBy(Space.x3),
+    ) {
+        item(key = "intro") {
+            Text(
+                text = stringResource(R.string.nest_intro),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        items(NestItem.entries, key = { it.id }) { item ->
+            NestRow(item, earned = item in state.earned, fresh = item in state.news, facts = state.facts)
         }
     }
 }

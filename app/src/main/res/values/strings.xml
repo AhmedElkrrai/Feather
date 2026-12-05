@@ -865,4 +865,6 @@
     <string name="nest_how_mushrooms">Log habits on 100 days</string>
     <string name="nest_how_wind_chime">Finish something in 10 different weeks</string>
     <string name="nest_how_books">Finish 25 subtasks</string>
+    <string name="nest_tab_customize">Customize</string>
+    <string name="nest_tab_prizes">Prizes</string>
 </resources>
