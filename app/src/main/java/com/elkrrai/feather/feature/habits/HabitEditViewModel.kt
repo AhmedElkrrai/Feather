@@ -35,7 +35,10 @@ import kotlinx.coroutines.launch
 /** A stage as it is in the form. [key] tells the rows apart while editing; [id] is the stage's own id, null for one that is not saved yet. */
 data class StageUi(val key: Long, val id: String?, val name: String, val time: DayTime = DayTime())
 
-/** What the habit form shows. The numbers are kept as typed. */
+/** The goal as it was when an existing habit opened: a change to any of it starts next week, and the form says so. */
+data class OpenedGoal(val target: Int, val parts: Int, val needed: Int, val order: List<String?>)
+
+/** What the habit form shows. The typed numbers are kept as typed. */
 data class HabitEditUiState(
     val isLoading: Boolean = true,
     val isNew: Boolean = true,
@@ -47,8 +50,12 @@ data class HabitEditUiState(
     /** "Name each time": the day is a list of named times (only for a habit that counts days). */
     val named: Boolean = false,
     val stages: List<StageUi> = emptyList(),
-    /** How many stages a day needs, as typed (an emptied field stays empty); null, while it was never touched, means all of them. */
-    val needed: String? = null,
+    /** How many of the parts a day needs; null means all of them, whatever their number. */
+    val needed: Int? = null,
+    /** The number above went back to all because parts were removed from under it: the form says so. */
+    val neededReset: Boolean = false,
+    /** Null for a new habit. */
+    val opened: OpenedGoal? = null,
     val showInToday: Boolean = true,
     val todayFromStart: Boolean = false,
     val stageMode: StageMode = StageMode.ORDERED,
@@ -70,11 +77,19 @@ data class HabitEditUiState(
     val hasTime: Boolean get() = if (staged) namedStages.any { it.time.isSet } else time.isSet
     /** A reminder comes at the start of a time, so there has to be one. */
     val canRemind: Boolean get() = kind == HabitKind.DAYS && hasTime
-    /** Empty, zero and more than there are parts are not valid; saving then says so (see the form). */
-    val neededValid: Boolean get() = needed == null || needed.toIntOrNull() in 1..namedStages.size
-
     /** How many times a day counts: for a habit with stages, how many of them (all by default); else the typed number. */
-    val dailyTarget: Int get() = if (staged) needed?.toIntOrNull() ?: namedStages.size else dailyValue
+    val dailyTarget: Int get() = if (staged) needed?.coerceIn(1, namedStages.size.coerceAtLeast(1)) ?: namedStages.size else dailyValue
+
+    /** How many parts the day has: the named ones, or the number set. */
+    val partCount: Int get() = if (staged) namedStages.size else dailyValue
+
+    /** The weekly target or the number of parts differs from what the habit has now. */
+    val goalChanged: Boolean
+        get() = opened != null && (targetValue != opened.target || (kind == HabitKind.DAYS && partCount != opened.parts))
+
+    /** What a day needs, or the order of the parts, differs from what the habit has now. */
+    val partsChanged: Boolean
+        get() = opened != null && staged && (dailyTarget != opened.needed || namedStages.map { it.id } != opened.order)
 
     val canSave: Boolean
         get() = !isLoading && name.isNotBlank() && targetValid &&
@@ -130,15 +145,18 @@ class HabitEditViewModel @Inject constructor(
                     daily = (draft.stages.size.takeIf { it > 0 } ?: draft.dailyTarget).toString(),
                     named = draft.stages.isNotEmpty(),
                     stages = draft.stages.map { StageUi(nextKey++, it.id, it.name, it.time) },
-                    needed = draft.dailyTarget.takeIf { draft.stages.isNotEmpty() && it != draft.stages.size }?.toString(),
+                    needed = draft.dailyTarget.takeIf { draft.stages.isNotEmpty() && it < draft.stages.size },
                     showInToday = draft.showInToday,
                     todayFromStart = draft.todayFromStart,
                     stageMode = draft.stageMode.takeIf { it != StageMode.NONE } ?: StageMode.ORDERED,
                     time = draft.time,
                     remind = draft.remind,
                 )
-                initial = opened
-                _uiState.value = opened
+                val asOpened = opened.copy(
+                    opened = OpenedGoal(draft.target, opened.partCount, opened.dailyTarget, opened.namedStages.map { it.id }),
+                )
+                initial = asOpened
+                _uiState.value = asOpened
             }
         }
     }
@@ -165,7 +183,7 @@ class HabitEditViewModel @Inject constructor(
             } else {
                 state.stages + List(count - state.stages.size) { StageUi(nextKey++, null, "") }
             }
-            state.copy(stages = stages, daily = count.toString())
+            state.copy(stages = stages, daily = count.toString()).afterRemoval(removed = count < state.stages.size)
         }
     }
 
@@ -191,7 +209,7 @@ class HabitEditViewModel @Inject constructor(
     fun addStage(): Long? {
         if (_uiState.value.stages.size >= MAX_STAGES) return null
         val key = nextKey++
-        _uiState.update { it.copy(stages = it.stages + StageUi(key, null, ""), daily = (it.stages.size + 1).toString()) }
+        _uiState.update { it.copy(stages = it.stages + StageUi(key, null, ""), daily = (it.stages.size + 1).toString(), neededReset = false) }
         return key
     }
 
@@ -208,10 +226,17 @@ class HabitEditViewModel @Inject constructor(
 
     fun removeStage(key: Long) = _uiState.update { state ->
         val stages = state.stages.filterNot { stage -> stage.key == key }
-        state.copy(stages = stages, daily = stages.size.coerceAtLeast(1).toString())
+        state.copy(stages = stages, daily = stages.size.coerceAtLeast(1).toString()).afterRemoval(removed = true)
     }
 
-    fun onNeededChange(text: String) = _uiState.update { it.copy(needed = text.filter(Char::isDigit).take(2)) }
+    /** When parts are removed from under the number a day needs, it goes back to all, and says so. */
+    private fun HabitEditUiState.afterRemoval(removed: Boolean): HabitEditUiState =
+        if (removed && needed != null && needed >= namedStages.size) copy(needed = null, neededReset = namedStages.isNotEmpty()) else this
+
+    /** A number of all the parts or more means all. */
+    fun onNeededChange(count: Int) = _uiState.update {
+        it.copy(needed = count.coerceAtLeast(1).takeIf { n -> n < it.namedStages.size }, neededReset = false)
+    }
 
     fun onShowInTodayChange(on: Boolean) = _uiState.update { it.copy(showInToday = on) }
 
@@ -226,7 +251,7 @@ class HabitEditViewModel @Inject constructor(
     fun save() {
         val state = _uiState.value
         val target = state.targetValue
-        if (!state.canSave || target == null || (state.staged && !state.neededValid)) return
+        if (!state.canSave || target == null) return
         viewModelScope.launch {
             val draft = HabitDraft(
                 name = state.name,

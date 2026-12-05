@@ -25,13 +25,17 @@ fun SegmentedSwitch(
     selected: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    /** The switch's own background; a switch on a card takes a darker one to stand out from it. */
+    container: Color = MaterialTheme.colorScheme.surfaceContainer,
+    /** Which options can be picked. */
+    enabled: (Int) -> Boolean = { true },
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(CircleShape)
-            .background(scheme.surfaceContainer)
+            .background(container)
             .padding(4.dp)
             .selectableGroup(),
     ) {
@@ -42,12 +46,16 @@ fun SegmentedSwitch(
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
-                color = if (on) scheme.primary else scheme.onSurfaceVariant,
+                color = when {
+                    on -> scheme.primary
+                    enabled(index) -> scheme.onSurfaceVariant
+                    else -> scheme.onSurfaceVariant.copy(alpha = 0.4f)
+                },
                 modifier = Modifier
                     .weight(1f)
                     .clip(CircleShape)
                     .background(if (on) scheme.primary.copy(alpha = 0.16f) else Color.Transparent)
-                    .selectable(selected = on, role = Role.Tab, onClick = { onSelect(index) })
+                    .selectable(selected = on, enabled = enabled(index), role = Role.Tab, onClick = { onSelect(index) })
                     .padding(vertical = 8.dp),
             )
         }
