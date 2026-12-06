@@ -65,13 +65,20 @@ fun NestScene(
         val bird = BirdPlacement(x = BIRD_X, y = nestTop + art.feet * nestHeight - BIRD_FEET * 96f * BIRD_SCALE, scale = BIRD_SCALE)
         val glow = rememberGlow()
         Layer {
-            if (NestItem.BUNTING in items) {
+            val bunting = NestItem.BUNTING in items && outfit.bunting != NestOutfit.NONE
+            if (bunting) {
                 // The bunting hangs on two ropes from the top of the board.
                 drawLine(p.weave, Offset(20f, 0f), Offset(20f, 29f), 1.6f, StrokeCap.Round)
                 drawLine(p.weave, Offset(180f, 0f), Offset(180f, 27f), 1.6f, StrokeCap.Round)
             }
-            if (NestItem.BUNTING in items) drawBunting(p.coral, p.amber, p.sky, p.weave)
+            // the first choice is drawn here; the others are pictures, placed just after
+            if (bunting && outfit.bunting == 0) drawBunting(p.coral, p.amber, p.sky, p.weave)
             drawGround(p, y = 176f, halfWidth = 70f)
+        }
+        if (NestItem.BUNTING in items) {
+            Buntings.getOrNull(outfit.bunting - 1)?.let {
+                Picture(it.picture, left = BUNTING_X, top = BUNTING_TOP, width = BUNTING_WIDTH, height = BUNTING_WIDTH * it.aspect)
+            }
         }
         HangingThings(items, outfit, glow)
         NestLayer(art.back, nestTop, nestHeight)
@@ -126,7 +133,23 @@ private fun rememberGlow(): () -> Float {
 /** The fairy lights, the wind chime and the lantern, hanging along the top. */
 @Composable
 private fun SceneScope.HangingThings(items: Set<NestItem>, outfit: NestOutfit, glow: () -> Float) {
-    if (NestItem.FAIRY_LIGHTS in items) {
+    if (NestItem.FAIRY_LIGHTS in items && outfit.lights != NestOutfit.NONE && outfit.lights != 0) {
+        Lights.getOrNull(outfit.lights - 1)?.let { art ->
+            Picture(
+                art.picture,
+                left = 100f - art.width / 2f,
+                top = LIGHTS_TOP,
+                width = art.width,
+                height = art.width * art.aspect,
+                light = Modifier.drawBehind {
+                    for ((x, y, color) in art.lit) {
+                        drawHalo(Offset(x * size.width, y * size.height), art.halo * size.width, color, glow())
+                    }
+                },
+            )
+        }
+    }
+    if (NestItem.FAIRY_LIGHTS in items && outfit.lights == 0) {
         Picture(
             R.drawable.nest_fairy_lights,
             left = 100f - LIGHTS_WIDTH / 2f,
@@ -281,6 +304,58 @@ private val Lanterns = listOf(PrizeArt(R.drawable.nest_lantern_0, 340f / 153f), 
 private val Mushrooms = listOf(PrizeArt(R.drawable.nest_mushrooms_0, 155f / 180f), PrizeArt(R.drawable.nest_mushrooms_1, 174f / 180f))
 private val Baskets = listOf(PrizeArt(R.drawable.nest_basket_0, 192f / 180f), PrizeArt(R.drawable.nest_basket_1, 137f / 180f))
 private val Books = listOf(PrizeArt(R.drawable.nest_books_0, 260f / 190f), PrizeArt(R.drawable.nest_books_1, 117f / 190f))
+
+/** One of the other bunting pictures, and its height for each unit of its width. */
+private class BuntingArt(@DrawableRes val picture: Int, val aspect: Float)
+
+private val Buntings = listOf(
+    BuntingArt(R.drawable.nest_bunting_1, 203f / 670f),
+    BuntingArt(R.drawable.nest_bunting_2, 229f / 663f),
+    BuntingArt(R.drawable.nest_bunting_3, 235f / 660f),
+)
+
+// The ends of each picture are its rope's ends, tied at the two ropes from the top of the board.
+private const val BUNTING_X = 17f
+private const val BUNTING_WIDTH = 166f
+private const val BUNTING_TOP = 24f
+
+/** One of the other strings of lights: its picture, how wide it hangs, and where its lit ones are (shares of the picture) and their light. */
+private class LightsArt(
+    @DrawableRes val picture: Int,
+    val aspect: Float,
+    val width: Float,
+    /** The halo's radius, a share of the picture's width. */
+    val halo: Float,
+    val lit: List<Triple<Float, Float, Color>>,
+)
+
+private val Lights = listOf(
+    LightsArt(
+        R.drawable.nest_lights_1, 197f / 714f, 200f, 0.035f,
+        listOf(
+            Triple(33f / 714f, 67f / 197f, Color(0xFFFFC76B)), Triple(86f / 714f, 107f / 197f, Color(0xFFFFC76B)),
+            Triple(247f / 714f, 167f / 197f, Color(0xFFFFC76B)), Triple(345f / 714f, 182f / 197f, Color(0xFFFFC76B)),
+            Triple(423f / 714f, 182f / 197f, Color(0xFFFFC76B)), Triple(641f / 714f, 95f / 197f, Color(0xFFFFC76B)),
+            Triple(689f / 714f, 55f / 197f, Color(0xFFFFC76B)),
+        ),
+    ),
+    LightsArt(
+        R.drawable.nest_lights_2, 207f / 662f, 190f, 0.05f,
+        listOf(
+            Triple(88f / 662f, 131f / 207f, Color(0xFFFFF0C8)), Triple(188f / 662f, 168f / 207f, Color(0xFFFFD9A0)),
+            Triple(293f / 662f, 182f / 207f, Color(0xFFB9D3E8)), Triple(402f / 662f, 182f / 207f, Color(0xFFFFD9A0)),
+            Triple(511f / 662f, 156f / 207f, Color(0xFFFFF0C8)), Triple(602f / 662f, 110f / 207f, Color(0xFFB9D3E8)),
+        ),
+    ),
+    LightsArt(
+        R.drawable.nest_lights_3, 243f / 664f, 180f, 0.06f,
+        listOf(
+            Triple(55f / 664f, 139f / 243f, Color(0xFFFF9C8A)), Triple(157f / 664f, 174f / 243f, Color(0xFFFFF0D8)),
+            Triple(254f / 664f, 194f / 243f, Color(0xFFFF9C8A)), Triple(355f / 664f, 189f / 243f, Color(0xFFFFF0D8)),
+            Triple(467f / 664f, 177f / 243f, Color(0xFF8FB5D6)), Triple(571f / 664f, 144f / 243f, Color(0xFF8FB5D6)),
+        ),
+    ),
+)
 
 private const val LIGHTS_WIDTH = 226.7f
 private const val LIGHTS_ASPECT = 285f / 1100f

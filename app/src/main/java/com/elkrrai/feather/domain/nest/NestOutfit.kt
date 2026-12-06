@@ -19,6 +19,9 @@ data class NestOutfit(
     val mushrooms: Int = 0,
     val chime: Int = 0,
     val books: Int = 0,
+    /** The bunting and the fairy lights hung along the top. */
+    val bunting: Int = 0,
+    val lights: Int = 0,
 ) {
     companion object {
         const val NONE = -1
@@ -32,5 +35,9 @@ data class NestOutfit(
 
         /** Two of each: the lantern, basket, mushrooms, chime and books. */
         const val PRIZE_CHOICES = 2
+
+        /** The first of each is the original; three more follow. */
+        const val BUNTINGS = 4
+        const val LIGHTS = 4
     }
 }

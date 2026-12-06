@@ -343,6 +343,22 @@ private val Wardrobe = listOf(
         { outfit, choice -> outfit.copy(chime = choice) },
     ),
     Slot(
+        NestItem.BUNTING,
+        intArrayOf(
+            R.drawable.dress_thumb_bunting_0, R.drawable.dress_thumb_bunting_1, R.drawable.dress_thumb_bunting_2, R.drawable.dress_thumb_bunting_3,
+        ),
+        { it.bunting },
+        { outfit, choice -> outfit.copy(bunting = choice) },
+    ),
+    Slot(
+        NestItem.FAIRY_LIGHTS,
+        intArrayOf(
+            R.drawable.dress_thumb_lights_0, R.drawable.dress_thumb_lights_1, R.drawable.dress_thumb_lights_2, R.drawable.dress_thumb_lights_3,
+        ),
+        { it.lights },
+        { outfit, choice -> outfit.copy(lights = choice) },
+    ),
+    Slot(
         NestItem.BOOKS,
         intArrayOf(R.drawable.dress_thumb_books_0, R.drawable.dress_thumb_books_1),
         { it.books },
