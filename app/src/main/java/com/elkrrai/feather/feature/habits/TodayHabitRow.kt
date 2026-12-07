@@ -201,21 +201,27 @@ private fun HabitTodayRow(
             tip = false
         }
     }
+    // A row that is already done when it appears (the app opens, Today is scrolled back to) just shows
+    // as done: celebrating then would throw the feathers from the corner, as the ring is not placed yet.
+    var wasDone by remember { mutableStateOf(done) }
     LaunchedEffect(done) {
         if (done) {
-            // however the day was finished, the bird and the feathers celebrate, as for a task
-            celebrate(ringCenter)
-            if (!still) {
-                scope.launch { burst.snapTo(0f); burst.animateTo(1f, tween(650)) }
-                bloom.snapTo(0.6f)
-                scope.launch { progress.animateTo(1f, tween(150)) }
-                bloom.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 300f))
-            } else {
-                progress.snapTo(1f)
+            if (!wasDone) {
+                // however the day was finished, the bird and the feathers celebrate, as for a task
+                celebrate(ringCenter)
+                if (!still) {
+                    scope.launch { burst.snapTo(0f); burst.animateTo(1f, tween(650)) }
+                    bloom.snapTo(0.6f)
+                    scope.launch { progress.animateTo(1f, tween(150)) }
+                    bloom.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 300f))
+                } else {
+                    progress.snapTo(1f)
+                }
             }
         } else if (progress.value > 0f) {
             progress.animateTo(0f, tween(250))
         }
+        wasDone = done
     }
 
     // the hold runs in a gesture that outlives recompositions: it must call the latest finish, with the row as it is now
