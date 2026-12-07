@@ -815,7 +815,6 @@
     <string name="nest_intro">Little things for the bird, earned by ordinary days. They stay for good, and they never run out.</string>
     <string name="nest_item_scarf">Scarf</string>
     <string name="nest_item_fairy_lights">Fairy lights</string>
-    <string name="nest_item_bunting">Bunting</string>
     <string name="nest_item_lantern">Lantern</string>
     <string name="nest_item_moss">Moss patch</string>
     <string name="nest_item_glasses">Tiny glasses</string>
@@ -823,7 +822,6 @@
     <string name="nest_item_party_hat">Party hat</string>
     <string name="nest_how_scarf">Finish 10 tasks</string>
     <string name="nest_how_fairy_lights">Make your first backup</string>
-    <string name="nest_how_bunting">Meet a weekly habit goal four weeks in a row</string>
     <string name="nest_how_lantern">Set 10 reminders</string>
     <string name="nest_how_moss">Make 3 tags of your own</string>
     <string name="nest_how_glasses">Finish 25 tasks</string>

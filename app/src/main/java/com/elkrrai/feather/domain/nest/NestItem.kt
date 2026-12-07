@@ -11,9 +11,6 @@ enum class NestItem(val id: String) {
     /** Fairy lights, after the first backup. */
     FAIRY_LIGHTS("fairy_lights"),
 
-    /** Bunting, after a habit has met its weekly goal four weeks in a row. */
-    BUNTING("bunting"),
-
     /** A lantern, after ten reminders have been set. */
     LANTERN("lantern"),
 
@@ -51,7 +48,6 @@ const val GLASSES_AT = 25
 const val PARTY_HAT_AT = 100
 const val LANTERN_REMINDERS = 10
 const val MOSS_TAGS = 3
-const val BUNTING_WEEKS = 4
 const val BASKET_WEEKS = 13
 const val MUSHROOM_DAYS = 100
 const val CHIME_WEEKS = 10
@@ -61,7 +57,6 @@ const val BOOKS_SUBTASKS = 25
 data class NestFacts(
     val tasksFinished: Int = 0,
     val backedUp: Boolean = false,
-    val habitKeptFourWeeks: Boolean = false,
     val remindersSet: Int = 0,
     val tagsMade: Int = 0,
     val voiceUsed: Boolean = false,
@@ -78,7 +73,6 @@ data class NestFacts(
 fun NestItem.isEarnedBy(fact: NestFacts): Boolean = when (this) {
     NestItem.SCARF -> fact.tasksFinished >= SCARF_AT
     NestItem.FAIRY_LIGHTS -> fact.backedUp
-    NestItem.BUNTING -> fact.habitKeptFourWeeks
     NestItem.LANTERN -> fact.remindersSet >= LANTERN_REMINDERS
     NestItem.MOSS -> fact.tagsMade >= MOSS_TAGS
     NestItem.GLASSES -> fact.tasksFinished >= GLASSES_AT
@@ -104,5 +98,5 @@ fun NestItem.progress(fact: NestFacts): Pair<Int, Int>? = when (this) {
     NestItem.MUSHROOMS -> fact.habitDays.coerceAtMost(MUSHROOM_DAYS) to MUSHROOM_DAYS
     NestItem.WIND_CHIME -> fact.activeWeeks.coerceAtMost(CHIME_WEEKS) to CHIME_WEEKS
     NestItem.BOOKS -> fact.subtasksDone.coerceAtMost(BOOKS_SUBTASKS) to BOOKS_SUBTASKS
-    NestItem.FAIRY_LIGHTS, NestItem.BUNTING, NestItem.FLOWER_POT -> null
+    NestItem.FAIRY_LIGHTS, NestItem.FLOWER_POT -> null
 }

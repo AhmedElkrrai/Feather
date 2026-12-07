@@ -26,7 +26,6 @@ class NestItemTest {
     @Test
     fun eachOtherMilestoneEarnsItsOwnItem() {
         assertEquals(setOf(NestItem.FAIRY_LIGHTS), earnedNestItems(NestFacts(backedUp = true)))
-        assertEquals(setOf(NestItem.BUNTING), earnedNestItems(NestFacts(habitKeptFourWeeks = true)))
         assertEquals(setOf(NestItem.LANTERN), earnedNestItems(NestFacts(remindersSet = 10)))
         assertEquals(setOf(NestItem.MOSS), earnedNestItems(NestFacts(tagsMade = 3)))
         assertEquals(setOf(NestItem.FLOWER_POT), earnedNestItems(NestFacts(voiceUsed = true)))

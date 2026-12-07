@@ -82,7 +82,6 @@ fun NestScreen(
 private fun NestItem.nameRes(): Int = when (this) {
     NestItem.SCARF -> R.string.nest_item_scarf
     NestItem.FAIRY_LIGHTS -> R.string.nest_item_fairy_lights
-    NestItem.BUNTING -> R.string.nest_item_bunting
     NestItem.LANTERN -> R.string.nest_item_lantern
     NestItem.MOSS -> R.string.nest_item_moss
     NestItem.GLASSES -> R.string.nest_item_glasses
@@ -98,7 +97,6 @@ private fun NestItem.nameRes(): Int = when (this) {
 private fun NestItem.howRes(): Int = when (this) {
     NestItem.SCARF -> R.string.nest_how_scarf
     NestItem.FAIRY_LIGHTS -> R.string.nest_how_fairy_lights
-    NestItem.BUNTING -> R.string.nest_how_bunting
     NestItem.LANTERN -> R.string.nest_how_lantern
     NestItem.MOSS -> R.string.nest_how_moss
     NestItem.GLASSES -> R.string.nest_how_glasses
@@ -341,14 +339,6 @@ private val Wardrobe = listOf(
         intArrayOf(R.drawable.dress_thumb_chime_0, R.drawable.dress_thumb_chime_1),
         { it.chime },
         { outfit, choice -> outfit.copy(chime = choice) },
-    ),
-    Slot(
-        NestItem.BUNTING,
-        intArrayOf(
-            R.drawable.dress_thumb_bunting_0, R.drawable.dress_thumb_bunting_1, R.drawable.dress_thumb_bunting_2, R.drawable.dress_thumb_bunting_3,
-        ),
-        { it.bunting },
-        { outfit, choice -> outfit.copy(bunting = choice) },
     ),
     Slot(
         NestItem.FAIRY_LIGHTS,

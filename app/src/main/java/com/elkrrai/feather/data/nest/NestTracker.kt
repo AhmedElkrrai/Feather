@@ -2,7 +2,6 @@ package com.elkrrai.feather.data.nest
 
 import com.elkrrai.feather.domain.habit.overview
 import com.elkrrai.feather.domain.habit.weekStartOf
-import com.elkrrai.feather.domain.nest.BUNTING_WEEKS
 import com.elkrrai.feather.domain.nest.NestFacts
 import com.elkrrai.feather.domain.nest.NestItem
 import com.elkrrai.feather.domain.nest.earnedNestItems
@@ -54,7 +53,6 @@ class NestTracker @Inject constructor(
         NestFacts(
             tasksFinished = records.size,
             backedUp = current.backedUp || current.lastBackupAt != null,
-            habitKeptFourWeeks = allHabits.any { it.overview(thisWeek, firstDay).inARow >= BUNTING_WEEKS },
             remindersSet = openAndDone.sumOf { it.reminders.size },
             tagsMade = allTags.size,
             voiceUsed = current.voiceUsed,

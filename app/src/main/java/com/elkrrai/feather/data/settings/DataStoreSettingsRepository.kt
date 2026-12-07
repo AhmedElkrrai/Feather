@@ -70,7 +70,6 @@ class DataStoreSettingsRepository @Inject constructor(
         val nestMushrooms = intPreferencesKey("nest_mushrooms")
         val nestChime = intPreferencesKey("nest_chime")
         val nestBooks = intPreferencesKey("nest_books")
-        val nestBunting = intPreferencesKey("nest_bunting")
         val nestLights = intPreferencesKey("nest_lights")
         val voiceUsed = booleanPreferencesKey("voice_used")
         val backedUp = booleanPreferencesKey("backed_up")
@@ -131,7 +130,6 @@ class DataStoreSettingsRepository @Inject constructor(
                 mushrooms = (prefs[Keys.nestMushrooms] ?: 0).coerceIn(NestOutfit.NONE, NestOutfit.PRIZE_CHOICES - 1),
                 chime = (prefs[Keys.nestChime] ?: 0).coerceIn(NestOutfit.NONE, NestOutfit.PRIZE_CHOICES - 1),
                 books = (prefs[Keys.nestBooks] ?: 0).coerceIn(NestOutfit.NONE, NestOutfit.PRIZE_CHOICES - 1),
-                bunting = (prefs[Keys.nestBunting] ?: 0).coerceIn(NestOutfit.NONE, NestOutfit.BUNTINGS - 1),
                 lights = (prefs[Keys.nestLights] ?: 0).coerceIn(NestOutfit.NONE, NestOutfit.LIGHTS - 1),
             ),
             voiceUsed = prefs[Keys.voiceUsed] ?: defaults.voiceUsed,
@@ -282,7 +280,6 @@ class DataStoreSettingsRepository @Inject constructor(
             it[Keys.nestMushrooms] = outfit.mushrooms
             it[Keys.nestChime] = outfit.chime
             it[Keys.nestBooks] = outfit.books
-            it[Keys.nestBunting] = outfit.bunting
             it[Keys.nestLights] = outfit.lights
         }
     }
@@ -383,7 +380,7 @@ class DataStoreSettingsRepository @Inject constructor(
         )
         private val intKeys = listOf(
             Keys.defaultReminderMinute, Keys.snoozeMinutes, Keys.dailySummaryMinute, Keys.habitSwipeHintsShown,
-            Keys.nestScarf, Keys.nestGlasses, Keys.nestHat, Keys.nestPot, Keys.nestMoss, Keys.nestLantern, Keys.nestBasket, Keys.nestMushrooms, Keys.nestChime, Keys.nestBooks, Keys.nestBunting, Keys.nestLights, Keys.habitHoldHintShown,
+            Keys.nestScarf, Keys.nestGlasses, Keys.nestHat, Keys.nestPot, Keys.nestMoss, Keys.nestLantern, Keys.nestBasket, Keys.nestMushrooms, Keys.nestChime, Keys.nestBooks, Keys.nestLights, Keys.habitHoldHintShown,
         )
         private val stringKeys = listOf(Keys.themeMode, Keys.timeFormat, Keys.voiceLanguage, Keys.voiceRegion, Keys.backupStyle, Keys.habitSwipeHintWeek, Keys.nestStyle)
         private val setKeys = listOf(Keys.habitTreesSeen, Keys.rhythmPausedDays, Keys.nestUnlocked, Keys.nestSeen)

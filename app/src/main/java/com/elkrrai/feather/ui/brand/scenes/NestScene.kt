@@ -42,7 +42,7 @@ import kotlin.math.sin
 
 
 /**
- * The bird's nest with everything it has been given: a scarf, fairy lights, bunting, a lantern, moss,
+ * The bird's nest with everything it has been given: a scarf, fairy lights, a lantern, moss,
  * glasses, a flower pot, a party hat, a basket of acorns, mushrooms, a wind chime and books (the scarf, the
  * glasses and the hat are worn by the bird itself). Only what has been earned is drawn. It is the same scene
  * kit as the empty states, so the bird is alive and the whole thing stays quiet. The nest itself is
@@ -64,22 +64,7 @@ fun NestScene(
         // the bird stands with its feet at the floor of this nest
         val bird = BirdPlacement(x = BIRD_X, y = nestTop + art.feet * nestHeight - BIRD_FEET * 96f * BIRD_SCALE, scale = BIRD_SCALE)
         val glow = rememberGlow()
-        Layer {
-            val bunting = NestItem.BUNTING in items && outfit.bunting != NestOutfit.NONE
-            if (bunting) {
-                // The bunting hangs on two ropes from the top of the board.
-                drawLine(p.weave, Offset(20f, 0f), Offset(20f, 29f), 1.6f, StrokeCap.Round)
-                drawLine(p.weave, Offset(180f, 0f), Offset(180f, 27f), 1.6f, StrokeCap.Round)
-            }
-            // the first choice is drawn here; the others are pictures, placed just after
-            if (bunting && outfit.bunting == 0) drawBunting(p.coral, p.amber, p.sky, p.weave)
-            drawGround(p, y = 176f, halfWidth = 70f)
-        }
-        if (NestItem.BUNTING in items) {
-            Buntings.getOrNull(outfit.bunting - 1)?.let {
-                Picture(it.picture, left = BUNTING_X, top = BUNTING_TOP, width = BUNTING_WIDTH, height = BUNTING_WIDTH * it.aspect)
-            }
-        }
+        Layer { drawGround(p, y = 176f, halfWidth = 70f) }
         HangingThings(items, outfit, glow)
         NestLayer(art.back, nestTop, nestHeight)
         // what the bird wears: each garment shows once earned, in the choice made for it
@@ -305,20 +290,6 @@ private val Mushrooms = listOf(PrizeArt(R.drawable.nest_mushrooms_0, 155f / 180f
 private val Baskets = listOf(PrizeArt(R.drawable.nest_basket_0, 192f / 180f), PrizeArt(R.drawable.nest_basket_1, 137f / 180f))
 private val Books = listOf(PrizeArt(R.drawable.nest_books_0, 260f / 190f), PrizeArt(R.drawable.nest_books_1, 117f / 190f))
 
-/** One of the other bunting pictures, and its height for each unit of its width. */
-private class BuntingArt(@DrawableRes val picture: Int, val aspect: Float)
-
-private val Buntings = listOf(
-    BuntingArt(R.drawable.nest_bunting_1, 203f / 670f),
-    BuntingArt(R.drawable.nest_bunting_2, 229f / 663f),
-    BuntingArt(R.drawable.nest_bunting_3, 235f / 660f),
-)
-
-// The ends of each picture are its rope's ends, tied at the two ropes from the top of the board.
-private const val BUNTING_X = 17f
-private const val BUNTING_WIDTH = 166f
-private const val BUNTING_TOP = 24f
-
 /** One of the other strings of lights: its picture, how wide it hangs, and where its lit ones are (shares of the picture) and their light. */
 private class LightsArt(
     @DrawableRes val picture: Int,
@@ -480,30 +451,3 @@ private const val NESTLING_CENTRE = 130f
 
 /** The bird's feet are this far down its box. */
 private const val BIRD_FEET = 0.945f
-
-/** Triangular flags on a string, in three colors. */
-private fun DrawScope.drawBunting(a: Color, b: Color, c: Color, string: Color) {
-    val from = Offset(20f, 30f)
-    val to = Offset(180f, 28f)
-    val sag = 20f
-    val control = Offset((from.x + to.x) / 2f, (from.y + to.y) / 2f + 2f * sag)
-    val path = Path().apply {
-        moveTo(from.x, from.y)
-        quadraticTo(control.x, control.y, to.x, to.y)
-    }
-    drawPath(path, string, style = Stroke(1.2f, cap = StrokeCap.Round))
-    val colors = listOf(a, b, c)
-    for (i in 0..7) {
-        val t = (i + 0.5f) / 8f
-        val u = 1f - t
-        val x = u * u * from.x + 2f * u * t * control.x + t * t * to.x
-        val y = u * u * from.y + 2f * u * t * control.y + t * t * to.y
-        val flag = Path().apply {
-            moveTo(x - 6f, y)
-            lineTo(x + 6f, y)
-            lineTo(x, y + 14f)
-            close()
-        }
-        drawPath(flag, colors[i % colors.size])
-    }
-}
