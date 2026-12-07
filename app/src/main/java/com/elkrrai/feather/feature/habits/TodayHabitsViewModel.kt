@@ -70,7 +70,7 @@ class TodayHabitsViewModel @Inject constructor(
         }
         TodayHabitsUi(
             rows,
-            showHoldHint = hintForThisVisit == true && !saved.habitHoldLearned && rows.any { !it.doneToday },
+            showHoldHint = hintForThisVisit == true && !saved.habitHoldLearned && rows.any { !it.doneToday && !it.keepOpen },
             chick = todayChick(all, rows, weekStart),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayHabitsUi())

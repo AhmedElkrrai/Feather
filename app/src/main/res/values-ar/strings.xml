@@ -1053,4 +1053,22 @@
         <item quantity="many">%d تذكيرًا</item>
         <item quantity="other">%d تذكير</item>
     </plurals>
+    <string name="habit_after_counts">بعد احتسابه</string>
+    <string name="habit_after_week">بعد تحقيق هدف الأسبوع</string>
+    <string name="habit_after_hide">أخفِه</string>
+    <string name="habit_after_keep_parts">أبقِه حتى يكتمل</string>
+    <string name="habit_after_keep">أبقِه في اليوم</string>
+    <string name="habit_after_hint_parts">%1$d من %2$d تكفي لاحتساب اليوم. وتبقى الأجزاء الأخرى في اليوم حتى تُنجزها أو ينتهي اليوم.</string>
+    <string name="habit_after_hint_amount">بعد تحقيق هدف الأسبوع يبقى في اليوم لتواصل التسجيل.</string>
+    <string name="habit_after_hint_days">بعد تحقيق هدف الأسبوع يبقى في اليوم لتتمكن من إنجاز يوم آخر.</string>
+    <string name="habit_today_goal_met_keep">تحقق الهدف · واصل التسجيل</string>
+    <string name="habit_today_goal_met_bonus">تحقق الهدف · اليوم إضافي</string>
+    <plurals name="habit_today_counted_more">
+        <item quantity="zero">احتُسب اليوم · %d أخرى إن شئت</item>
+        <item quantity="one">احتُسب اليوم · واحد آخر إن شئت</item>
+        <item quantity="two">احتُسب اليوم · اثنان آخران إن شئت</item>
+        <item quantity="few">احتُسب اليوم · %d أخرى إن شئت</item>
+        <item quantity="many">احتُسب اليوم · %d أخرى إن شئت</item>
+        <item quantity="other">احتُسب اليوم · %d أخرى إن شئت</item>
+    </plurals>
 </resources>

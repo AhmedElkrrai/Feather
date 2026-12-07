@@ -118,7 +118,8 @@ fun TodayHabitsBlock(
     // a row is kept after it turns done only if it was seen open: a day that was finished earlier does not come back as a row
     LaunchedEffect(ui.rows) {
         for (row in ui.rows) {
-            if (!row.doneToday) {
+            // a row that is only kept for more is still on its way to being done: it leaves, done, when the last part is
+            if (!row.doneToday || row.keepOpen) {
                 open += row.id
             } else if (open.remove(row.id)) {
                 scope.launch {
@@ -129,7 +130,7 @@ fun TodayHabitsBlock(
             }
         }
     }
-    val visible = ui.rows.filter { !it.doneToday || it.id in lingering }
+    val visible = ui.rows.filter { !it.doneToday || it.keepOpen || it.id in lingering }
     if (visible.isEmpty()) return
 
     val locale = LocalConfiguration.current.locales[0]
@@ -256,7 +257,7 @@ private fun HabitTodayRow(
         }
     }
 
-    val title = if (row.mode == StageMode.ORDERED && row.current != null) "${row.name}: ${row.current.stage.name}" else row.name
+    val title = if (!done && row.mode == StageMode.ORDERED && row.current != null) "${row.name}: ${row.current.stage.name}" else row.name
     val holdDescription = stringResource(R.string.habit_today_row_desc, title)
     Box {
         Surface(
@@ -310,7 +311,8 @@ private fun HabitTodayRow(
                             if (row.time.isSet) MetaChip(describeTime(row.time), scheme.surfaceContainerHigh, scheme.onSurfaceVariant)
                             MetaChip(progressText(row), scheme.surfaceContainerHigh, scheme.onSurfaceVariant)
                         }
-                        if (row.stages.isNotEmpty() && !done) {
+                        if (row.keepOpen) KeptNote(row, leaf)
+                        if (row.stages.isNotEmpty() && (!done || row.keepOpen)) {
                             if (row.mode == StageMode.ALL) {
                                 Column {
                                     row.stages.forEach { stage ->
@@ -339,7 +341,7 @@ private fun HabitTodayRow(
                                 modifier = Modifier.padding(top = Space.x1),
                             )
                         }
-                        if (done) {
+                        if (done && !row.keepOpen) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 androidx.compose.material3.Icon(
                                     painterResource(R.drawable.ic_check),
@@ -479,6 +481,21 @@ private fun Dot(filled: Boolean, color: Color) {
 }
 
 /** A stage as a line of a checklist: a box, the name, and its time. */
+/** What a row that stays after it counts says: how much is left to do, or that more can still be logged or done. */
+@Composable
+private fun KeptNote(row: TodayHabit, leaf: Color) {
+    val left = row.totalCount - row.doneCount
+    val text = when {
+        row.stages.isNotEmpty() && row.doneToday -> pluralStringResource(R.plurals.habit_today_counted_more, left, left)
+        row.kind == HabitKind.AMOUNT -> stringResource(R.string.habit_today_goal_met_keep)
+        else -> stringResource(R.string.habit_today_goal_met_bonus)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        androidx.compose.material3.Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = leaf, modifier = Modifier.size(14.dp))
+        Text(text, style = MaterialTheme.typography.labelMedium, color = leaf)
+    }
+}
+
 @Composable
 private fun ChecklistLine(name: String, time: String?, checked: Boolean, leaf: Color, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme

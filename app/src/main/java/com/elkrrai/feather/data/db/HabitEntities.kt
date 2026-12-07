@@ -30,6 +30,8 @@ data class HabitEntity(
     @ColumnInfo(defaultValue = "0") val remind: Boolean = false,
     /** From version 3: the look of the weekly leaf (see `nextLeaf`); negative until it is dealt, which the habits of version 2 are. */
     @ColumnInfo(defaultValue = "-1") val leaf: Int = -1,
+    /** From version 5: keep the habit in Today after it counts (see `Habit.keepAfterCounted`). */
+    @ColumnInfo(defaultValue = "0") val keepAfterCounted: Boolean = false,
 )
 
 /** The goal of a habit from the week that starts on [effectiveFrom] (ISO date) on. */

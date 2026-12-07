@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,6 +41,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -113,12 +115,22 @@ internal fun TimeSetting(
         val start = time.startMinute
         when {
             time.mode == TimeMode.AT && start != null -> OutlinedButton(onClick = { picking = TimePart.START }) { Text(format(start, locale)) }
-            time.mode == TimeMode.WINDOW && start != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { picking = TimePart.START }, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.habit_time_from, format(start, locale)))
+            // just the two times, side by side with a dash between: "From" and "To" are only for a screen reader
+            time.mode == TimeMode.WINDOW && start != null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val from = stringResource(R.string.habit_time_from, format(start, locale))
+                val to = stringResource(R.string.habit_time_to, format(time.endMinute ?: start, locale))
+                OutlinedButton(
+                    onClick = { picking = TimePart.START },
+                    modifier = Modifier.weight(1f).semantics { contentDescription = from },
+                ) {
+                    Text(format(start, locale), maxLines = 1)
                 }
-                OutlinedButton(onClick = { picking = TimePart.END }, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.habit_time_to, format(time.endMinute ?: start, locale)))
+                Text("–", style = MaterialTheme.typography.titleMedium)
+                OutlinedButton(
+                    onClick = { picking = TimePart.END },
+                    modifier = Modifier.weight(1f).semantics { contentDescription = to },
+                ) {
+                    Text(format(time.endMinute ?: start, locale), maxLines = 1)
                 }
             }
         }
@@ -195,7 +207,6 @@ internal fun StageList(
                     stage = stage,
                     // a card that is being dragged is shut, so cards swap places one for one
                     isOpen = open == stage.key && dragging == null,
-                    canRemove = stages.size > 1,
                     dragging = dragging == stage.key,
                     dragOffset = if (dragging == stage.key) dragOffset else 0f,
                     canMoveUp = index > 0,
@@ -203,7 +214,6 @@ internal fun StageList(
                     onToggle = { open = if (open == stage.key) null else stage.key },
                     onName = { onName(stage.key, it) },
                     onTime = { onTime(stage.key, it) },
-                    onRemove = { onRemove(stage.key) },
                     onMove = { onMove(stage.key, it) },
                     onDragStart = {
                         open = null
@@ -220,10 +230,22 @@ internal fun StageList(
                 )
             }
         }
-        if (stages.size < MAX_STAGES) {
-            TextButton(onClick = { onAdd()?.let { open = it } }, modifier = Modifier.padding(horizontal = Space.x1)) {
-                Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.habit_stage_add), modifier = Modifier.padding(start = Space.x2))
+        // the part being edited can be removed from the same row as the button that adds one
+        val editing = stages.firstOrNull { it.key == open && dragging == null }
+        if (stages.size < MAX_STAGES || editing != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(end = 4.dp)) {
+                if (stages.size < MAX_STAGES) {
+                    TextButton(onClick = { onAdd()?.let { open = it } }, modifier = Modifier.padding(horizontal = Space.x1)) {
+                        Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(R.string.habit_stage_add), modifier = Modifier.padding(start = Space.x2))
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                if (editing != null) {
+                    IconButton(onClick = { onRemove(editing.key) }, enabled = stages.size > 1) {
+                        Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.habit_stage_remove))
+                    }
+                }
             }
         }
     }
@@ -235,7 +257,6 @@ private val CARD_GAP = 0.dp
 private fun StageRow(
     stage: StageUi,
     isOpen: Boolean,
-    canRemove: Boolean,
     dragging: Boolean,
     dragOffset: Float,
     canMoveUp: Boolean,
@@ -243,7 +264,6 @@ private fun StageRow(
     onToggle: () -> Unit,
     onName: (String) -> Unit,
     onTime: (DayTime) -> Unit,
-    onRemove: () -> Unit,
     onMove: (Int) -> Unit,
     onDragStart: () -> Unit,
     onDrag: (Float) -> Unit,
@@ -332,11 +352,6 @@ private fun StageRow(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     TimeSetting(stage.time, onTime)
-                    Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                        IconButton(onClick = onRemove, enabled = canRemove) {
-                            Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.habit_stage_remove))
-                        }
-                    }
                 }
             }
         }

@@ -58,6 +58,8 @@ data class HabitEditUiState(
     val opened: OpenedGoal? = null,
     val showInToday: Boolean = true,
     val todayFromStart: Boolean = false,
+    /** Keep it in Today after it counts. */
+    val keepAfterCounted: Boolean = false,
     val stageMode: StageMode = StageMode.ORDERED,
     /** The habit's own time, for a habit without stages. */
     val time: DayTime = DayTime(),
@@ -75,10 +77,12 @@ data class HabitEditUiState(
     val namedStages: List<StageUi> get() = stages.filter { it.name.isNotBlank() }
     /** The habit has a time of day to go by: a stage with a time, or the habit's own. */
     val hasTime: Boolean get() = if (staged) namedStages.any { it.time.isSet } else time.isSet
+    /** Whether there is anything to keep it for: parts left after the day counts, or (with no parts) more to do once the week's goal is met. */
+    val canKeep: Boolean get() = if (staged) dailyTarget < stages.size else true
     /** A reminder comes at the start of a time, so there has to be one. */
     val canRemind: Boolean get() = kind == HabitKind.DAYS && hasTime
     /** How many times a day counts: for a habit with stages, how many of them (all by default); else the typed number. */
-    val dailyTarget: Int get() = if (staged) needed?.coerceIn(1, namedStages.size.coerceAtLeast(1)) ?: namedStages.size else dailyValue
+    val dailyTarget: Int get() = if (staged) (needed ?: stages.size).coerceIn(1, stages.size.coerceAtLeast(1)) else dailyValue
 
     /** How many parts the day has: the named ones, or the number set. */
     val partCount: Int get() = if (staged) namedStages.size else dailyValue
@@ -148,6 +152,7 @@ class HabitEditViewModel @Inject constructor(
                     needed = draft.dailyTarget.takeIf { draft.stages.isNotEmpty() && it < draft.stages.size },
                     showInToday = draft.showInToday,
                     todayFromStart = draft.todayFromStart,
+                    keepAfterCounted = draft.keepAfterCounted,
                     stageMode = draft.stageMode.takeIf { it != StageMode.NONE } ?: StageMode.ORDERED,
                     time = draft.time,
                     remind = draft.remind,
@@ -231,16 +236,18 @@ class HabitEditViewModel @Inject constructor(
 
     /** When parts are removed from under the number a day needs, it goes back to all, and says so. */
     private fun HabitEditUiState.afterRemoval(removed: Boolean): HabitEditUiState =
-        if (removed && needed != null && needed >= namedStages.size) copy(needed = null, neededReset = namedStages.isNotEmpty()) else this
+        if (removed && needed != null && needed >= stages.size) copy(needed = null, neededReset = stages.size >= 2) else this
 
     /** A number of all the parts or more means all. */
     fun onNeededChange(count: Int) = _uiState.update {
-        it.copy(needed = count.coerceAtLeast(1).takeIf { n -> n < it.namedStages.size }, neededReset = false)
+        it.copy(needed = count.coerceAtLeast(1).takeIf { n -> n < it.stages.size }, neededReset = false)
     }
 
     fun onShowInTodayChange(on: Boolean) = _uiState.update { it.copy(showInToday = on) }
 
     fun onTodayFromStartChange(fromStart: Boolean) = _uiState.update { it.copy(todayFromStart = fromStart) }
+
+    fun onKeepAfterCountedChange(keep: Boolean) = _uiState.update { it.copy(keepAfterCounted = keep) }
 
     fun onStageModeChange(mode: StageMode) = _uiState.update { it.copy(stageMode = mode) }
 
@@ -258,11 +265,13 @@ class HabitEditViewModel @Inject constructor(
                 kind = state.kind,
                 unit = state.unit,
                 target = target,
-                dailyTarget = state.dailyTarget,
+                // parts left unnamed are not saved, so a day cannot need more than the named ones
+                dailyTarget = if (state.staged) state.dailyTarget.coerceAtMost(state.namedStages.size.coerceAtLeast(1)) else state.dailyTarget,
                 showInToday = state.showInToday,
                 time = if (state.staged) DayTime() else state.time,
                 stageMode = if (state.staged) state.stageMode else StageMode.NONE,
                 todayFromStart = state.todayFromStart,
+                keepAfterCounted = state.keepAfterCounted && state.canKeep,
                 remind = state.remind,
                 stages = if (state.staged) state.namedStages.map { StageDraft(it.id, it.name, it.time) } else emptyList(),
             )

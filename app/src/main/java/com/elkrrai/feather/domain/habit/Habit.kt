@@ -36,6 +36,11 @@ data class Habit(
     val stageMode: StageMode = StageMode.NONE,
     /** Show it in Today only from its start time, not all day. */
     val todayFromStart: Boolean = false,
+    /**
+     * Keep it in Today after it counts, so more can still be done: the parts that are left (when the day counted with fewer than all), or more
+     * logged or one more day done once the week's goal is met. Off: it leaves.
+     */
+    val keepAfterCounted: Boolean = false,
     /** Notify at its time (the start of each stage's time). */
     val remind: Boolean = false,
     /** The look of its weekly leaf, a code from 0 to [LEAF_LOOKS] - 1 dealt when the habit was made; negative until it is dealt. */

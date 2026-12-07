@@ -135,6 +135,8 @@ data class HabitRecord(
     val remind: Boolean = false,
     /** The look of the weekly leaf; negative when the backup has none (an older one), and the habit is dealt one when listed. */
     val leaf: Int = -1,
+    /** Keep the habit in Today after it counts; off in a backup from before this existed. */
+    val keepAfterCounted: Boolean = false,
 )
 
 @Serializable

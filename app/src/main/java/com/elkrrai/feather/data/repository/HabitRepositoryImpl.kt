@@ -134,6 +134,7 @@ class HabitRepositoryImpl @Inject constructor(
             endMinute = time.endMinute,
             stageMode = stageMode.code,
             todayFromStart = draft.todayFromStart,
+            keepAfterCounted = draft.keepAfterCounted,
             remind = draft.remind,
             // a new habit is dealt a look; an edited one keeps its own (or none yet, which listing the habits deals)
             leaf = existing?.leaf ?: nextLeaf(dao.assignedLeaves()),
@@ -310,6 +311,7 @@ private fun HabitEntity.toDomain() = Habit(
     time = DayTime(TimeMode.fromCode(timeMode), startMinute, endMinute),
     stageMode = StageMode.fromCode(stageMode),
     todayFromStart = todayFromStart,
+    keepAfterCounted = keepAfterCounted,
     remind = remind,
     leaf = leaf,
 )

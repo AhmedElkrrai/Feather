@@ -98,6 +98,7 @@ internal class HabitEditActions(
     val onNeededChange: (Int) -> Unit = {},
     val onShowInTodayChange: (Boolean) -> Unit = {},
     val onTodayFromStartChange: (Boolean) -> Unit = {},
+    val onKeepAfterCountedChange: (Boolean) -> Unit = {},
     val onStageModeChange: (StageMode) -> Unit = {},
     val onTimeChange: (DayTime) -> Unit = {},
     val onRemindChange: (Boolean) -> Unit = {},
@@ -146,6 +147,7 @@ fun HabitEditScreen(
             onNeededChange = viewModel::onNeededChange,
             onShowInTodayChange = viewModel::onShowInTodayChange,
             onTodayFromStartChange = viewModel::onTodayFromStartChange,
+            onKeepAfterCountedChange = viewModel::onKeepAfterCountedChange,
             onStageModeChange = viewModel::onStageModeChange,
             onTimeChange = viewModel::onTimeChange,
             onRemindChange = viewModel::onRemindChange,
@@ -326,7 +328,8 @@ private fun GoalCard(state: HabitEditUiState, actions: HabitEditActions) {
 @Composable
 private fun PartsCard(state: HabitEditUiState, actions: HabitEditActions) {
     var wanted by rememberSaveable { mutableStateOf(false) }
-    val count = state.namedStages.size
+    // every part counts here, named or not, so the choice is there from the start
+    val count = state.stages.size
     FormCard {
         StageList(
             stages = state.stages,
@@ -402,6 +405,27 @@ private fun TodayCard(state: HabitEditUiState, actions: HabitEditActions) {
             } else {
                 FieldSection(label = stringResource(R.string.habit_own_time)) {
                     TimeSetting(state.time, actions.onTimeChange, container = inCard)
+                }
+            }
+            if (state.canKeep) {
+                FieldSection(label = stringResource(if (state.staged) R.string.habit_after_counts else R.string.habit_after_week)) {
+                    SegmentedSwitch(
+                        options = listOf(
+                            stringResource(R.string.habit_after_hide),
+                            stringResource(if (state.staged) R.string.habit_after_keep_parts else R.string.habit_after_keep),
+                        ),
+                        selected = if (state.keepAfterCounted) 1 else 0,
+                        onSelect = { actions.onKeepAfterCountedChange(it == 1) },
+                        container = inCard,
+                    )
+                    FormHint(
+                        when {
+                            state.staged -> stringResource(R.string.habit_after_hint_parts, state.dailyTarget, state.namedStages.size)
+                            state.kind == HabitKind.AMOUNT -> stringResource(R.string.habit_after_hint_amount)
+                            else -> stringResource(R.string.habit_after_hint_days)
+                        },
+                        Modifier.padding(top = 6.dp),
+                    )
                 }
             }
         }

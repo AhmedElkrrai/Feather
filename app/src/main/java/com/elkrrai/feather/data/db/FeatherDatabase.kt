@@ -19,6 +19,8 @@ import androidx.room.RoomDatabase
  * Version 4 adds `habit_logs`, the single things logged for a habit that counts an amount (a new table; the amounts of version 3 become one log each when
  * the app first lists the habits).
  *
+ * Version 5 adds `keepAfterCounted` to the habits (a column with a default: every habit leaves Today once it counts, as before).
+ *
  * [ListEntity] stays: every task is kept in the Inbox list, see [INBOX_LIST_ID].
  */
 @Database(
@@ -37,9 +39,9 @@ import androidx.room.RoomDatabase
         HabitStageLogEntity::class,
         HabitLogEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)],
 )
 abstract class FeatherDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao

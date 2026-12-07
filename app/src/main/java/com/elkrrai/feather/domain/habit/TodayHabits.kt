@@ -18,7 +18,8 @@ enum class ChickState { NONE, AWAKE, ASLEEP }
  */
 fun todayChick(habits: List<HabitState>, rows: List<TodayHabit>, weekStart: LocalDate): ChickState = when {
     habits.none { it.habit.showInToday && it.week(weekStart).goal != null } -> ChickState.NONE
-    rows.any { !it.doneToday } -> ChickState.AWAKE
+    // a row kept only to do more than the goal asks (see [TodayHabit.keepOpen]) is not something left to do
+    rows.any { !it.doneToday && !it.keepOpen } -> ChickState.AWAKE
     else -> ChickState.ASLEEP
 }
 
@@ -37,6 +38,11 @@ data class TodayHabit(
     val time: DayTime,
     /** Today is finished: enough stages are done, or the day's count is reached. */
     val doneToday: Boolean,
+    /**
+     * The row stays though the habit counts (it is set to be kept, see [Habit.keepAfterCounted]): the day counted and parts are left, the week's amount is
+     * met, or the week's goal is met and today could still be done. Such a row is a bonus: it sorts last and neither the chick nor the hint count it.
+     */
+    val keepOpen: Boolean = false,
     /** Stages done of stages; for a habit without stages, the count today of the times a day it needs. */
     val doneCount: Int,
     val totalCount: Int,
@@ -54,7 +60,7 @@ data class TodayHabit(
 
 /**
  * The habits that show in Today at [now], as rows: a habit it is time for right now first (the one with the "Now" badge), then the rest in the
- * order of their times (a habit without a time after those that have one), and a habit finished today after the others.
+ * order of their times (a habit without a time after those that have one), and a habit finished today, or kept only for more, after the others.
  *
  * A habit shows when it is switched on for Today, has a goal this week, and its week is not already met by other days: when the goal is met
  * the habit rests until next week, except that a habit finished today is still listed (as done) so the row can say so before it leaves. A
@@ -63,7 +69,7 @@ data class TodayHabit(
 fun todayHabits(habits: List<HabitState>, today: LocalDate, now: LocalTime, weekStart: LocalDate): List<TodayHabit> {
     val minute = now.hour * 60 + now.minute
     return habits.mapNotNull { todayHabit(it, today, minute, weekStart) }
-        .sortedWith(compareBy<TodayHabit>({ it.doneToday }, { it.current?.state != StageState.NOW }, { it.sortMinute ?: Int.MAX_VALUE }))
+        .sortedWith(compareBy<TodayHabit>({ it.doneToday || it.keepOpen }, { it.current?.state != StageState.NOW }, { it.sortMinute ?: Int.MAX_VALUE }))
 }
 
 private fun todayHabit(state: HabitState, today: LocalDate, minute: Int, weekStart: LocalDate): TodayHabit? {
@@ -74,11 +80,12 @@ private fun todayHabit(state: HabitState, today: LocalDate, minute: Int, weekSta
 
     if (habit.kind == HabitKind.AMOUNT) {
         // met by the other days: it rests. Met by what was logged today: it is listed, done, so the row can celebrate before it leaves.
-        if (progress.met && (state.entries[today] ?: 0) == 0) return null
+        if (progress.met && (state.entries[today] ?: 0) == 0 && !habit.keepAfterCounted) return null
         return TodayHabit(
             id = habit.id, name = habit.name, kind = habit.kind, unit = habit.unit,
             stages = emptyList(), mode = StageMode.NONE, current = null, time = habit.time,
-            doneToday = progress.met, doneCount = progress.total, totalCount = progress.target,
+            doneToday = progress.met, keepOpen = progress.met && habit.keepAfterCounted,
+            doneCount = progress.total, totalCount = progress.target,
             weekTotal = progress.total, weekTarget = progress.target,
             sortMinute = habit.time.start(),
             todayAmount = state.entries[today] ?: 0,
@@ -92,7 +99,10 @@ private fun todayHabit(state: HabitState, today: LocalDate, minute: Int, weekSta
     val needed = goal.dailyTarget.coerceAtLeast(1)
     val doneStages = stages.count { it.id in doneIds }
     val doneToday = if (stages.isNotEmpty()) doneStages >= needed.coerceAtMost(stages.size) else (state.entries[today] ?: 0) >= needed
-    if (progress.met && !doneToday) return null
+    // the week is met by other days: it rests, unless it is kept so that today can still be done
+    if (progress.met && !doneToday && !habit.keepAfterCounted) return null
+    val keepOpen = habit.keepAfterCounted &&
+        (if (doneToday) stages.isNotEmpty() && doneStages < stages.size else progress.met)
 
     // From its time: out of the way until the earliest time of the habit starts.
     val earliest = (if (stages.isNotEmpty()) stages.mapNotNull { it.time.start() } else listOfNotNull(habit.time.start())).minOrNull()
@@ -102,7 +112,7 @@ private fun todayHabit(state: HabitState, today: LocalDate, minute: Int, weekSta
         return TodayHabit(
             id = habit.id, name = habit.name, kind = habit.kind, unit = habit.unit,
             stages = emptyList(), mode = StageMode.NONE, current = null, time = habit.time,
-            doneToday = doneToday, doneCount = state.entries[today] ?: 0, totalCount = needed,
+            doneToday = doneToday, keepOpen = keepOpen, doneCount = state.entries[today] ?: 0, totalCount = needed,
             weekTotal = progress.total, weekTarget = progress.target,
             sortMinute = habit.time.start(),
             todayAmount = state.entries[today] ?: 0,
@@ -117,7 +127,7 @@ private fun todayHabit(state: HabitState, today: LocalDate, minute: Int, weekSta
         id = habit.id, name = habit.name, kind = habit.kind, unit = habit.unit,
         stages = rows, mode = habit.stageMode.takeIf { it != StageMode.NONE } ?: StageMode.ORDERED, current = current,
         time = current?.stage?.time ?: DayTime(),
-        doneToday = doneToday, doneCount = doneStages, totalCount = stages.size,
+        doneToday = doneToday, keepOpen = keepOpen, doneCount = doneStages, totalCount = stages.size,
         weekTotal = progress.total, weekTarget = progress.target,
         sortMinute = (current?.stage?.time ?: stages.first().time).start(),
         todayAmount = state.entries[today] ?: 0,

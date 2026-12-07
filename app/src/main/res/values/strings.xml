@@ -914,4 +914,18 @@
         <item quantity="one">%d reminder</item>
         <item quantity="other">%d reminders</item>
     </plurals>
+    <string name="habit_after_counts">After it counts</string>
+    <string name="habit_after_week">After the week\'s goal is met</string>
+    <string name="habit_after_hide">Hide it</string>
+    <string name="habit_after_keep_parts">Keep until all done</string>
+    <string name="habit_after_keep">Keep it in Today</string>
+    <string name="habit_after_hint_parts">%1$d of %2$d count the day. The rest stay in Today until you do them or the day ends.</string>
+    <string name="habit_after_hint_amount">Once the week\'s goal is met it stays in Today, so you can keep logging.</string>
+    <string name="habit_after_hint_days">Once the week\'s goal is met it stays in Today, so you can still do another day.</string>
+    <string name="habit_today_goal_met_keep">Goal met · keep logging</string>
+    <string name="habit_today_goal_met_bonus">Goal met · today is a bonus</string>
+    <plurals name="habit_today_counted_more">
+        <item quantity="one">Counted today · %d more if you like</item>
+        <item quantity="other">Counted today · %d more if you like</item>
+    </plurals>
 </resources>
