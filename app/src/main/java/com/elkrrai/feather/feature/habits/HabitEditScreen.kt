@@ -420,7 +420,9 @@ private fun TodayCard(state: HabitEditUiState, actions: HabitEditActions) {
                     )
                     FormHint(
                         when {
-                            state.staged -> stringResource(R.string.habit_after_hint_parts, state.dailyTarget, state.namedStages.size)
+                            state.staged && state.keepAfterCounted -> stringResource(R.string.habit_after_hint_parts, state.dailyTarget, state.namedStages.size)
+                            state.staged -> stringResource(R.string.habit_after_hint_parts_hide, state.dailyTarget, state.namedStages.size)
+                            !state.keepAfterCounted -> stringResource(R.string.habit_after_hint_hide)
                             state.kind == HabitKind.AMOUNT -> stringResource(R.string.habit_after_hint_amount)
                             else -> stringResource(R.string.habit_after_hint_days)
                         },

@@ -920,6 +920,10 @@
     <string name="habit_after_keep_parts">Keep until all done</string>
     <string name="habit_after_keep">Keep it in Today</string>
     <string name="habit_after_hint_parts">%1$d of %2$d count the day. The rest stay in Today until you do them or the day ends.</string>
+    <string name="habit_after_hint_parts_hide">%1$d of %2$d count the day. Once they are done it leaves Today.</string>
+    <string name="habit_after_hint_hide">Once the week\'s goal is met it leaves Today until next week.</string>
+    <string name="habit_today_progress_stages_needed">%1$d of %2$d · %3$d needed</string>
+    <string name="habit_daily_needs_parts">%1$d of %2$d parts a day</string>
     <string name="habit_after_hint_amount">Once the week\'s goal is met it stays in Today, so you can keep logging.</string>
     <string name="habit_after_hint_days">Once the week\'s goal is met it stays in Today, so you can still do another day.</string>
     <string name="habit_today_goal_met_keep">Goal met · keep logging</string>

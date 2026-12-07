@@ -429,8 +429,13 @@ private fun HabitCard(
                     color = scheme.onSurfaceVariant,
                 )
                 if (state.habit.kind == HabitKind.DAYS && daily > 1) {
+                    val parts = state.stagesFor(weekStart).size
                     Text(
-                        text = pluralStringResource(R.plurals.habit_daily_needs, daily, daily),
+                        text = if (parts > daily) {
+                            stringResource(R.string.habit_daily_needs_parts, daily, parts)
+                        } else {
+                            pluralStringResource(R.plurals.habit_daily_needs, daily, daily)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.onSurfaceVariant,
                     )

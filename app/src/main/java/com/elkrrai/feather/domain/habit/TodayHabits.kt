@@ -46,6 +46,8 @@ data class TodayHabit(
     /** Stages done of stages; for a habit without stages, the count today of the times a day it needs. */
     val doneCount: Int,
     val totalCount: Int,
+    /** For a habit with stages: how many of them make the day count (fewer than [totalCount] when fewer is enough); otherwise [totalCount]. */
+    val neededCount: Int = totalCount,
     /** How far the week is: what counts so far of what the goal asks (days, or the amount). */
     val weekTotal: Int,
     val weekTarget: Int,
@@ -127,7 +129,7 @@ private fun todayHabit(state: HabitState, today: LocalDate, minute: Int, weekSta
         id = habit.id, name = habit.name, kind = habit.kind, unit = habit.unit,
         stages = rows, mode = habit.stageMode.takeIf { it != StageMode.NONE } ?: StageMode.ORDERED, current = current,
         time = current?.stage?.time ?: DayTime(),
-        doneToday = doneToday, keepOpen = keepOpen, doneCount = doneStages, totalCount = stages.size,
+        doneToday = doneToday, keepOpen = keepOpen, doneCount = doneStages, totalCount = stages.size, neededCount = needed.coerceAtMost(stages.size),
         weekTotal = progress.total, weekTarget = progress.target,
         sortMinute = (current?.stage?.time ?: stages.first().time).start(),
         todayAmount = state.entries[today] ?: 0,

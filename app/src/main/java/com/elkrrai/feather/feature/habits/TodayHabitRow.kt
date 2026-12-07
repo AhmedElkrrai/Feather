@@ -517,6 +517,9 @@ private fun ChecklistLine(name: String, time: String?, checked: Boolean, leaf: C
 
 @Composable
 private fun progressText(row: TodayHabit): String = when {
+    // fewer than all is enough: say how many the day needs, until it counts
+    row.stages.isNotEmpty() && row.neededCount < row.totalCount && !row.doneToday ->
+        stringResource(R.string.habit_today_progress_stages_needed, row.doneCount, row.totalCount, row.neededCount)
     row.stages.isNotEmpty() -> stringResource(R.string.habit_today_progress_stages, row.doneCount, row.totalCount)
     row.kind == HabitKind.AMOUNT -> stringResource(R.string.habit_today_progress_amount, row.weekTotal, row.weekTarget, row.unit).trim()
     row.totalCount > 1 -> stringResource(R.string.habit_today_progress_times, row.doneCount, row.totalCount)
