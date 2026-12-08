@@ -15,7 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import com.elkrrai.feather.ui.brand.rememberBirdMotionAllowed
@@ -39,7 +39,8 @@ private const val BAND_RIGHT = 0.78f
 private const val BOLT_END_MIN = 0.24f
 private const val BOLT_END_SPAN = 0.10f
 
-private val BoltDark = Color(0xFFE8F0FF)
+private val BoltDark = Color(0xFFEAF2FF)
+private val GlowDark = Color(0xFF9DB8F0)
 private val BoltLight = Color(0xFF5B6FA0)
 private val WashDark = Color(0xFFA0B9E1)
 private val WashLight = Color(0xFF8CA0D0)
@@ -85,7 +86,7 @@ internal fun LightningSky(lightning: Lightning, lightPage: Boolean, modifier: Mo
         val level = lightning.level.value
         if (level < 0.02f) return@Canvas
         drawRect((if (lightPage) WashLight else WashDark).copy(alpha = 0.10f * level), size = Size(size.width, size.height * 0.7f))
-        drawBolt(lightning.seed, level, if (lightPage) BoltLight else BoltDark)
+        drawBolt(lightning.seed, level, if (lightPage) BoltLight else BoltDark, if (lightPage) WashLight else GlowDark)
     }
 }
 
@@ -99,8 +100,45 @@ internal fun LightningGlow(lightning: Lightning, lightPage: Boolean, modifier: M
     }
 }
 
-/** A thin bolt zig-zagging down from the top at one side, with a few short branches leaning away from the tree. */
-private fun DrawScope.drawBolt(seed: Int, level: Float, color: Color) {
+/** The points of a sharp zig-zag from ([startX], [startY]) down to [endY]: a jog to one side, then mostly to the other, never leaving [lo] to [hi]. */
+private fun zigzag(random: Random, startX: Float, startY: Float, endY: Float, lo: Float, hi: Float, u: Float, v: Float, firstDirection: Float): List<Offset> {
+    var x = startX
+    var y = startY
+    var direction = firstDirection
+    val points = mutableListOf(Offset(x, y))
+    while (y < endY) {
+        val jog = direction * (6f + random.nextFloat() * 12f) * u
+        var next = x + jog
+        if (next < lo || next > hi) {
+            direction = -direction
+            next = (x - jog).coerceIn(lo, hi)
+        }
+        x = next
+        y += (8f + random.nextFloat() * 10f) * v
+        points += Offset(x, y)
+        if (random.nextFloat() < 0.8f) direction = -direction
+    }
+    return points
+}
+
+/** A bolt's body: a ribbon down [points], [top] wide at the first and [tip] at the last, so it has two edges and ends in a point. */
+private fun ribbon(points: List<Offset>, top: Float, tip: Float): Path {
+    val last = points.size - 1
+    fun half(i: Int) = (top + (tip - top) * i / last) / 2f
+    return Path().apply {
+        for (i in 0..last) {
+            if (i == 0) moveTo(points[i].x - half(i), points[i].y) else lineTo(points[i].x - half(i), points[i].y)
+        }
+        for (i in last downTo 0) lineTo(points[i].x + half(i), points[i].y)
+        close()
+    }
+}
+
+/**
+ * A bolt zig-zagging down from the top at one side, a ribbon narrowing to a point with a pale glow around it, and a few short
+ * thin branches leaning away from the tree.
+ */
+private fun DrawScope.drawBolt(seed: Int, level: Float, core: Color, glow: Color) {
     val random = Random(seed)
     val u = size.width / 200f
     val v = size.height / 300f
@@ -109,29 +147,23 @@ private fun DrawScope.drawBolt(seed: Int, level: Float, color: Color) {
     val hi = lo + BAND_WIDTH * size.width
     val away = if (left) -1f else 1f
     val endY = (BOLT_END_MIN + random.nextFloat() * BOLT_END_SPAN) * size.height
-    var x = lo + random.nextFloat() * (hi - lo)
-    var y = -4f * v
-    val main = mutableListOf(Offset(x, y))
+    val main = zigzag(random, lo + random.nextFloat() * (hi - lo), -4f * v, endY, lo, hi, u, v, if (random.nextBoolean()) -1f else 1f)
     val branches = mutableListOf<List<Offset>>()
-    while (y < endY) {
-        x = (x + (random.nextFloat() - 0.5f) * 26f * u).coerceIn(lo, hi)
-        y += (10f + random.nextFloat() * 12f) * v
-        main += Offset(x, y)
-        if (random.nextFloat() < 0.28f && y > 40f * v) {
-            var bx = x
-            var by = y
+    for (i in 3 until main.size - 1) {
+        if (random.nextFloat() < 0.3f) {
+            var bx = main[i].x
+            var by = main[i].y
             val branch = mutableListOf(Offset(bx, by))
-            repeat(3) {
-                bx += away * (6f + random.nextFloat() * 10f) * u
-                by += (8f + random.nextFloat() * 8f) * v
+            repeat(3) { k ->
+                bx += away * (5f + random.nextFloat() * 9f) * (if (k % 2 == 1) 0.5f else 1f) * u
+                by += (7f + random.nextFloat() * 8f) * v
                 branch += Offset(bx.coerceIn(0f, size.width), by)
             }
             branches += branch
         }
     }
     val alpha = min(1f, level * 1.1f)
-    for (k in 1 until main.size) drawLine(color.copy(alpha = alpha), main[k - 1], main[k], strokeWidth = 2f * u, cap = StrokeCap.Round)
-    for (branch in branches) {
-        for (k in 1 until branch.size) drawLine(color.copy(alpha = alpha), branch[k - 1], branch[k], strokeWidth = 1f * u, cap = StrokeCap.Round)
-    }
+    drawPath(ribbon(main, 9f * u, 2.4f * u), glow.copy(alpha = 0.28f * alpha))
+    drawPath(ribbon(main, 4.4f * u, 0.5f * u), core.copy(alpha = alpha))
+    for (branch in branches) drawPath(ribbon(branch, 2.8f * u, 0.3f * u), core.copy(alpha = alpha))
 }
