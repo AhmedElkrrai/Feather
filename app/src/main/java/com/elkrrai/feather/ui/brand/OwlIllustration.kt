@@ -2,7 +2,6 @@ package com.elkrrai.feather.ui.brand
 
 import kotlin.random.Random
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -155,7 +154,6 @@ private fun IdleOwl(dress: OwlDress, preens: Boolean) {
     // the second preen is a few drawn pictures that take the place of the resting owl
     val wingPose = remember { Animatable(0f) }
     var wingFrame by remember { mutableIntStateOf(0) }
-    val wingShown by remember { derivedStateOf { wingPose.value > 0f } }
     var eyesOpen by remember { mutableStateOf(true) }
 
     LaunchedEffect(motionAllowed) {
@@ -223,7 +221,9 @@ private fun IdleOwl(dress: OwlDress, preens: Boolean) {
         Box(
             Modifier
                 .fillMaxSize()
-                .graphicsLayer { alpha = 1f - maxOf(preenPose.value, wingPose.value) },
+                // The resting owl stays solid under the pose that fades in over it and goes only when that is solid too:
+                // fading both at once leaves the owl see-through half way, which shows as a flicker.
+                .graphicsLayer { alpha = if (maxOf(preenPose.value, wingPose.value) >= 1f) 0f else 1f },
         ) {
             OwlLayer(R.drawable.owl_body_back)
             OwlLayer(R.drawable.owl_body)
@@ -239,7 +239,9 @@ private fun IdleOwl(dress: OwlDress, preens: Boolean) {
                     },
             ) {
                 OwlLayer(R.drawable.owl_head)
-                OwlLayer(if (eyesOpen) R.drawable.owl_eyes_open else R.drawable.owl_eyes_closed)
+                // both stay loaded and one is shown, so a blink never waits for a picture to load
+                OwlLayer(R.drawable.owl_eyes_open, Modifier.graphicsLayer { alpha = if (eyesOpen) 1f else 0f })
+                OwlLayer(R.drawable.owl_eyes_closed, Modifier.graphicsLayer { alpha = if (eyesOpen) 0f else 1f })
                 Spectacles.getOrNull(dress.glasses)?.let { OwlLayer(it) }
                 Hats.getOrNull(dress.hat)?.let { OwlLayer(it, Modifier.graphicsLayer { translationY = -size.height * HAT_LIFT }) }
             }
@@ -257,20 +259,23 @@ private fun IdleOwl(dress: OwlDress, preens: Boolean) {
             }
         }
         OwlLayer(R.drawable.owl_preen, Modifier.graphicsLayer { alpha = preenPose.value })
-        if (wingShown) {
+        if (motionAllowed && preens) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = wingPose.value }) {
-                OwlLayer(WingPreenFrames[wingFrame])
+                // every picture of the preen stays loaded and the frame is chosen as it is drawn: a frame never waits to load
+                // or to be put together, and the picture and the emblem always change in the same frame
+                WingPreenFrames.forEachIndexed { index, drawable ->
+                    OwlLayer(drawable, Modifier.graphicsLayer { alpha = if (wingFrame == index) 1f else 0f })
+                }
                 // the same glowing emblem as on the resting owl, wherever the chest is not covered by the wing
-                WingPreenEmblem[wingFrame]?.let { at ->
-                    Canvas(Modifier.fillMaxSize()) {
-                        drawEmblem(
-                            center = Offset(size.width * at.x, size.height * at.y),
-                            halfWidth = CHEST_EMBLEM_HALF_WIDTH,
-                            halfHeight = CHEST_EMBLEM_HALF_HEIGHT,
-                            glowRadius = CHEST_GLOW_RADIUS + CHEST_GLOW_BREATH_RADIUS * breathing.value,
-                            glowAlpha = CHEST_GLOW_BASE_ALPHA + CHEST_GLOW_BREATH_ALPHA * breathing.value,
-                        )
-                    }
+                Canvas(Modifier.fillMaxSize()) {
+                    val at = WingPreenEmblem[wingFrame] ?: return@Canvas
+                    drawEmblem(
+                        center = Offset(size.width * at.x, size.height * at.y),
+                        halfWidth = CHEST_EMBLEM_HALF_WIDTH,
+                        halfHeight = CHEST_EMBLEM_HALF_HEIGHT,
+                        glowRadius = CHEST_GLOW_RADIUS + CHEST_GLOW_BREATH_RADIUS * breathing.value,
+                        glowAlpha = CHEST_GLOW_BASE_ALPHA + CHEST_GLOW_BREATH_ALPHA * breathing.value,
+                    )
                 }
             }
         }
