@@ -235,7 +235,12 @@ private fun Tree(
         if (still) grown.snapTo(1f) else grown.animateTo(1f, tween(GROW_MILLIS, easing = FastOutSlowInEasing))
     }
 
+    val lightPage = scheme.background.luminance() > 0.5f
+    // now and then, rarely, a gentle flash in the winter sky; the bolt is behind the tree, at the sides
+    val lightning = rememberLightning(enabled = snow != null)
+
     Box(modifier.semantics { contentDescription = description }) {
+        if (snow != null) LightningSky(lightning, lightPage, Modifier.fillMaxSize())
         Box(
             Modifier
                 .fillMaxSize()
@@ -256,8 +261,8 @@ private fun Tree(
                     }
                 },
         )
-        val lightPage = scheme.background.luminance() > 0.5f
         if (snow != null) {
+            LightningGlow(lightning, lightPage, Modifier.fillMaxSize())
             Snowfall(snow, habitSeed, if (lightPage) DayFlake else SnowWhite, Modifier.fillMaxSize())
         } else {
             // outside winter the air has its own small life: petals, seeds and fireflies, leaves
