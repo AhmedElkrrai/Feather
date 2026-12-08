@@ -122,15 +122,18 @@ fun TodayHabitsBlock(
             if (!row.doneToday || row.keepOpen) {
                 open += row.id
             } else if (open.remove(row.id)) {
+                // it starts lingering at once, in the same pass: the row must never leave the list and come back, as
+                // it would then be a new row that has no place yet for its feathers to start from
+                lingering += row.id
                 scope.launch {
-                    lingering += row.id
                     delay(LINGER_MILLIS)
                     lingering -= row.id
                 }
             }
         }
     }
-    val visible = ui.rows.filter { !it.doneToday || it.keepOpen || it.id in lingering }
+    // a row that has just turned done is still in `open` until the effect above has run, so it stays put for that pass
+    val visible = ui.rows.filter { !it.doneToday || it.keepOpen || it.id in lingering || it.id in open }
     if (visible.isEmpty()) return
 
     val locale = LocalConfiguration.current.locales[0]
