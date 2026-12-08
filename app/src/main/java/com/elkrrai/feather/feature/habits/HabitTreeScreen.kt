@@ -147,18 +147,9 @@ internal fun HabitTreeContent(
                 modifier = Modifier.fillMaxWidth().weight(1f),
             )
             Text(text = met, style = MaterialTheme.typography.titleMedium)
-            if (progress.stage > 0) {
-                Text(
-                    text = if (progress.tree == 0) {
-                        stringResource(R.string.habit_tree_stage, progress.stage, TREE_STAGES)
-                    } else {
-                        stringResource(R.string.habit_tree_stage_of_tree, progress.tree + 1, progress.stage, TREE_STAGES)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (all.inARow >= 2) {
+            // "3 weeks met", then one line that says the stage and that the next week met grows the next one; the streak only
+            // when it says something the total does not (it is shorter than it)
+            if (all.inARow >= 2 && all.inARow != all.weeksMet) {
                 Text(
                     text = pluralStringResource(R.plurals.habit_weeks_in_a_row, all.inARow, all.inARow),
                     style = MaterialTheme.typography.bodyMedium,
@@ -169,9 +160,10 @@ internal fun HabitTreeContent(
                 text = when {
                     all.weeksMet == 0 -> stringResource(R.string.habit_tree_empty)
                     progress.stage == TREE_STAGES -> stringResource(R.string.habit_tree_full)
-                    else -> stringResource(R.string.habit_tree_next)
+                    progress.tree == 0 -> stringResource(R.string.habit_tree_stage_next, progress.stage, TREE_STAGES)
+                    else -> stringResource(R.string.habit_tree_stage_of_tree_next, progress.tree + 1, progress.stage, TREE_STAGES)
                 },
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(start = Space.gutter, end = Space.gutter, top = Space.x1, bottom = Space.x2),
