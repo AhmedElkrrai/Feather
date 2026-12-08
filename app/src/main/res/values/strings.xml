@@ -672,8 +672,6 @@
         <item quantity="one">%d week met</item>
         <item quantity="other">%d weeks met</item>
     </plurals>
-    <string name="habit_tree_stage_next">Stage %1$d of %2$d. One more week met grows the next stage.</string>
-    <string name="habit_tree_stage_of_tree_next">Tree %1$d, stage %2$d of %3$d. One more week met grows the next stage.</string>
     <string name="habit_tree_full">Fully grown. Meet another week\'s goal and a new tree will sprout beside it.</string>
     <string name="habit_tree_new_growth">Your tree grew</string>
     <string name="habit_tree_empty">Meet a week\'s goal and the tree will sprout.</string>

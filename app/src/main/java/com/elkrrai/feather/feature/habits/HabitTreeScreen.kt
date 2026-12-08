@@ -146,28 +146,27 @@ internal fun HabitTreeContent(
                 description = met,
                 modifier = Modifier.fillMaxWidth().weight(1f),
             )
-            Text(text = met, style = MaterialTheme.typography.titleMedium)
-            // "3 weeks met", then one line that says the stage and that the next week met grows the next one; the streak only
-            // when it says something the total does not (it is shorter than it)
-            if (all.inARow >= 2 && all.inARow != all.weeksMet) {
-                Text(
-                    text = pluralStringResource(R.plurals.habit_weeks_in_a_row, all.inARow, all.inARow),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            // Just "3 weeks met": that each week met grows the tree is seen by watching it grow. Two moments still get a line,
+            // as the tree cannot show them: the empty seed, and the full tree (a new one sprouts beside it).
+            val hint = when {
+                all.weeksMet == 0 -> stringResource(R.string.habit_tree_empty)
+                progress.stage == TREE_STAGES -> stringResource(R.string.habit_tree_full)
+                else -> null
             }
             Text(
-                text = when {
-                    all.weeksMet == 0 -> stringResource(R.string.habit_tree_empty)
-                    progress.stage == TREE_STAGES -> stringResource(R.string.habit_tree_full)
-                    progress.tree == 0 -> stringResource(R.string.habit_tree_stage_next, progress.stage, TREE_STAGES)
-                    else -> stringResource(R.string.habit_tree_stage_of_tree_next, progress.tree + 1, progress.stage, TREE_STAGES)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(start = Space.gutter, end = Space.gutter, top = Space.x1, bottom = Space.x2),
+                text = met,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = if (hint == null) Space.x4 else 0.dp),
             )
+            if (hint != null) {
+                Text(
+                    text = hint,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(start = Space.gutter, end = Space.gutter, top = Space.x1, bottom = Space.x2),
+                )
+            }
         }
     }
 }
