@@ -249,7 +249,7 @@ private fun Tree(
 
     Box(modifier.semantics { contentDescription = description }) {
         if (snow != null) LightningSky(lightning, lightPage, Modifier.fillMaxSize())
-        if (summer) SummerBackdrop(summerSky, lightPage, Modifier.fillMaxSize())
+        if (summer) SummerBackdrop(summerSky, habitSeed, lightPage, Modifier.fillMaxSize())
         if (spring) SpringBackdrop(springSky, Modifier.fillMaxSize())
         Box(
             Modifier

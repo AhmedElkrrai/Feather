@@ -81,6 +81,25 @@ private val BeeStripe = Color(0xFF2C2C2A)
 private class Drop(val x: Float, val y: Float, val speed: Float, val length: Float, val strength: Float)
 private class Firefly(val x: Float, val y: Float, val phase: Float)
 
+/** A star: where it is (0 to 1 across, and 0 to 1 down the upper part of the sky), its size, how it is turned and when it twinkles. */
+private class Star(val x: Float, val y: Float, val size: Int, val turn: Float, val phase: Float)
+
+/** [count] stars at random places, none too close to another, so they scatter and do not fall into rows or columns. */
+private fun scatterStars(seed: Int, count: Int): List<Star> {
+    val random = Random(seed + 41)
+    val stars = mutableListOf<Star>()
+    var tries = 0
+    while (stars.size < count && tries < 2_000) {
+        tries++
+        val x = random.nextFloat()
+        val y = random.nextFloat()
+        // the sky is taller than it is wide, so a step down counts for more than a step across
+        if (stars.any { s -> (s.x - x) * (s.x - x) + (s.y - y) * (s.y - y) * 2.25f * 0.33f < 0.0049f }) continue
+        stars += Star(x, y, random.nextInt(3), random.nextFloat() * 72f, random.nextFloat())
+    }
+    return stars
+}
+
 /** Whether this app is a debug build, which shows the events of the sky often so they can be looked at. */
 @Composable
 internal fun rememberDebuggable(): Boolean {
@@ -211,7 +230,8 @@ internal fun SpringBackdrop(sky: SpringSky, modifier: Modifier = Modifier) {
 
 /** What is behind the tree: the rainbow and the one big sun shaft by day, the stars and the shooting star by night. */
 @Composable
-internal fun SummerBackdrop(sky: SummerSky, lightPage: Boolean, modifier: Modifier = Modifier) {
+internal fun SummerBackdrop(sky: SummerSky, seed: Int, lightPage: Boolean, modifier: Modifier = Modifier) {
+    val stars = remember(seed) { scatterStars(seed, 30) }
     Canvas(modifier.graphicsLayer()) {
         val p = sky.phase.value
         if (!sky.night) {
@@ -220,7 +240,7 @@ internal fun SummerBackdrop(sky: SummerSky, lightPage: Boolean, modifier: Modifi
             drawShaft(p, rain, lightPage)
         } else if (!lightPage) {
             // white stars would not show on a light page
-            drawStars(p)
+            drawStars(stars, p)
             drawShootingStar(sky.starSeed, sky.star.value)
         }
     }
@@ -328,15 +348,15 @@ private val UnitStar: Path = Path().apply {
 }
 
 /** Thirty small five-pointed stars that twinkle, in the upper part of the night sky: two to four dp from the middle to a tip, each turned a little differently. */
-private fun DrawScope.drawStars(p: Float) {
-    for (k in 0 until 30) {
-        val x = ((k * 67) % 200) / 200f * size.width
-        val y = ((k * 41) % 170) / 300f * size.height
-        val twinkle = 0.35f + 0.45f * abs(sin(TAU * (5f * p + k * 0.173f)))
-        val radius = (2.2f + (k % 3) * 0.9f).dp.toPx()
+private fun DrawScope.drawStars(stars: List<Star>, p: Float) {
+    for (star in stars) {
+        val x = star.x * size.width
+        val y = star.y * size.height * 0.57f
+        val twinkle = 0.35f + 0.45f * abs(sin(TAU * (5f * p + star.phase * 5f)))
+        val radius = (2.2f + star.size * 0.9f).dp.toPx()
         withTransform({
             translate(x, y)
-            rotate(((k * 23) % 72).toFloat(), pivot = Offset.Zero)
+            rotate(star.turn, pivot = Offset.Zero)
             scale(radius, radius, pivot = Offset.Zero)
         }) {
             drawPath(UnitStar, StarWhite.copy(alpha = twinkle * 0.85f))
