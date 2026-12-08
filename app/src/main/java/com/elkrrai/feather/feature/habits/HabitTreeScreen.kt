@@ -256,9 +256,12 @@ private fun Tree(
                     }
                 },
         )
+        val lightPage = scheme.background.luminance() > 0.5f
         if (snow != null) {
-            val flake = if (scheme.background.luminance() > 0.5f) DayFlake else SnowWhite
-            Snowfall(snow, habitSeed, flake, Modifier.fillMaxSize())
+            Snowfall(snow, habitSeed, if (lightPage) DayFlake else SnowWhite, Modifier.fillMaxSize())
+        } else {
+            // outside winter the air has its own small life: petals, seeds and fireflies, leaves
+            SeasonAmbience(rememberSeason(), habitSeed, lightPage, Modifier.fillMaxSize())
         }
     }
 }
@@ -319,7 +322,7 @@ private fun DrawScope.drawForest(trees: List<TreeShape>, leaf: Color, air: Color
 }
 
 /** One leaf, 1 long, its foot at the origin and its tip straight up (y is negative). */
-private val LeafPath: Path = Path().apply {
+internal val LeafPath: Path = Path().apply {
     val half = 0.36f
     for (k in 0..8) {
         val t = k / 8f
