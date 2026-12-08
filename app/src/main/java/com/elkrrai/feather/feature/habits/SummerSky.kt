@@ -1,0 +1,336 @@
+package com.elkrrai.feather.feature.habits
+
+import android.content.pm.ApplicationInfo
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import com.elkrrai.feather.ui.brand.rememberBirdMotionAllowed
+import com.elkrrai.feather.ui.theme.DayPhase
+import com.elkrrai.feather.ui.today.dayPhaseFor
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.time.LocalTime
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.random.Random
+
+private const val TAU = (2.0 * PI).toFloat()
+
+/** The slow movement of the sky (the sun's breathing, the bees, the stars, the fireflies) goes round once in this long; all of it joins up. */
+private const val SKY_MILLIS = 36_000
+
+/** A summer shower: it fades in, rains, and fades out, and what follows after (the rainbow) is timed from its start. */
+private const val SHOWER_MILLIS = 8_500
+private const val SHOWER_RISE = 1_500f
+private const val SHOWER_HOLD = 5_000f
+private const val SHOWER_FALL = 2_000f
+private const val SHOWER_SECONDS = SHOWER_MILLIS / 1000f
+
+/** The rainbow starts when the rain is at its fullest and lingers after it. */
+private const val RAINBOW_DELAY = 5_000L
+private const val RAINBOW_MILLIS = 10_200
+private const val RAINBOW_RISE = 2_200f
+private const val RAINBOW_HOLD = 5_000f
+private const val RAINBOW_FALL = 3_000f
+
+private const val STAR_MILLIS = 900
+
+private val Rainbow = listOf(Color(0xFFE24B4A), Color(0xFFEF9F27), Color(0xFFF2D35E), Color(0xFF639922), Color(0xFF378ADD), Color(0xFF7F77DD))
+private val ShaftDark = Color(0xFFFFE9A8)
+private val ShaftLight = Color(0xFFFFD36A)
+private val RainDark = Color(0xFFB4CCEE)
+private val RainLight = Color(0xFF7F9BC8)
+private val StarWhite = Color(0xFFEAF2FF)
+private val FireflyDark = Color(0xFFF2D35E)
+private val FireflyLight = Color(0xFFD9A000)
+private val WingPale = Color(0xFFEAF2FF)
+private val BeeYellow = Color(0xFFF2C230)
+private val BeeStripe = Color(0xFF2C2C2A)
+
+private class Drop(val x: Float, val y: Float, val speed: Float, val length: Float, val strength: Float)
+private class Firefly(val x: Float, val y: Float, val phase: Float)
+
+/** Whether this app is a debug build, which shows the events of the sky often (and turns day and night over every half minute) so they can be looked at. */
+@Composable
+internal fun rememberDebuggable(): Boolean {
+    val context = LocalContext.current
+    return remember(context) { (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 }
+}
+
+private fun isNight(debuggable: Boolean): Boolean =
+    if (debuggable) (System.currentTimeMillis() / 30_000L) % 2L == 1L else dayPhaseFor(LocalTime.now()) == DayPhase.Night
+
+/** How strong something is [progress] of the way through [total] milliseconds: up over [rise], full for [hold], down over [fall]. */
+private fun envelope(progress: Float, total: Float, rise: Float, hold: Float, fall: Float): Float {
+    val at = progress * total
+    return when {
+        at < rise -> at / rise
+        at < rise + hold -> 1f
+        at < rise + hold + fall -> 1f - (at - rise - hold) / fall
+        else -> 0f
+    }
+}
+
+/** The summer sky: whether it is night, the slow round of everything that moves in it, and the three things that happen now and then. */
+@Stable
+internal class SummerSky {
+    var phase: State<Float> = mutableFloatStateOf(0.37f)
+    val shower = Animatable(0f)
+    val rainbow = Animatable(0f)
+    val star = Animatable(0f)
+    var starSeed by mutableIntStateOf(0)
+    var night by mutableStateOf(false)
+}
+
+/**
+ * By day, soft sun, bees, now and then a light shower and, after some showers, a rainbow; by night, fireflies, a few stars and a
+ * rare shooting star. A shower comes every three to six minutes while the page is open, a shooting star every two to four.
+ * With reduced motion, bird animations off or a struggling phone nothing happens: the picture hangs still.
+ */
+@Composable
+internal fun rememberSummerSky(enabled: Boolean): SummerSky {
+    val sky = remember { SummerSky() }
+    val moving = rememberBirdMotionAllowed()
+    val debuggable = rememberDebuggable()
+    sky.phase = if (moving) {
+        rememberInfiniteTransition(label = "summer").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(SKY_MILLIS, easing = LinearEasing), RepeatMode.Restart),
+            label = "summerPhase",
+        )
+    } else {
+        remember { mutableFloatStateOf(0.37f) }
+    }
+    LaunchedEffect(enabled, debuggable) {
+        if (!enabled) return@LaunchedEffect
+        while (true) {
+            sky.night = isNight(debuggable)
+            delay(if (debuggable) 1_000L else 60_000L)
+        }
+    }
+    LaunchedEffect(enabled, moving, debuggable) {
+        if (!enabled || !moving) return@LaunchedEffect
+        val random = Random(System.nanoTime())
+        while (true) {
+            delay(if (debuggable) random.nextLong(8_000L, 16_000L) else random.nextLong(180_000L, 360_000L))
+            if (sky.night) continue
+            val withRainbow = random.nextFloat() < (if (debuggable) 0.5f else 0.34f)
+            sky.shower.snapTo(0f)
+            coroutineScope {
+                if (withRainbow) {
+                    launch {
+                        delay(RAINBOW_DELAY)
+                        sky.rainbow.snapTo(0f)
+                        sky.rainbow.animateTo(1f, tween(RAINBOW_MILLIS, easing = LinearEasing))
+                        sky.rainbow.snapTo(0f)
+                    }
+                }
+                sky.shower.animateTo(1f, tween(SHOWER_MILLIS, easing = LinearEasing))
+            }
+            sky.shower.snapTo(0f)
+        }
+    }
+    LaunchedEffect(enabled, moving, debuggable) {
+        if (!enabled || !moving) return@LaunchedEffect
+        val random = Random(System.nanoTime() + 1)
+        while (true) {
+            delay(if (debuggable) random.nextLong(5_000L, 9_000L) else random.nextLong(120_000L, 240_000L))
+            if (!sky.night) continue
+            sky.starSeed = random.nextInt()
+            sky.star.snapTo(0f)
+            sky.star.animateTo(1f, tween(STAR_MILLIS, easing = LinearEasing))
+            sky.star.snapTo(0f)
+        }
+    }
+    return sky
+}
+
+/** What is behind the tree: the rainbow and the one big sun shaft by day, the stars and the shooting star by night. */
+@Composable
+internal fun SummerBackdrop(sky: SummerSky, lightPage: Boolean, modifier: Modifier = Modifier) {
+    Canvas(modifier.graphicsLayer()) {
+        val p = sky.phase.value
+        if (!sky.night) {
+            val rain = envelope(sky.shower.value, SHOWER_MILLIS.toFloat(), SHOWER_RISE, SHOWER_HOLD, SHOWER_FALL)
+            drawRainbow(envelope(sky.rainbow.value, RAINBOW_MILLIS.toFloat(), RAINBOW_RISE, RAINBOW_HOLD, RAINBOW_FALL))
+            drawShaft(p, rain, lightPage)
+        } else if (!lightPage) {
+            // white stars would not show on a light page
+            drawStars(p)
+            drawShootingStar(sky.starSeed, sky.star.value)
+        }
+    }
+}
+
+/** What is in front of the tree: the bees and the rain by day, the fireflies by night. */
+@Composable
+internal fun SummerAir(sky: SummerSky, seed: Int, lightPage: Boolean, modifier: Modifier = Modifier) {
+    val drops = remember(seed) {
+        val random = Random(seed + 21)
+        List(14) { Drop(random.nextFloat(), random.nextFloat(), 0.5f + random.nextFloat() * 0.23f, 0.017f + random.nextFloat() * 0.013f, 0.6f + random.nextFloat() * 0.4f) }
+    }
+    val fireflies = remember(seed) {
+        val random = Random(seed + 31)
+        List(9) { Firefly(random.nextFloat(), random.nextFloat(), random.nextFloat()) }
+    }
+    Canvas(modifier.graphicsLayer()) {
+        val p = sky.phase.value
+        if (sky.night) {
+            drawFireflies(fireflies, p, if (lightPage) FireflyLight else FireflyDark)
+        } else {
+            drawBee(p, 0f)
+            drawBee(p, 0.382f)
+            val rain = envelope(sky.shower.value, SHOWER_MILLIS.toFloat(), SHOWER_RISE, SHOWER_HOLD, SHOWER_FALL)
+            if (rain > 0.02f) {
+                drawRain(drops, sky.shower.value * SHOWER_SECONDS, rain, if (lightPage) RainLight else RainDark)
+                // the tree darkens a very little while it rains
+                drawRect(Color.Black.copy(alpha = 0.04f * rain))
+            }
+        }
+    }
+}
+
+/** The rainbow behind the tree: six bands of one arc, faint. */
+private fun DrawScope.drawRainbow(level: Float) {
+    if (level < 0.02f) return
+    val u = size.width / 200f
+    Rainbow.forEachIndexed { i, color ->
+        val radius = (150f - i * 4.2f) * u
+        drawArc(
+            color = color.copy(alpha = 0.26f * level),
+            startAngle = 185.4f,
+            sweepAngle = 169.2f,
+            useCenter = false,
+            topLeft = Offset(size.width / 2f - radius, size.height * 0.873f - radius),
+            size = Size(radius * 2f, radius * 2f),
+            style = Stroke(width = 4.2f * u),
+        )
+    }
+}
+
+/** One big soft shaft of sun from the top left, a wide faint layer round a brighter core, breathing slowly, dimmer in rain. */
+private fun DrawScope.drawShaft(p: Float, rain: Float, lightPage: Boolean) {
+    val strength = (if (lightPage) 0.14f else 0.085f) * (1f - 0.4f * rain) * (0.8f + 0.2f * sin(TAU * 3f * p))
+    val color = if (lightPage) ShaftLight else ShaftDark
+    val sx = size.width / 200f
+    val sy = size.height / 300f
+    fun shaft(topLeft: Float, topRight: Float, bottomRight: Float, bottomLeft: Float) = Path().apply {
+        moveTo(topLeft * sx, 0f)
+        lineTo(topRight * sx, 0f)
+        lineTo(bottomRight * sx, 285f * sy)
+        lineTo(bottomLeft * sx, 285f * sy)
+        close()
+    }
+    drawPath(shaft(-30f, 118f, 214f, 44f), color.copy(alpha = strength * 0.55f))
+    drawPath(shaft(-6f, 92f, 176f, 72f), color.copy(alpha = strength))
+}
+
+/** A bee looping lazily round the canopy, its wings a blur; [offset] sets where in its loop it starts. */
+private fun DrawScope.drawBee(p: Float, offset: Float) {
+    val u = size.width / 200f
+    val v = size.height / 300f
+    val x = (100f + 72f * sin(TAU * (4f * p + offset)) + 22f * sin(TAU * (11f * p + offset))) * u
+    val y = (150f + 46f * sin(TAU * (5f * p + 2f * offset)) + 14f * sin(TAU * 13f * p)) * v
+    val flap = abs(sin(TAU * (1800f * p + offset)))
+    drawOval(WingPale.copy(alpha = 0.6f), topLeft = Offset(x - 3.7f * u, y - (3f + 3.2f * flap + 0.6f) * u), size = Size(4.4f * u, (6.4f * flap + 1.2f) * u))
+    drawOval(WingPale.copy(alpha = 0.6f), topLeft = Offset(x - 0.7f * u, y - (3f + 3.2f * flap + 0.6f) * u), size = Size(4.4f * u, (6.4f * flap + 1.2f) * u))
+    drawOval(BeeYellow, topLeft = Offset(x - 4.2f * u, y - 2.8f * u), size = Size(8.4f * u, 5.6f * u))
+    drawRect(BeeStripe, topLeft = Offset(x - 1.2f * u, y - 2.6f * u), size = Size(1.2f * u, 5.2f * u))
+    drawRect(BeeStripe, topLeft = Offset(x + 1.4f * u, y - 2.4f * u), size = Size(1.1f * u, 4.8f * u))
+}
+
+/** A few thin, faint drops falling nearly straight: a light summer shower, [seconds] into it. */
+private fun DrawScope.drawRain(drops: List<Drop>, seconds: Float, level: Float, color: Color) {
+    val u = size.width / 200f
+    for (d in drops) {
+        val y = ((d.y + seconds * d.speed) % 1.1f - 0.05f) * size.height
+        val x = d.x * size.width
+        val length = d.length * size.height
+        drawLine(color.copy(alpha = 0.3f * level * d.strength), Offset(x + length * 0.05f, y - length), Offset(x, y), strokeWidth = 0.8f * u)
+    }
+}
+
+/** Thirty faint stars that twinkle, in the upper part of the night sky. */
+private fun DrawScope.drawStars(p: Float) {
+    val u = size.width / 200f
+    for (k in 0 until 30) {
+        val x = ((k * 67) % 200) / 200f * size.width
+        val y = ((k * 41) % 170) / 300f * size.height
+        val twinkle = 0.35f + 0.45f * abs(sin(TAU * (5f * p + k * 0.173f)))
+        drawCircle(StarWhite.copy(alpha = twinkle * 0.7f), (0.7f + (k % 3) * 0.35f) * u, Offset(x, y))
+    }
+}
+
+/** A shooting star crossing the upper sky from one side: a big bright head with two soft halos, and a tail that narrows to a point. */
+private fun DrawScope.drawShootingStar(seed: Int, progress: Float) {
+    if (progress <= 0f || progress >= 1f) return
+    val random = Random(seed)
+    val u = size.width / 200f
+    val left = random.nextBoolean()
+    val startX = (if (left) 14f + random.nextFloat() * 40f else 146f + random.nextFloat() * 40f) / 200f * size.width
+    val startY = (14f + random.nextFloat() * 50f) / 300f * size.height
+    val dx = (if (left) 100f else -100f) / 200f * size.width
+    val dy = (55f + random.nextFloat() * 25f) / 300f * size.height
+    val x = startX + dx * progress
+    val y = startY + dy * progress
+    val fade = sin(PI.toFloat() * progress)
+    val length = sqrt(dx * dx + dy * dy)
+    val ux = dx / length
+    val uy = dy / length
+    val nx = -uy
+    val ny = ux
+    val tail = 34f * u
+    fun wedge(half: Float, reach: Float) = Path().apply {
+        moveTo(x + nx * half, y + ny * half)
+        lineTo(x - ux * reach, y - uy * reach)
+        lineTo(x - nx * half, y - ny * half)
+        close()
+    }
+    drawPath(wedge(5f * u, tail * 1.15f), StarWhite.copy(alpha = fade * 0.22f))
+    drawPath(wedge(2.6f * u, tail), StarWhite.copy(alpha = fade * 0.7f))
+    drawCircle(StarWhite.copy(alpha = fade * 0.18f), 9f * u, Offset(x, y))
+    drawCircle(StarWhite.copy(alpha = fade * 0.35f), 5.4f * u, Offset(x, y))
+    drawCircle(StarWhite.copy(alpha = fade), 3.2f * u, Offset(x, y))
+}
+
+/** Fireflies that wander over the tree and glow in and out. */
+private fun DrawScope.drawFireflies(fireflies: List<Firefly>, p: Float, color: Color) {
+    val u = size.width / 200f
+    for (f in fireflies) {
+        val x = (0.18f + f.x * 0.64f + 0.07f * sin(TAU * (p * 2f + f.phase))) * size.width
+        val y = (0.55f + f.y * 0.35f + 0.04f * cos(TAU * (p * 3f + f.phase))) * size.height
+        val glow = 0.5f + 0.5f * sin(TAU * (p * 6f + f.phase * 3f))
+        val strength = glow * glow
+        drawCircle(color.copy(alpha = strength * 0.28f), 6f * u, Offset(x, y))
+        drawCircle(color.copy(alpha = 0.25f + strength * 0.75f), 1.8f * u, Offset(x, y))
+    }
+}

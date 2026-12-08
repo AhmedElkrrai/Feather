@@ -74,6 +74,7 @@ import com.elkrrai.feather.ui.brand.rememberBirdMotionAllowed
 import com.elkrrai.feather.ui.firstDayOfWeek
 import com.elkrrai.feather.ui.rememberLowEndMode
 import com.elkrrai.feather.ui.rememberReduceMotion
+import com.elkrrai.feather.ui.theme.Season
 import com.elkrrai.feather.ui.theme.Snow
 import com.elkrrai.feather.ui.theme.Space
 import com.elkrrai.feather.ui.theme.featherColors
@@ -210,7 +211,8 @@ private fun Tree(
     modifier: Modifier = Modifier,
 ) {
     val snow = rememberSnow()
-    val seasonLeaf = MaterialTheme.featherColors.leafColor(rememberSeason())
+    val season = rememberSeason()
+    val seasonLeaf = MaterialTheme.featherColors.leafColor(season)
     val leaf = when (snow) {
         Snow.Light -> WinterLeaf
         Snow.Heavy -> DeepWinterLeaf
@@ -238,9 +240,14 @@ private fun Tree(
     val lightPage = scheme.background.luminance() > 0.5f
     // now and then, rarely, a gentle flash in the winter sky; the bolt is behind the tree, at the sides
     val lightning = rememberLightning(enabled = snow != null)
+    // summer has a sky of its own (sun, bees, a shower, a rainbow by day; fireflies and a shooting star by night), autumn its wind
+    val summer = snow == null && season == Season.Other
+    val summerSky = rememberSummerSky(enabled = summer)
+    val wind = rememberWind(enabled = snow == null && season == Season.Autumn)
 
     Box(modifier.semantics { contentDescription = description }) {
         if (snow != null) LightningSky(lightning, lightPage, Modifier.fillMaxSize())
+        if (summer) SummerBackdrop(summerSky, lightPage, Modifier.fillMaxSize())
         Box(
             Modifier
                 .fillMaxSize()
@@ -265,8 +272,12 @@ private fun Tree(
             LightningGlow(lightning, lightPage, Modifier.fillMaxSize())
             Snowfall(snow, habitSeed, if (lightPage) DayFlake else SnowWhite, Modifier.fillMaxSize())
         } else {
-            // outside winter the air has its own small life: petals, seeds and fireflies, leaves
-            SeasonAmbience(rememberSeason(), habitSeed, lightPage, Modifier.fillMaxSize())
+            // outside winter the air has its own small life: petals in spring, the sky of summer, leaves and wind in autumn
+            if (summer) {
+                SummerAir(summerSky, habitSeed, lightPage, Modifier.fillMaxSize())
+            } else {
+                SeasonAmbience(season, habitSeed, lightPage, Modifier.fillMaxSize(), wind)
+            }
         }
     }
 }

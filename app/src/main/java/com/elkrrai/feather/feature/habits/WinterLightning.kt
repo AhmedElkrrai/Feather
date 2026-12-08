@@ -1,6 +1,5 @@
 package com.elkrrai.feather.feature.habits
 
-import android.content.pm.ApplicationInfo
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -18,7 +17,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import com.elkrrai.feather.ui.brand.rememberBirdMotionAllowed
 import kotlinx.coroutines.delay
 import kotlin.math.min
@@ -61,8 +59,7 @@ internal class Lightning {
 internal fun rememberLightning(enabled: Boolean): Lightning {
     val lightning = remember { Lightning() }
     val moving = rememberBirdMotionAllowed()
-    val context = LocalContext.current
-    val debuggable = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    val debuggable = rememberDebuggable()
     LaunchedEffect(enabled, moving, debuggable) {
         if (!enabled || !moving) return@LaunchedEffect
         val random = Random(System.nanoTime())
