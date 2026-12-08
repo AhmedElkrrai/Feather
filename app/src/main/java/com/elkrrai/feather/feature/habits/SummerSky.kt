@@ -81,8 +81,8 @@ private val BeeStripe = Color(0xFF2C2C2A)
 private class Drop(val x: Float, val y: Float, val speed: Float, val length: Float, val strength: Float)
 private class Firefly(val x: Float, val y: Float, val phase: Float)
 
-/** A star: where it is (0 to 1 across, and 0 to 1 down the upper part of the sky), its size, how it is turned and when it twinkles. */
-private class Star(val x: Float, val y: Float, val size: Int, val turn: Float, val phase: Float)
+/** A star: where it is (0 to 1 across, and 0 to 1 down the upper part of the sky), how big (0 to 1), whether it is one of the few bright sparkles, and when it twinkles. */
+private class Star(val x: Float, val y: Float, val size: Float, val sparkle: Boolean, val phase: Float)
 
 /** [count] stars at random places, none too close to another, so they scatter and do not fall into rows or columns. */
 private fun scatterStars(seed: Int, count: Int): List<Star> {
@@ -95,7 +95,7 @@ private fun scatterStars(seed: Int, count: Int): List<Star> {
         val y = random.nextFloat()
         // the sky is taller than it is wide, so a step down counts for more than a step across
         if (stars.any { s -> (s.x - x) * (s.x - x) + (s.y - y) * (s.y - y) * 2.25f * 0.33f < 0.0049f }) continue
-        stars += Star(x, y, random.nextInt(3), random.nextFloat() * 72f, random.nextFloat())
+        stars += Star(x, y, random.nextFloat(), random.nextFloat() > 0.9f, random.nextFloat())
     }
     return stars
 }
@@ -233,10 +233,9 @@ internal fun SpringBackdrop(sky: SpringSky, modifier: Modifier = Modifier) {
     }
 }
 
-/** What is behind the tree: the rainbow and the one big sun shaft by day, the stars and the shooting star by night. */
+/** What is behind the tree: the rainbow and the one big sun shaft by day, the shooting star by night. */
 @Composable
 internal fun SummerBackdrop(sky: SummerSky, seed: Int, lightPage: Boolean, modifier: Modifier = Modifier) {
-    val stars = remember(seed) { scatterStars(seed, 30) }
     Canvas(modifier.graphicsLayer()) {
         val p = sky.phase.value
         if (!sky.night) {
@@ -244,8 +243,7 @@ internal fun SummerBackdrop(sky: SummerSky, seed: Int, lightPage: Boolean, modif
             drawRainbow(envelope(sky.rainbow.value, RAINBOW_MILLIS.toFloat(), RAINBOW_RISE, RAINBOW_HOLD, RAINBOW_FALL))
             drawShaft(p, rain, lightPage, sky.hour)
         } else if (!lightPage) {
-            // white stars would not show on a light page
-            drawStars(stars, p)
+            // white would not show on a light page
             drawShootingStar(sky.starSeed, sky.star.value)
         }
     }
@@ -350,29 +348,67 @@ private fun DrawScope.drawRain(drops: List<Drop>, seconds: Float, level: Float, 
     }
 }
 
-/** A five-pointed star, 1 from its middle to a tip, a tip straight up. */
-private val UnitStar: Path = Path().apply {
-    for (i in 0 until 10) {
-        val angle = (-PI / 2.0 + i * PI / 5.0).toFloat()
-        val radius = if (i % 2 == 0) 1f else 0.42f
-        if (i == 0) moveTo(cos(angle) * radius, sin(angle) * radius) else lineTo(cos(angle) * radius, sin(angle) * radius)
-    }
+/** A four-ray sparkle, 1 from its middle to a tip: thin rays that curve in toward the middle. */
+private val UnitSparkle: Path = Path().apply {
+    moveTo(0f, -1f)
+    quadraticTo(0.07f, -0.07f, 1f, 0f)
+    quadraticTo(0.07f, 0.07f, 0f, 1f)
+    quadraticTo(-0.07f, 0.07f, -1f, 0f)
+    quadraticTo(-0.07f, -0.07f, 0f, -1f)
     close()
 }
 
-/** Thirty small five-pointed stars that twinkle, in the upper part of the night sky: two to four dp from the middle to a tip, each turned a little differently. */
+/**
+ * The stars of the night sky, behind the tree, in every season but winter: forty faint dots that twinkle, each with a soft halo,
+ * and among them a few brighter four-ray sparkles. Night is the header's night phase; not on a light page, where white would not show.
+ */
+@Composable
+internal fun NightStars(enabled: Boolean, seed: Int, lightPage: Boolean, modifier: Modifier = Modifier) {
+    if (!enabled || lightPage) return
+    val stars = remember(seed) { scatterStars(seed, 40) }
+    val moving = rememberBirdMotionAllowed()
+    val debuggable = rememberDebuggable()
+    var night by remember { mutableStateOf(isNight(currentHour())) }
+    LaunchedEffect(debuggable) {
+        while (true) {
+            night = isNight(currentHour())
+            delay(if (debuggable) 1_000L else 60_000L)
+        }
+    }
+    if (!night) return
+    val phase: State<Float> = if (moving) {
+        rememberInfiniteTransition(label = "stars").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(SKY_MILLIS, easing = LinearEasing), RepeatMode.Restart),
+            label = "starsPhase",
+        )
+    } else {
+        remember { mutableFloatStateOf(0.37f) }
+    }
+    Canvas(modifier.graphicsLayer()) { drawStars(stars, phase.value) }
+}
+
 private fun DrawScope.drawStars(stars: List<Star>, p: Float) {
     for (star in stars) {
         val x = star.x * size.width
         val y = star.y * size.height * 0.57f
-        val twinkle = 0.35f + 0.45f * abs(sin(TAU * (5f * p + star.phase * 5f)))
-        val radius = (2.2f + star.size * 0.9f).dp.toPx()
-        withTransform({
-            translate(x, y)
-            rotate(star.turn, pivot = Offset.Zero)
-            scale(radius, radius, pivot = Offset.Zero)
-        }) {
-            drawPath(UnitStar, StarWhite.copy(alpha = twinkle * 0.85f))
+        val twinkle = 0.45f + 0.45f * abs(sin(TAU * (5f * p + star.phase * 5f)))
+        if (star.sparkle) {
+            val radius = (5f + star.size * 3f).dp.toPx()
+            drawCircle(StarWhite.copy(alpha = twinkle * 0.16f), radius * 0.9f, Offset(x, y))
+            withTransform({
+                translate(x, y)
+                scale(radius, radius, pivot = Offset.Zero)
+            }) {
+                drawPath(UnitSparkle, StarWhite.copy(alpha = twinkle * 0.9f))
+            }
+            drawCircle(StarWhite.copy(alpha = twinkle), radius * 0.16f, Offset(x, y))
+        } else {
+            val core = (0.7f + star.size * 0.7f).dp.toPx()
+            val strength = (0.5f + star.size * 0.3f) * twinkle
+            drawCircle(StarWhite.copy(alpha = strength * 0.22f), core * 2.6f, Offset(x, y))
+            drawCircle(StarWhite.copy(alpha = strength), core, Offset(x, y))
         }
     }
 }

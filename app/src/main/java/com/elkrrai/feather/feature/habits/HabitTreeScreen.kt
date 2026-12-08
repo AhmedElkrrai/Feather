@@ -249,6 +249,8 @@ private fun Tree(
 
     Box(modifier.semantics { contentDescription = description }) {
         if (snow != null) LightningSky(lightning, lightPage, Modifier.fillMaxSize())
+        // the stars of the night sky, in every season but winter
+        NightStars(enabled = snow == null, seed = habitSeed, lightPage = lightPage, modifier = Modifier.fillMaxSize())
         if (summer) SummerBackdrop(summerSky, habitSeed, lightPage, Modifier.fillMaxSize())
         if (spring) SpringBackdrop(springSky, Modifier.fillMaxSize())
         Box(
