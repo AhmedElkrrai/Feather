@@ -277,7 +277,7 @@ private fun DrawScope.drawRainbow(level: Float) {
 
 /** One big soft shaft of sun from the top left, a wide faint layer round a brighter core, breathing slowly, dimmer in rain. */
 private fun DrawScope.drawShaft(p: Float, rain: Float, lightPage: Boolean) {
-    val strength = (if (lightPage) 0.14f else 0.085f) * (1f - 0.4f * rain) * (0.8f + 0.2f * sin(TAU * 3f * p))
+    val strength = (if (lightPage) 0.22f else 0.17f) * (1f - 0.4f * rain) * (0.8f + 0.2f * sin(TAU * 3f * p))
     val color = if (lightPage) ShaftLight else ShaftDark
     val sx = size.width / 200f
     val sy = size.height / 300f
