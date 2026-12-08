@@ -1,12 +1,12 @@
 package com.elkrrai.feather.feature.habits
 
+import android.content.pm.ApplicationInfo
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -18,8 +18,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import com.elkrrai.feather.ui.brand.rememberBirdMotionAllowed
-import com.elkrrai.feather.ui.theme.DebugSeason
 import kotlinx.coroutines.delay
 import kotlin.math.min
 import kotlin.random.Random
@@ -28,9 +28,9 @@ import kotlin.random.Random
 private const val QUIET_MIN_MILLIS = 60_000L
 private const val QUIET_MAX_MILLIS = 180_000L
 
-/** A debug build that has picked a month to look at does not make the person wait. */
-private const val DEBUG_QUIET_MIN_MILLIS = 6_000L
-private const val DEBUG_QUIET_MAX_MILLIS = 12_000L
+/** A debug build does not make anyone wait: a strike every four to eight seconds, to look at it. */
+private const val DEBUG_QUIET_MIN_MILLIS = 4_000L
+private const val DEBUG_QUIET_MAX_MILLIS = 8_000L
 
 /** The bolt keeps to the outer sixth of the picture on either side and to the upper third, so it never comes down on the tree. */
 private const val BAND_WIDTH = 0.16f
@@ -61,12 +61,13 @@ internal class Lightning {
 internal fun rememberLightning(enabled: Boolean): Lightning {
     val lightning = remember { Lightning() }
     val moving = rememberBirdMotionAllowed()
-    val looking = DebugSeason.month.collectAsState().value != null
-    LaunchedEffect(enabled, moving, looking) {
+    val context = LocalContext.current
+    val debuggable = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    LaunchedEffect(enabled, moving, debuggable) {
         if (!enabled || !moving) return@LaunchedEffect
         val random = Random(System.nanoTime())
         while (true) {
-            delay(if (looking) random.nextLong(DEBUG_QUIET_MIN_MILLIS, DEBUG_QUIET_MAX_MILLIS) else random.nextLong(QUIET_MIN_MILLIS, QUIET_MAX_MILLIS))
+            delay(if (debuggable) random.nextLong(DEBUG_QUIET_MIN_MILLIS, DEBUG_QUIET_MAX_MILLIS) else random.nextLong(QUIET_MIN_MILLIS, QUIET_MAX_MILLIS))
             lightning.seed = random.nextInt()
             lightning.level.snapTo(0f)
             lightning.level.animateTo(1f, tween(32))
