@@ -703,6 +703,10 @@
     <string name="debug_season_autumn" translatable="false">Autumn</string>
     <string name="debug_season_winter" translatable="false">Winter, Dec and Jan</string>
     <string name="debug_season_february" translatable="false">Winter, Feb</string>
+    <string name="debug_time" translatable="false">Summer sky: time of day</string>
+    <string name="debug_time_now" translatable="false">Now</string>
+    <string name="debug_time_day" translatable="false">Day</string>
+    <string name="debug_time_night" translatable="false">Night</string>
     <string name="debug_season_hint" translatable="false">Open Progress, Habits and a habit\'s tree. The small leaves around the app follow too. It resets when the app is closed.</string>
     <string name="debug_feathers">Weekly feathers (debug build)</string>
     <string name="debug_feathers_summary">See all eight feathers, or show one on Progress on any day.</string>

@@ -244,10 +244,13 @@ private fun Tree(
     val summer = snow == null && season == Season.Other
     val summerSky = rememberSummerSky(enabled = summer)
     val wind = rememberWind(enabled = snow == null && season == Season.Autumn)
+    val spring = snow == null && season == Season.Spring
+    val springSky = rememberSpringSky(enabled = spring)
 
     Box(modifier.semantics { contentDescription = description }) {
         if (snow != null) LightningSky(lightning, lightPage, Modifier.fillMaxSize())
         if (summer) SummerBackdrop(summerSky, lightPage, Modifier.fillMaxSize())
+        if (spring) SpringBackdrop(springSky, Modifier.fillMaxSize())
         Box(
             Modifier
                 .fillMaxSize()

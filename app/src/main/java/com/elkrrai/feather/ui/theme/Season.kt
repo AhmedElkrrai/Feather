@@ -40,6 +40,9 @@ fun rememberSnow(): Snow? = snowFor(rememberSeasonDate())
  */
 object DebugSeason {
     val month = MutableStateFlow<Month?>(null)
+
+    /** The time of day of the summer sky: true for night, false for day, null for the real one. */
+    val night = MutableStateFlow<Boolean?>(null)
 }
 
 /** The date the seasons go by: today, or the month a debug build has picked. */

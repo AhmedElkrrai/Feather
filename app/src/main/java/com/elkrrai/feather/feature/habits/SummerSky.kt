@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import com.elkrrai.feather.ui.brand.rememberBirdMotionAllowed
 import com.elkrrai.feather.ui.theme.DayPhase
+import com.elkrrai.feather.ui.theme.DebugSeason
 import com.elkrrai.feather.ui.today.dayPhaseFor
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -78,15 +79,15 @@ private val BeeStripe = Color(0xFF2C2C2A)
 private class Drop(val x: Float, val y: Float, val speed: Float, val length: Float, val strength: Float)
 private class Firefly(val x: Float, val y: Float, val phase: Float)
 
-/** Whether this app is a debug build, which shows the events of the sky often (and turns day and night over every half minute) so they can be looked at. */
+/** Whether this app is a debug build, which shows the events of the sky often so they can be looked at. */
 @Composable
 internal fun rememberDebuggable(): Boolean {
     val context = LocalContext.current
     return remember(context) { (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 }
 }
 
-private fun isNight(debuggable: Boolean): Boolean =
-    if (debuggable) (System.currentTimeMillis() / 30_000L) % 2L == 1L else dayPhaseFor(LocalTime.now()) == DayPhase.Night
+/** Night is the header's night phase; a debug build can pick day or night in Settings. */
+private fun isNight(): Boolean = DebugSeason.night.value ?: (dayPhaseFor(LocalTime.now()) == DayPhase.Night)
 
 /** How strong something is [progress] of the way through [total] milliseconds: up over [rise], full for [hold], down over [fall]. */
 private fun envelope(progress: Float, total: Float, rise: Float, hold: Float, fall: Float): Float {
@@ -133,7 +134,7 @@ internal fun rememberSummerSky(enabled: Boolean): SummerSky {
     LaunchedEffect(enabled, debuggable) {
         if (!enabled) return@LaunchedEffect
         while (true) {
-            sky.night = isNight(debuggable)
+            sky.night = isNight()
             delay(if (debuggable) 1_000L else 60_000L)
         }
     }
@@ -172,6 +173,38 @@ internal fun rememberSummerSky(enabled: Boolean): SummerSky {
         }
     }
     return sky
+}
+
+/** The sky of spring: now and then a rainbow, every three to six minutes while the page is open. Still with reduced motion, bird animations off or a struggling phone. */
+@Stable
+internal class SpringSky {
+    val rainbow = Animatable(0f)
+}
+
+@Composable
+internal fun rememberSpringSky(enabled: Boolean): SpringSky {
+    val sky = remember { SpringSky() }
+    val moving = rememberBirdMotionAllowed()
+    val debuggable = rememberDebuggable()
+    LaunchedEffect(enabled, moving, debuggable) {
+        if (!enabled || !moving) return@LaunchedEffect
+        val random = Random(System.nanoTime() + 2)
+        while (true) {
+            delay(if (debuggable) random.nextLong(8_000L, 16_000L) else random.nextLong(180_000L, 360_000L))
+            sky.rainbow.snapTo(0f)
+            sky.rainbow.animateTo(1f, tween(RAINBOW_MILLIS, easing = LinearEasing))
+            sky.rainbow.snapTo(0f)
+        }
+    }
+    return sky
+}
+
+/** The rainbow behind the spring tree. */
+@Composable
+internal fun SpringBackdrop(sky: SpringSky, modifier: Modifier = Modifier) {
+    Canvas(modifier.graphicsLayer()) {
+        drawRainbow(envelope(sky.rainbow.value, RAINBOW_MILLIS.toFloat(), RAINBOW_RISE, RAINBOW_HOLD, RAINBOW_FALL))
+    }
 }
 
 /** What is behind the tree: the rainbow and the one big sun shaft by day, the stars and the shooting star by night. */
