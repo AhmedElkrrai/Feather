@@ -290,12 +290,12 @@ private fun DrawScope.drawShaft(p: Float, rain: Float, lightPage: Boolean) {
     drawPath(shaft(-6f, 92f, 176f, 72f), color.copy(alpha = strength))
 }
 
-/** A bee looping lazily round the canopy, its wings a blur; [offset] sets where in its loop it starts. */
+/** A bee looping slowly round the canopy, its wings a blur; [offset] sets where in its loop it starts. */
 private fun DrawScope.drawBee(p: Float, offset: Float) {
     val u = size.width / 200f
     val v = size.height / 300f
-    val x = (100f + 72f * sin(TAU * (4f * p + offset)) + 22f * sin(TAU * (11f * p + offset))) * u
-    val y = (150f + 46f * sin(TAU * (5f * p + 2f * offset)) + 14f * sin(TAU * 13f * p)) * v
+    val x = (100f + 72f * sin(TAU * (2f * p + offset)) + 22f * sin(TAU * (5f * p + offset))) * u
+    val y = (150f + 46f * sin(TAU * (3f * p + 2f * offset)) + 14f * sin(TAU * 6f * p)) * v
     val flap = abs(sin(TAU * (1800f * p + offset)))
     drawOval(WingPale.copy(alpha = 0.6f), topLeft = Offset(x - 3.7f * u, y - (3f + 3.2f * flap + 0.6f) * u), size = Size(4.4f * u, (6.4f * flap + 1.2f) * u))
     drawOval(WingPale.copy(alpha = 0.6f), topLeft = Offset(x - 0.7f * u, y - (3f + 3.2f * flap + 0.6f) * u), size = Size(4.4f * u, (6.4f * flap + 1.2f) * u))
