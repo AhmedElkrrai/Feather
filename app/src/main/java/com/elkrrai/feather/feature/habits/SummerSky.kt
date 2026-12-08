@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -291,12 +292,12 @@ private fun DrawScope.drawShaft(p: Float, rain: Float, lightPage: Boolean) {
     drawPath(shaft(-6f, 92f, 176f, 72f), color.copy(alpha = strength))
 }
 
-/** A bee looping slowly round the canopy, its wings a blur; [offset] sets where in its loop it starts. */
+/** A bee looping very slowly round the canopy, its wings a blur; [offset] sets where in its loop it starts. */
 private fun DrawScope.drawBee(p: Float, offset: Float) {
     val u = size.width / 200f
     val v = size.height / 300f
-    val x = (100f + 72f * sin(TAU * (2f * p + offset)) + 22f * sin(TAU * (5f * p + offset))) * u
-    val y = (150f + 46f * sin(TAU * (3f * p + 2f * offset)) + 14f * sin(TAU * 6f * p)) * v
+    val x = (100f + 72f * sin(TAU * (1f * p + offset)) + 22f * sin(TAU * (3f * p + offset))) * u
+    val y = (150f + 46f * sin(TAU * (2f * p + 2f * offset)) + 14f * sin(TAU * 4f * p)) * v
     val flap = abs(sin(TAU * (1800f * p + offset)))
     drawOval(WingPale.copy(alpha = 0.6f), topLeft = Offset(x - 3.7f * u, y - (3f + 3.2f * flap + 0.6f) * u), size = Size(4.4f * u, (6.4f * flap + 1.2f) * u))
     drawOval(WingPale.copy(alpha = 0.6f), topLeft = Offset(x - 0.7f * u, y - (3f + 3.2f * flap + 0.6f) * u), size = Size(4.4f * u, (6.4f * flap + 1.2f) * u))
@@ -316,13 +317,30 @@ private fun DrawScope.drawRain(drops: List<Drop>, seconds: Float, level: Float, 
     }
 }
 
-/** Thirty faint stars that twinkle, in the upper part of the night sky: pin points, half a dp to a dp across, not balls. */
+/** A five-pointed star, 1 from its middle to a tip, a tip straight up. */
+private val UnitStar: Path = Path().apply {
+    for (i in 0 until 10) {
+        val angle = (-PI / 2.0 + i * PI / 5.0).toFloat()
+        val radius = if (i % 2 == 0) 1f else 0.42f
+        if (i == 0) moveTo(cos(angle) * radius, sin(angle) * radius) else lineTo(cos(angle) * radius, sin(angle) * radius)
+    }
+    close()
+}
+
+/** Thirty small five-pointed stars that twinkle, in the upper part of the night sky: two to four dp from the middle to a tip, each turned a little differently. */
 private fun DrawScope.drawStars(p: Float) {
     for (k in 0 until 30) {
         val x = ((k * 67) % 200) / 200f * size.width
         val y = ((k * 41) % 170) / 300f * size.height
         val twinkle = 0.35f + 0.45f * abs(sin(TAU * (5f * p + k * 0.173f)))
-        drawCircle(StarWhite.copy(alpha = twinkle * 0.7f), (0.5f + (k % 3) * 0.25f).dp.toPx(), Offset(x, y))
+        val radius = (2.2f + (k % 3) * 0.9f).dp.toPx()
+        withTransform({
+            translate(x, y)
+            rotate(((k * 23) % 72).toFloat(), pivot = Offset.Zero)
+            scale(radius, radius, pivot = Offset.Zero)
+        }) {
+            drawPath(UnitStar, StarWhite.copy(alpha = twinkle * 0.85f))
+        }
     }
 }
 
