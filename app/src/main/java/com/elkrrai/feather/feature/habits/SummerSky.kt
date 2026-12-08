@@ -252,18 +252,21 @@ internal fun SummerAir(sky: SummerSky, seed: Int, lightPage: Boolean, modifier: 
     }
 }
 
-/** The rainbow behind the tree: six bands of one arc, faint. */
+/**
+ * The rainbow behind the tree: six bands of one arc, faint. Its middle is high in the picture (a fifth of the way down) and it
+ * leaves the picture at the sides above the forest, so the finished trees, which stand in front of it, do not hide it.
+ */
 private fun DrawScope.drawRainbow(level: Float) {
     if (level < 0.02f) return
     val u = size.width / 200f
     Rainbow.forEachIndexed { i, color ->
-        val radius = (150f - i * 4.2f) * u
+        val radius = (120f - i * 4.2f) * u
         drawArc(
             color = color.copy(alpha = 0.26f * level),
-            startAngle = 185.4f,
-            sweepAngle = 169.2f,
+            startAngle = 180f,
+            sweepAngle = 180f,
             useCenter = false,
-            topLeft = Offset(size.width / 2f - radius, size.height * 0.873f - radius),
+            topLeft = Offset(size.width / 2f - radius, size.height * 0.6f - radius),
             size = Size(radius * 2f, radius * 2f),
             style = Stroke(width = 4.2f * u),
         )
