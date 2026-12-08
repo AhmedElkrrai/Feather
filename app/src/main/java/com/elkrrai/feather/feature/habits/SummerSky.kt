@@ -107,8 +107,11 @@ internal fun rememberDebuggable(): Boolean {
     return remember(context) { (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 }
 }
 
-/** Night is the header's night phase; a debug build can pick day or night in Settings. */
-private fun isNight(): Boolean = DebugSeason.night.value ?: (dayPhaseFor(LocalTime.now()) == DayPhase.Night)
+/** The hour of the day, with the minutes as a fraction; a debug build can pick one in Settings. */
+private fun currentHour(): Float = DebugSeason.hour.value ?: LocalTime.now().let { it.hour + it.minute / 60f }
+
+/** Night is the header's night phase. */
+private fun isNight(hour: Float): Boolean = dayPhaseFor(LocalTime.of(hour.toInt().coerceIn(0, 23), 0)) == DayPhase.Night
 
 /** How strong something is [progress] of the way through [total] milliseconds: up over [rise], full for [hold], down over [fall]. */
 private fun envelope(progress: Float, total: Float, rise: Float, hold: Float, fall: Float): Float {
@@ -130,6 +133,7 @@ internal class SummerSky {
     val star = Animatable(0f)
     var starSeed by mutableIntStateOf(0)
     var night by mutableStateOf(false)
+    var hour by mutableFloatStateOf(12f)
 }
 
 /**
@@ -155,7 +159,8 @@ internal fun rememberSummerSky(enabled: Boolean): SummerSky {
     LaunchedEffect(enabled, debuggable) {
         if (!enabled) return@LaunchedEffect
         while (true) {
-            sky.night = isNight()
+            sky.hour = currentHour()
+            sky.night = isNight(sky.hour)
             delay(if (debuggable) 1_000L else 60_000L)
         }
     }
@@ -237,7 +242,7 @@ internal fun SummerBackdrop(sky: SummerSky, seed: Int, lightPage: Boolean, modif
         if (!sky.night) {
             val rain = envelope(sky.shower.value, SHOWER_MILLIS.toFloat(), SHOWER_RISE, SHOWER_HOLD, SHOWER_FALL)
             drawRainbow(envelope(sky.rainbow.value, RAINBOW_MILLIS.toFloat(), RAINBOW_RISE, RAINBOW_HOLD, RAINBOW_FALL))
-            drawShaft(p, rain, lightPage)
+            drawShaft(p, rain, lightPage, sky.hour)
         } else if (!lightPage) {
             // white stars would not show on a light page
             drawStars(stars, p)
@@ -295,21 +300,29 @@ private fun DrawScope.drawRainbow(level: Float) {
     }
 }
 
-/** One big soft shaft of sun from the top left, a wide faint layer round a brighter core, breathing slowly, dimmer in rain. */
-private fun DrawScope.drawShaft(p: Float, rain: Float, lightPage: Boolean) {
+/**
+ * One big soft shaft of sun, a wide faint layer round a brighter core, breathing slowly, dimmer in rain. It follows the sun:
+ * in the morning (from 5) it comes from the top right and leans down to the left, at midday it comes straight down from the
+ * top, and toward the evening (to 20) it comes from the top left and leans down to the right.
+ */
+private fun DrawScope.drawShaft(p: Float, rain: Float, lightPage: Boolean, hour: Float) {
     val strength = (if (lightPage) 0.22f else 0.17f) * (1f - 0.4f * rain) * (0.8f + 0.2f * sin(TAU * 3f * p))
     val color = if (lightPage) ShaftLight else ShaftDark
     val sx = size.width / 200f
     val sy = size.height / 300f
-    fun shaft(topLeft: Float, topRight: Float, bottomRight: Float, bottomLeft: Float) = Path().apply {
-        moveTo(topLeft * sx, 0f)
-        lineTo(topRight * sx, 0f)
-        lineTo(bottomRight * sx, 285f * sy)
-        lineTo(bottomLeft * sx, 285f * sy)
+    // -1 in the morning, 0 at midday, 1 in the evening
+    val lean = ((hour - 5f) / 15f).coerceIn(0f, 1f) * 2f - 1f
+    val top = 100f - 70f * lean
+    val bottom = top + 95f * lean
+    fun shaft(topHalf: Float, bottomHalf: Float) = Path().apply {
+        moveTo((top - topHalf) * sx, 0f)
+        lineTo((top + topHalf) * sx, 0f)
+        lineTo((bottom + bottomHalf) * sx, 285f * sy)
+        lineTo((bottom - bottomHalf) * sx, 285f * sy)
         close()
     }
-    drawPath(shaft(-30f, 118f, 214f, 44f), color.copy(alpha = strength * 0.55f))
-    drawPath(shaft(-6f, 92f, 176f, 72f), color.copy(alpha = strength))
+    drawPath(shaft(74f, 85f), color.copy(alpha = strength * 0.55f))
+    drawPath(shaft(49f, 52f), color.copy(alpha = strength))
 }
 
 /** A bee looping very slowly round the canopy, its wings a blur; [offset] sets where in its loop it starts. */

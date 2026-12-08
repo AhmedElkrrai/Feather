@@ -581,7 +581,7 @@ private fun DebugFeathersDialog(onDismiss: () -> Unit) {
 @Composable
 private fun DebugSeasonDialog(onDismiss: () -> Unit) {
     val forced by DebugSeason.month.collectAsStateWithLifecycle()
-    val night by DebugSeason.night.collectAsStateWithLifecycle()
+    val hour by DebugSeason.hour.collectAsStateWithLifecycle()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.debug_season)) },
@@ -595,7 +595,7 @@ private fun DebugSeasonDialog(onDismiss: () -> Unit) {
                 Text(stringResource(R.string.debug_time), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for ((value, label) in TimeChoices) {
-                        FilterChip(selected = night == value, onClick = { DebugSeason.night.value = value }, label = { Text(stringResource(label)) })
+                        FilterChip(selected = hour == value, onClick = { DebugSeason.hour.value = value }, label = { Text(stringResource(label)) })
                     }
                 }
                 Text(stringResource(R.string.debug_season_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -607,11 +607,13 @@ private fun DebugSeasonDialog(onDismiss: () -> Unit) {
     )
 }
 
-/** The time of day of the summer sky: the real one, day, or night. */
-private val TimeChoices = listOf(
+/** The hour the summer sky shows: the real one, the morning, the afternoon, the evening, or the night. */
+private val TimeChoices: List<Pair<Float?, Int>> = listOf(
     null to R.string.debug_time_now,
-    false to R.string.debug_time_day,
-    true to R.string.debug_time_night,
+    8f to R.string.debug_time_morning,
+    13f to R.string.debug_time_afternoon,
+    18f to R.string.debug_time_evening,
+    22f to R.string.debug_time_night,
 )
 
 /** Each look of the year, by a month that has it. */
