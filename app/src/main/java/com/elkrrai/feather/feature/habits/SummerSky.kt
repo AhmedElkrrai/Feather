@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import com.elkrrai.feather.ui.brand.rememberBirdMotionAllowed
 import com.elkrrai.feather.ui.theme.DayPhase
 import com.elkrrai.feather.ui.theme.DebugSeason
@@ -315,14 +316,13 @@ private fun DrawScope.drawRain(drops: List<Drop>, seconds: Float, level: Float, 
     }
 }
 
-/** Thirty faint stars that twinkle, in the upper part of the night sky. */
+/** Thirty faint stars that twinkle, in the upper part of the night sky: pin points, half a dp to a dp across, not balls. */
 private fun DrawScope.drawStars(p: Float) {
-    val u = size.width / 200f
     for (k in 0 until 30) {
         val x = ((k * 67) % 200) / 200f * size.width
         val y = ((k * 41) % 170) / 300f * size.height
         val twinkle = 0.35f + 0.45f * abs(sin(TAU * (5f * p + k * 0.173f)))
-        drawCircle(StarWhite.copy(alpha = twinkle * 0.7f), (0.7f + (k % 3) * 0.35f) * u, Offset(x, y))
+        drawCircle(StarWhite.copy(alpha = twinkle * 0.7f), (0.5f + (k % 3) * 0.25f).dp.toPx(), Offset(x, y))
     }
 }
 
