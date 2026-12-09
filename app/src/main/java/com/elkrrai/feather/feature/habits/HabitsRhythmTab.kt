@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -194,21 +195,21 @@ private fun HabitHistoryCard(
             }
             Spacer(Modifier.height(if (tablet) Space.x4 else Space.x3))
             // on a tablet the buttons keep a comfortable size side by side, instead of stretching across the whole card
-            val buttonSize = if (tablet) Modifier.heightIn(min = 52.dp) else Modifier
-            Row(horizontalArrangement = Arrangement.spacedBy(if (tablet) Space.x3 else Space.x2)) {
+            val buttonSize = if (tablet) Modifier.heightIn(min = 68.dp).widthIn(min = 220.dp) else Modifier
+            Row(horizontalArrangement = Arrangement.spacedBy(if (tablet) Space.x4 else Space.x2)) {
                 OutlinedButton(
                     onClick = onOpenWeek,
                     modifier = (if (tablet) Modifier else Modifier.weight(1f)).then(buttonSize),
-                    contentPadding = if (tablet) PaddingValues(horizontal = 28.dp, vertical = 12.dp) else ButtonDefaults.ContentPadding,
+                    contentPadding = if (tablet) PaddingValues(horizontal = 40.dp, vertical = 16.dp) else ButtonDefaults.ContentPadding,
                 ) {
-                    Text(stringResource(R.string.habit_btn_this_week), style = if (tablet) MaterialTheme.typography.titleSmall else LocalTextStyle.current)
+                    Text(stringResource(R.string.habit_btn_this_week), style = if (tablet) MaterialTheme.typography.titleMedium else LocalTextStyle.current)
                 }
                 OutlinedButton(
                     onClick = onOpenOverview,
                     modifier = (if (tablet) Modifier else Modifier.weight(1f)).then(buttonSize),
-                    contentPadding = if (tablet) PaddingValues(horizontal = 28.dp, vertical = 12.dp) else ButtonDefaults.ContentPadding,
+                    contentPadding = if (tablet) PaddingValues(horizontal = 40.dp, vertical = 16.dp) else ButtonDefaults.ContentPadding,
                 ) {
-                    Text(stringResource(R.string.habit_btn_all_time), style = if (tablet) MaterialTheme.typography.titleSmall else LocalTextStyle.current)
+                    Text(stringResource(R.string.habit_btn_all_time), style = if (tablet) MaterialTheme.typography.titleMedium else LocalTextStyle.current)
                 }
             }
         }
