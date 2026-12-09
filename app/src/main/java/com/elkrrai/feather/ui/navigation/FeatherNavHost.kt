@@ -1,12 +1,10 @@
 package com.elkrrai.feather.ui.navigation
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -16,11 +14,8 @@ import com.elkrrai.feather.feature.story.SquirrelStoryScreen
 import com.elkrrai.feather.feature.tasklist.TaskListViewModel
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.currentBackStackEntryAsState
-import com.elkrrai.feather.R
-import com.elkrrai.feather.ui.components.EmptyState
+import com.elkrrai.feather.ui.LocalPermanentMenu
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -72,27 +67,15 @@ fun FeatherNavHost(
     }
 
     val reduceMotion = rememberReduceMotion()
-    // On a tablet (or an unfolded foldable) the task list stays on one side and every other screen opens beside it.
+    // On a tablet (or an unfolded foldable) the menu stays on the side; the main panel shows what the menu picks.
     val configuration = LocalConfiguration.current
     val twoPane = configuration.smallestScreenWidthDp >= TABLET_SMALLEST_DP && configuration.screenWidthDp >= TWO_PANE_MIN_DP
     val backStack by navController.currentBackStackEntryAsState()
     val listEntry = remember(backStack != null) { if (backStack != null) navController.getBackStackEntry<TaskListRoute>() else null }
+    CompositionLocalProvider(LocalPermanentMenu provides (twoPane && listEntry != null)) {
     Row(modifier.fillMaxSize()) {
         if (twoPane && listEntry != null) {
-            Box(Modifier.width((configuration.screenWidthDp * 0.36f).coerceIn(360f, 460f).dp).fillMaxHeight()) {
-                TaskListScreen(
-                    onOpenTask = { taskId -> navController.navigate(TaskEditRoute(taskId)) },
-                    onOpenSearch = { navController.navigate(SearchRoute) },
-                    onOpenTrash = { navController.navigate(TrashRoute) },
-                    onOpenSettings = { navController.navigate(SettingsRoute) },
-                    onOpenRhythm = { navController.navigate(RhythmRoute) },
-                    onOpenHabits = { navController.navigate(HabitsRoute) },
-                    onOpenNest = { navController.navigate(NestRoute) },
-                    // the same model as the menu page reads, so the menu and the list agree
-                    viewModel = hiltViewModel(listEntry),
-                )
-            }
-            VerticalDivider()
+            TabletMenu(navController, listEntry, Modifier.fillMaxHeight())
         }
     NavHost(
         navController = navController,
@@ -104,11 +87,6 @@ fun FeatherNavHost(
         popExitTransition = featherPopExit(reduceMotion),
     ) {
         composable<TaskListRoute> {
-            if (twoPane) {
-                // the list is on the left; this side waits for something to open
-                EmptyState(title = stringResource(R.string.wide_pane_empty))
-                return@composable
-            }
             TaskListScreen(
                 onOpenTask = { taskId -> navController.navigate(TaskEditRoute(taskId)) },
                 onOpenSearch = { navController.navigate(SearchRoute) },
@@ -211,6 +189,7 @@ fun FeatherNavHost(
         composable<ReliabilityRoute> {
             ReliabilityScreen(onBack = { navController.goBack() })
         }
+    }
     }
     }
 }

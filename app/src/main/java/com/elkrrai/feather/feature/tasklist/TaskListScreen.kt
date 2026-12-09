@@ -126,6 +126,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import com.elkrrai.feather.ui.LocalPermanentMenu
 
 @Composable
 fun TaskListScreen(
@@ -266,7 +267,7 @@ fun TaskListScreen(
                 TaskDrawerContent(state = state, actions = drawerActions, nestDot = nestNews, tipsVisible = tipOffers.isNotEmpty())
             }
         },
-        gesturesEnabled = !zen,
+        gesturesEnabled = !zen && !LocalPermanentMenu.current,
         modifier = modifier.pointerInput(Unit) {
             // Any touch is activity: it ends Zen mode and starts the wait again. The touch still goes on to what is under it.
             awaitPointerEventScope {
@@ -646,11 +647,13 @@ fun TaskListContent(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onMenuClick) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_menu),
-                            contentDescription = stringResource(R.string.action_open_menu),
-                        )
+                    if (!LocalPermanentMenu.current) {
+                        IconButton(onClick = onMenuClick) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_menu),
+                                contentDescription = stringResource(R.string.action_open_menu),
+                            )
+                        }
                     }
                 },
                 actions = {

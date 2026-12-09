@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.elkrrai.feather.R
 import com.elkrrai.feather.domain.view.TaskScope
 import com.elkrrai.feather.ui.DisplayPrefs
+import com.elkrrai.feather.ui.LocalPermanentMenu
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 
@@ -87,7 +88,8 @@ fun TaskDrawerContent(
                 modifier = Modifier.weight(1f).padding(vertical = 8.dp),
             )
             // A round, quiet close button: the drawer can be dismissed without reaching for the scrim.
-            FilledTonalIconButton(
+            // (Not on a tablet, where the menu does not go away.)
+            if (!LocalPermanentMenu.current) FilledTonalIconButton(
                 onClick = actions.onClose,
                 modifier = Modifier.size(40.dp),
                 colors = IconButtonDefaults.filledTonalIconButtonColors(

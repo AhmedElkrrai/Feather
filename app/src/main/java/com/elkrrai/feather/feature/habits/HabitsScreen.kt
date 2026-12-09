@@ -97,6 +97,7 @@ import com.elkrrai.feather.domain.view.TaskScope
 import com.elkrrai.feather.feature.tasklist.ConfirmDialog
 import com.elkrrai.feather.feature.tasklist.DrawerActions
 import com.elkrrai.feather.feature.tasklist.TaskDrawerContent
+import com.elkrrai.feather.ui.LocalPermanentMenu
 import com.elkrrai.feather.feature.tasklist.TaskListUiState
 import com.elkrrai.feather.ui.brand.BirdMood
 import com.elkrrai.feather.feature.rhythm.WeekFeatherButton
@@ -215,8 +216,10 @@ internal fun HabitsContent(
             TopAppBar(
                 title = { Text(stringResource(R.string.habits_title), style = MaterialTheme.typography.headlineSmall) },
                 navigationIcon = {
-                    IconButton(onClick = onMenuClick) {
-                        Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.action_open_menu))
+                    if (!LocalPermanentMenu.current) {
+                        IconButton(onClick = onMenuClick) {
+                            Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.action_open_menu))
+                        }
                     }
                 },
             )
