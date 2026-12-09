@@ -1,6 +1,7 @@
 package com.elkrrai.feather.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -41,8 +42,18 @@ fun EmptyState(
 ) {
     if (scene == SceneKind.ClearSkies) {
         // The sky fills the screen, with the sentence written on it near the top.
-        BoxWithConstraints(modifier.fillMaxSize().padding(if (calm) 0.dp else SKY_MARGIN)) {
-            if (maxHeight >= SKY_MIN_HEIGHT) ClearSkiesScene(width = maxWidth, height = maxHeight, fullBleed = calm)
+        BoxWithConstraints(modifier.fillMaxSize().padding(if (calm) 0.dp else SKY_MARGIN), contentAlignment = Alignment.TopCenter) {
+            // on a tablet the sky keeps the shape of a phone's, in the middle, so the owl is not enormous
+            // (and in the calm full-screen mode it is then a rounded picture with a margin, not a strip with square corners)
+            val wide = maxWidth > SKY_MAX_WIDTH
+            val margin = if (calm && wide) SKY_MARGIN else 0.dp
+            val skyWidth = minOf(maxWidth - margin * 2, SKY_MAX_WIDTH)
+            val skyHeight = minOf(maxHeight - margin * 2, skyWidth * SKY_MAX_ASPECT)
+            if (maxHeight >= SKY_MIN_HEIGHT) {
+                Box(Modifier.padding(margin)) {
+                    ClearSkiesScene(width = skyWidth, height = skyHeight, fullBleed = calm && !wide)
+                }
+            }
             if (calm) return@BoxWithConstraints
             Text(
                 text = title,
@@ -118,6 +129,10 @@ fun EmptyState(
 /** The sky of an empty Overdue view leaves this much of the screen's edge, and is left out when shorter than this. */
 private val SKY_MARGIN = 10.dp
 private val SKY_MIN_HEIGHT = 320.dp
+
+/** The sky is never wider than this, nor taller than this many times its width. */
+private val SKY_MAX_WIDTH = 520.dp
+private const val SKY_MAX_ASPECT = 2.2f
 
 /** The nest of hungry chicks leaves this much at the sides, and keeps this much height for its words. */
 private val WIDE_SCENE_MARGIN = 2.dp
