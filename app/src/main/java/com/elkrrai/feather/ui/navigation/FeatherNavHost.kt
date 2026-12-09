@@ -1,5 +1,11 @@
 package com.elkrrai.feather.ui.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -9,6 +15,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elkrrai.feather.feature.story.SquirrelStoryScreen
 import com.elkrrai.feather.feature.tasklist.TaskListViewModel
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.elkrrai.feather.R
+import com.elkrrai.feather.ui.components.EmptyState
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -60,16 +72,43 @@ fun FeatherNavHost(
     }
 
     val reduceMotion = rememberReduceMotion()
+    // On a tablet (or an unfolded foldable) the task list stays on one side and every other screen opens beside it.
+    val configuration = LocalConfiguration.current
+    val twoPane = configuration.smallestScreenWidthDp >= TABLET_SMALLEST_DP && configuration.screenWidthDp >= TWO_PANE_MIN_DP
+    val backStack by navController.currentBackStackEntryAsState()
+    val listEntry = remember(backStack != null) { if (backStack != null) navController.getBackStackEntry<TaskListRoute>() else null }
+    Row(modifier.fillMaxSize()) {
+        if (twoPane && listEntry != null) {
+            Box(Modifier.width((configuration.screenWidthDp * 0.36f).coerceIn(360f, 460f).dp).fillMaxHeight()) {
+                TaskListScreen(
+                    onOpenTask = { taskId -> navController.navigate(TaskEditRoute(taskId)) },
+                    onOpenSearch = { navController.navigate(SearchRoute) },
+                    onOpenTrash = { navController.navigate(TrashRoute) },
+                    onOpenSettings = { navController.navigate(SettingsRoute) },
+                    onOpenRhythm = { navController.navigate(RhythmRoute) },
+                    onOpenHabits = { navController.navigate(HabitsRoute) },
+                    onOpenNest = { navController.navigate(NestRoute) },
+                    // the same model as the menu page reads, so the menu and the list agree
+                    viewModel = hiltViewModel(listEntry),
+                )
+            }
+            VerticalDivider()
+        }
     NavHost(
         navController = navController,
         startDestination = TaskListRoute,
-        modifier = modifier,
+        modifier = Modifier.weight(1f).fillMaxHeight(),
         enterTransition = featherEnter(reduceMotion),
         exitTransition = featherExit(reduceMotion),
         popEnterTransition = featherPopEnter(reduceMotion),
         popExitTransition = featherPopExit(reduceMotion),
     ) {
         composable<TaskListRoute> {
+            if (twoPane) {
+                // the list is on the left; this side waits for something to open
+                EmptyState(title = stringResource(R.string.wide_pane_empty))
+                return@composable
+            }
             TaskListScreen(
                 onOpenTask = { taskId -> navController.navigate(TaskEditRoute(taskId)) },
                 onOpenSearch = { navController.navigate(SearchRoute) },
@@ -173,7 +212,12 @@ fun FeatherNavHost(
             ReliabilityScreen(onBack = { navController.goBack() })
         }
     }
+    }
 }
+
+/** A screen at least this wide is a tablet's, with room for two panes side by side; a phone turned sideways is not (its short side is under 600). */
+private const val TABLET_SMALLEST_DP = 600
+private const val TWO_PANE_MIN_DP = 840
 
 /**
  * Goes back one screen, unless there is none to go back to. A second tap on a back arrow during the

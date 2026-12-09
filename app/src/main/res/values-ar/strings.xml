@@ -1070,4 +1070,5 @@
         <item quantity="many">احتُسب اليوم · %d أخرى إن شئت</item>
         <item quantity="other">احتُسب اليوم · %d أخرى إن شئت</item>
     </plurals>
+    <string name="wide_pane_empty">افتح مهمة أو عادة لتظهر هنا</string>
 </resources>

@@ -933,4 +933,5 @@
         <item quantity="one">Counted today · %d more if you like</item>
         <item quantity="other">Counted today · %d more if you like</item>
     </plurals>
+    <string name="wide_pane_empty">Open a task or a habit to see it here</string>
 </resources>
