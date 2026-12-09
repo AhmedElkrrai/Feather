@@ -52,6 +52,8 @@ enum class SceneKind {
 internal class SceneScope(
     /** How many dp one unit of the 200-unit-wide scene board is. */
     val unit: Dp,
+    /** How many units wide the picture is: 200, or more where the picture is wider than the scale it is drawn at. */
+    val boardWidth: Float,
     val palette: ScenePalette,
     /** The sway of leaves and feathers, in degrees; 0 when nothing moves. */
     val sway: () -> Float,
@@ -75,6 +77,8 @@ internal fun SceneFrame(
     size: Dp,
     modifier: Modifier = Modifier,
     height: Dp = size,
+    /** The width the 200 units of the board are drawn across; a picture wider than this shows more sky, not a bigger bird. */
+    unitWidth: Dp = size,
     risingSun: Boolean = false,
     content: @Composable SceneScope.() -> Unit,
 ) {
@@ -101,9 +105,10 @@ internal fun SceneFrame(
         }
     }
 
-    val scope = remember(size, palette, swayPhase) {
+    val scope = remember(size, unitWidth, palette, swayPhase) {
         SceneScope(
-            unit = size / SCENE_BOARD,
+            unit = unitWidth / SCENE_BOARD,
+            boardWidth = size / (unitWidth / SCENE_BOARD),
             palette = palette,
             sway = { swayDegrees(swayPhase.value) },
             sunRise = { sunRise(sunProgress.value) },
@@ -127,7 +132,7 @@ internal fun SceneFrame(
 @Composable
 internal fun SceneScope.Layer(draw: DrawScope.() -> Unit) {
     Canvas(Modifier.fillMaxSize()) {
-        scale(size.width / SCENE_BOARD, pivot = Offset.Zero) { draw() }
+        scale(unit.toPx(), pivot = Offset.Zero) { draw() }
     }
 }
 

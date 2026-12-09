@@ -3,6 +3,7 @@ package com.elkrrai.feather.feature.habits
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.BoxWithConstraints
+import com.elkrrai.feather.ui.components.BackButton
 import kotlin.math.sin
 import kotlin.math.PI
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -102,9 +103,7 @@ internal fun HabitOverviewContent(
             TopAppBar(
                 title = { Text(habit?.habit?.name.orEmpty(), style = MaterialTheme.typography.headlineSmall, maxLines = 1) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
-                    }
+                    BackButton(onClick = onBack)
                 },
             )
         },

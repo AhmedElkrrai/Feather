@@ -42,17 +42,10 @@ fun EmptyState(
 ) {
     if (scene == SceneKind.ClearSkies) {
         // The sky fills the screen, with the sentence written on it near the top.
-        BoxWithConstraints(modifier.fillMaxSize().padding(if (calm) 0.dp else SKY_MARGIN), contentAlignment = Alignment.TopCenter) {
-            // on a tablet the sky keeps the shape of a phone's, in the middle, so the owl is not enormous
-            // (and in the calm full-screen mode it is then a rounded picture with a margin, not a strip with square corners)
-            val wide = maxWidth > SKY_MAX_WIDTH
-            val margin = if (calm && wide) SKY_MARGIN else 0.dp
-            val skyWidth = minOf(maxWidth - margin * 2, SKY_MAX_WIDTH)
-            val skyHeight = minOf(maxHeight - margin * 2, skyWidth * SKY_MAX_ASPECT)
+        BoxWithConstraints(modifier.fillMaxSize().padding(if (calm) 0.dp else SKY_MARGIN)) {
+            // on a tablet the sky fills the pane, with more of it to see; the owl keeps the size it has on a phone
             if (maxHeight >= SKY_MIN_HEIGHT) {
-                Box(Modifier.padding(margin)) {
-                    ClearSkiesScene(width = skyWidth, height = skyHeight, fullBleed = calm && !wide)
-                }
+                ClearSkiesScene(width = maxWidth, height = maxHeight, fullBleed = calm, scaleWidth = minOf(maxWidth, SKY_MAX_WIDTH))
             }
             if (calm) return@BoxWithConstraints
             Text(
@@ -130,9 +123,8 @@ fun EmptyState(
 private val SKY_MARGIN = 10.dp
 private val SKY_MIN_HEIGHT = 320.dp
 
-/** The sky is never wider than this, nor taller than this many times its width. */
-private val SKY_MAX_WIDTH = 520.dp
-private const val SKY_MAX_ASPECT = 2.2f
+/** The owl, clouds and hills are drawn at the size they have on a sky this wide, however wide the sky is. */
+private val SKY_MAX_WIDTH = 420.dp
 
 /** The nest of hungry chicks leaves this much at the sides, and keeps this much height for its words. */
 private val WIDE_SCENE_MARGIN = 2.dp

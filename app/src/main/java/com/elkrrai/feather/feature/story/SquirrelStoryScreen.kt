@@ -63,6 +63,7 @@ import com.elkrrai.feather.domain.habit.storyChapterOpen
 import com.elkrrai.feather.domain.habit.storyStartChapter
 import com.elkrrai.feather.domain.habit.storyWeeksFor
 import com.elkrrai.feather.ui.brand.rememberBirdMotionAllowed
+import com.elkrrai.feather.ui.components.BackButton
 import com.elkrrai.feather.ui.theme.DayPhase
 import com.elkrrai.feather.ui.theme.NestShapes
 import com.elkrrai.feather.ui.theme.Space
@@ -100,9 +101,7 @@ internal fun SquirrelStoryContent(bestWeeksMet: Int?, onBack: () -> Unit, modifi
             TopAppBar(
                 title = { Text(stringResource(R.string.squirrel_title), style = MaterialTheme.typography.headlineSmall) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
-                    }
+                    BackButton(onClick = onBack)
                 },
             )
         },

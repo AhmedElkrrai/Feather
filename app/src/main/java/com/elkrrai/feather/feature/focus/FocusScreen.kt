@@ -69,6 +69,7 @@ import com.elkrrai.feather.reminders.SettingsIntents
 import com.elkrrai.feather.reminders.startActivitySafely
 import com.elkrrai.feather.ui.brand.BirdIllustration
 import com.elkrrai.feather.ui.brand.BirdMood
+import com.elkrrai.feather.ui.components.BackButton
 import com.elkrrai.feather.ui.theme.Space
 
 /** The focus timer of one task: pick the length, start, and the owl keeps you company. */
@@ -177,12 +178,7 @@ internal fun FocusContent(
             TopAppBar(
                 title = { Text(stringResource(R.string.focus_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
+                    BackButton(onClick = onBack)
                 },
             )
         },

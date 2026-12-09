@@ -15,12 +15,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -44,6 +47,7 @@ import com.elkrrai.feather.domain.habit.HabitState
 import com.elkrrai.feather.domain.habit.history
 import com.elkrrai.feather.domain.habit.overview
 import com.elkrrai.feather.domain.habit.weeksMetInARow
+import com.elkrrai.feather.ui.LocalPermanentMenu
 import com.elkrrai.feather.ui.brand.BirdMood
 import com.elkrrai.feather.ui.components.EmptyState
 import com.elkrrai.feather.ui.theme.Space
@@ -121,6 +125,8 @@ private fun HabitHistoryCard(
     onOpenTree: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    // on a tablet the card is taller, its bars higher and its buttons roomier
+    val tablet = LocalPermanentMenu.current
     val weeks = state.history(weekStart, WEEKS_SHOWN)
     val existed = weeks.filter { it.goal != null }
     val met = existed.count { it.met }
@@ -134,7 +140,7 @@ private fun HabitHistoryCard(
         color = scheme.surfaceContainer,
         modifier = Modifier.border(androidx.compose.foundation.BorderStroke(1.dp, scheme.outlineVariant), RoundedCornerShape(20.dp)),
     ) {
-        Column(Modifier.padding(Space.x4)) {
+        Column(Modifier.padding(if (tablet) Space.x6 else Space.x4)) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
                     Text(text = state.habit.name, style = MaterialTheme.typography.titleMedium)
@@ -156,12 +162,13 @@ private fun HabitHistoryCard(
             Canvas(
                 Modifier
                     .fillMaxWidth()
-                    .height(56.dp)
+                    .height(if (tablet) 128.dp else 56.dp)
                     .semantics { contentDescription = summary },
             ) {
                 val gap = 6.dp.toPx()
                 val barWidth = (size.width - gap * (weeks.size - 1)) / weeks.size
-                val radius = CornerRadius(barWidth / 3f)
+                // on a tablet the bars are much wider, so their corners stay a fixed size instead of swelling into blobs
+                val radius = CornerRadius(if (tablet) minOf(barWidth / 3f, 10.dp.toPx()) else barWidth / 3f)
                 weeks.forEachIndexed { index, week ->
                     val x = index * (barWidth + gap)
                     if (week.goal == null) return@forEachIndexed
@@ -185,13 +192,23 @@ private fun HabitHistoryCard(
                     color = scheme.onSurfaceVariant,
                 )
             }
-            Spacer(Modifier.height(Space.x3))
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
-                OutlinedButton(onClick = onOpenWeek, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.habit_btn_this_week))
+            Spacer(Modifier.height(if (tablet) Space.x4 else Space.x3))
+            // on a tablet the buttons keep a comfortable size side by side, instead of stretching across the whole card
+            val buttonSize = if (tablet) Modifier.heightIn(min = 52.dp) else Modifier
+            Row(horizontalArrangement = Arrangement.spacedBy(if (tablet) Space.x3 else Space.x2)) {
+                OutlinedButton(
+                    onClick = onOpenWeek,
+                    modifier = (if (tablet) Modifier else Modifier.weight(1f)).then(buttonSize),
+                    contentPadding = if (tablet) PaddingValues(horizontal = 28.dp, vertical = 12.dp) else ButtonDefaults.ContentPadding,
+                ) {
+                    Text(stringResource(R.string.habit_btn_this_week), style = if (tablet) MaterialTheme.typography.titleSmall else LocalTextStyle.current)
                 }
-                OutlinedButton(onClick = onOpenOverview, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.habit_btn_all_time))
+                OutlinedButton(
+                    onClick = onOpenOverview,
+                    modifier = (if (tablet) Modifier else Modifier.weight(1f)).then(buttonSize),
+                    contentPadding = if (tablet) PaddingValues(horizontal = 28.dp, vertical = 12.dp) else ButtonDefaults.ContentPadding,
+                ) {
+                    Text(stringResource(R.string.habit_btn_all_time), style = if (tablet) MaterialTheme.typography.titleSmall else LocalTextStyle.current)
                 }
             }
         }

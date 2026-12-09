@@ -71,6 +71,7 @@ import com.elkrrai.feather.domain.habit.treeSeed
 import com.elkrrai.feather.domain.habit.treeShape
 import com.elkrrai.feather.domain.habit.weekStartOf
 import com.elkrrai.feather.ui.brand.rememberBirdMotionAllowed
+import com.elkrrai.feather.ui.components.BackButton
 import com.elkrrai.feather.ui.firstDayOfWeek
 import com.elkrrai.feather.ui.rememberLowEndMode
 import com.elkrrai.feather.ui.rememberReduceMotion
@@ -120,9 +121,7 @@ internal fun HabitTreeContent(
             TopAppBar(
                 title = { Text(habit?.habit?.name.orEmpty(), style = MaterialTheme.typography.headlineSmall, maxLines = 1) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
-                    }
+                    BackButton(onClick = onBack)
                 },
             )
         },

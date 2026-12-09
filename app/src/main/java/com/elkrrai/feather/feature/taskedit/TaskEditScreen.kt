@@ -93,6 +93,7 @@ import com.elkrrai.feather.feature.tags.ParentDialog
 import com.elkrrai.feather.feature.tasklist.NameDialog
 import com.elkrrai.feather.reminders.ReminderHealth
 import com.elkrrai.feather.reminders.startActivitySafely
+import com.elkrrai.feather.ui.components.BackButton
 import com.elkrrai.feather.ui.components.CardDivider
 import com.elkrrai.feather.ui.components.CardRow
 import com.elkrrai.feather.ui.components.DurationDialog
@@ -261,13 +262,7 @@ fun TaskEditContent(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = actions.onBack) {
-                        // The drawable is autoMirrored, so the arrow flips in RTL languages.
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
+                    BackButton(onClick = actions.onBack)
                 },
                 actions = {
                     // Focus is for the open tasks of today only.

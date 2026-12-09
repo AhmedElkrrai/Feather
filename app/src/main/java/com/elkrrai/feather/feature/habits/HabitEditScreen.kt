@@ -65,6 +65,7 @@ import com.elkrrai.feather.domain.habit.HabitKind
 import com.elkrrai.feather.domain.habit.MAX_DAILY_TARGET
 import com.elkrrai.feather.domain.habit.MAX_STAGES
 import com.elkrrai.feather.domain.habit.StageMode
+import com.elkrrai.feather.ui.components.BackButton
 import com.elkrrai.feather.ui.components.CardDivider
 import com.elkrrai.feather.ui.components.CardRow
 import com.elkrrai.feather.ui.components.FieldSection
@@ -177,9 +178,7 @@ internal fun HabitEditContent(
             TopAppBar(
                 title = { Text(stringResource(if (state.isNew) R.string.habit_new else R.string.habit_edit)) },
                 navigationIcon = {
-                    IconButton(onClick = actions.onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
-                    }
+                    BackButton(onClick = actions.onBack)
                 },
                 actions = {
                     TextButton(onClick = actions.onSave, enabled = state.canSave) { Text(stringResource(R.string.action_save)) }

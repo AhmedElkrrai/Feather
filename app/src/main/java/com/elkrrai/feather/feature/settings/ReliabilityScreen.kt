@@ -42,6 +42,7 @@ import com.elkrrai.feather.R
 import com.elkrrai.feather.reminders.ReminderHealth
 import com.elkrrai.feather.reminders.SettingsIntents
 import com.elkrrai.feather.reminders.startActivitySafely
+import com.elkrrai.feather.ui.components.BackButton
 import com.elkrrai.feather.ui.components.rememberReminderHealth
 import kotlinx.coroutines.launch
 import androidx.compose.ui.text.style.TextAlign
@@ -112,13 +113,7 @@ fun ReliabilityContent(
             TopAppBar(
                 title = { Text(stringResource(R.string.reliability_title)) },
                 navigationIcon = {
-                    IconButton(onClick = actions.onBack) {
-                        // The drawable is autoMirrored, so the arrow flips in RTL languages.
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
+                    BackButton(onClick = actions.onBack)
                 },
             )
         },

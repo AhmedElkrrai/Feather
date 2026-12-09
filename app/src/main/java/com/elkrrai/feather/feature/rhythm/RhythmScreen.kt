@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import com.elkrrai.feather.ui.components.BackButton
 import com.elkrrai.feather.ui.components.SegmentedSwitch
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -169,9 +170,7 @@ fun RhythmContent(
                 TopAppBar(
                     title = { Text(stringResource(R.string.rhythm_screen_title), style = MaterialTheme.typography.headlineSmall) },
                     navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
-                        }
+                        BackButton(onClick = onBack)
                     },
                     actions = {
                         // the squirrel family's story, on the habits tab: a face a day from those the story has reached

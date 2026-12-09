@@ -33,6 +33,7 @@ import com.elkrrai.feather.domain.model.Task
 import com.elkrrai.feather.domain.repository.TRASH_RETENTION_DAYS
 import com.elkrrai.feather.feature.tasklist.ConfirmDialog
 import com.elkrrai.feather.ui.brand.BirdMood
+import com.elkrrai.feather.ui.components.BackButton
 import com.elkrrai.feather.ui.components.EmptyState
 import com.elkrrai.feather.ui.components.MenuAction
 import com.elkrrai.feather.ui.components.OverflowButton
@@ -75,13 +76,7 @@ fun TrashContent(
             TopAppBar(
                 title = { Text(stringResource(R.string.trash)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        // The drawable is autoMirrored, so the arrow flips in RTL languages.
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
+                    BackButton(onClick = onBack)
                 },
                 actions = {
                     if (state.tasks.isNotEmpty()) {

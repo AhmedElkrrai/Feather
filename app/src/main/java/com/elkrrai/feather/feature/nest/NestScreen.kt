@@ -60,6 +60,7 @@ import com.elkrrai.feather.domain.nest.NestStyle
 import com.elkrrai.feather.domain.nest.progress
 import com.elkrrai.feather.ui.brand.scenes.NestScene
 import com.elkrrai.feather.ui.brand.scenes.pictureRes
+import com.elkrrai.feather.ui.components.BackButton
 import com.elkrrai.feather.ui.components.SegmentedSwitch
 import com.elkrrai.feather.ui.theme.DayPhase
 import com.elkrrai.feather.ui.theme.NestShapes
@@ -131,9 +132,7 @@ fun NestContent(
                 TopAppBar(
                     title = { Text(stringResource(R.string.nest_title), style = MaterialTheme.typography.headlineSmall) },
                     navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
-                        }
+                        BackButton(onClick = onBack)
                     },
                 )
                 Box(Modifier.fillMaxWidth().padding(start = Space.x4, end = Space.x4, bottom = Space.x3)) {

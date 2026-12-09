@@ -38,6 +38,7 @@ import com.elkrrai.feather.R
 import com.elkrrai.feather.domain.model.Task
 import com.elkrrai.feather.feature.tasklist.TaskRow
 import com.elkrrai.feather.ui.brand.scenes.SceneKind
+import com.elkrrai.feather.ui.components.BackButton
 import com.elkrrai.feather.ui.components.EmptyState
 import com.elkrrai.feather.ui.components.FeatherConfettiOverlay
 import com.elkrrai.feather.ui.components.rememberConfettiController
@@ -106,13 +107,7 @@ fun SearchContent(
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            // The drawable is autoMirrored, so the arrow flips in RTL languages.
-                            Icon(
-                                painter = painterResource(R.drawable.ic_arrow_back),
-                                contentDescription = stringResource(R.string.action_back),
-                            )
-                        }
+                        BackButton(onClick = onBack)
                     },
                     actions = {
                         if (state.query.isNotBlank()) {

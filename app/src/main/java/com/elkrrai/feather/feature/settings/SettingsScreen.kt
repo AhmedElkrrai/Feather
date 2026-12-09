@@ -3,6 +3,7 @@ package com.elkrrai.feather.feature.settings
 import androidx.compose.ui.text.style.TextAlign
 import com.elkrrai.feather.feature.rhythm.WeeklyFeatherView
 import com.elkrrai.feather.feature.rhythm.DebugFeather
+import com.elkrrai.feather.ui.components.BackButton
 import com.elkrrai.feather.ui.theme.DebugSeason
 import com.elkrrai.feather.domain.rhythm.WeeklyFeather
 import androidx.compose.material3.FilterChip
@@ -322,13 +323,7 @@ fun SettingsContent(
             TopAppBar(
                 title = { Text(stringResource(page.titleRes)) },
                 navigationIcon = {
-                    IconButton(onClick = { if (page == SettingsPage.Home) onBack() else page = SettingsPage.Home }) {
-                        // The drawable is autoMirrored, so the arrow flips in RTL languages.
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
+                    BackButton(onClick = { if (page == SettingsPage.Home) onBack() else page = SettingsPage.Home })
                 },
             )
         },

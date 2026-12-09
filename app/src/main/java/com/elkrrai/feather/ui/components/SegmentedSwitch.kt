@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import com.elkrrai.feather.ui.LocalPermanentMenu
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -33,6 +34,8 @@ fun SegmentedSwitch(
     lit: (Int) -> Pair<Color, Color>? = { null },
 ) {
     val scheme = MaterialTheme.colorScheme
+    // on a tablet the options are bigger: larger text and a taller target
+    val tablet = LocalPermanentMenu.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -47,7 +50,7 @@ fun SegmentedSwitch(
             Text(
                 text = label,
                 textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyMedium,
+                style = if (tablet) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
                 fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
                 color = when {
                     on -> own?.second ?: scheme.primary
@@ -59,7 +62,7 @@ fun SegmentedSwitch(
                     .clip(CircleShape)
                     .background(if (on) own?.first ?: scheme.primary.copy(alpha = 0.16f) else Color.Transparent)
                     .selectable(selected = on, enabled = enabled(index), role = Role.Tab, onClick = { onSelect(index) })
-                    .padding(vertical = 8.dp),
+                    .padding(vertical = if (tablet) 16.dp else 8.dp),
             )
         }
     }

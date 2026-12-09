@@ -61,6 +61,7 @@ import com.elkrrai.feather.domain.model.possibleParentsOf
 import com.elkrrai.feather.feature.tasklist.ConfirmDialog
 import com.elkrrai.feather.feature.tasklist.NameDialog
 import com.elkrrai.feather.ui.brand.scenes.SceneKind
+import com.elkrrai.feather.ui.components.BackButton
 import com.elkrrai.feather.ui.components.EmptyState
 import com.elkrrai.feather.ui.components.MenuAction
 import com.elkrrai.feather.ui.components.OverflowButton
@@ -118,12 +119,7 @@ fun TagsContent(
             TopAppBar(
                 title = { Text(stringResource(R.string.tags_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
+                    BackButton(onClick = onBack)
                 },
             )
         },

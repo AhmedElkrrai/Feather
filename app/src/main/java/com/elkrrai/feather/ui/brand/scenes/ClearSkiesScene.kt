@@ -58,14 +58,16 @@ import kotlin.math.sin
  * the middle, wings down.
  */
 @Composable
-internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifier, fullBleed: Boolean = false) =
-    SceneFrame(width, modifier, height = height) {
+internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifier, fullBleed: Boolean = false, scaleWidth: Dp = width) =
+    SceneFrame(width, modifier, height = height, unitWidth = scaleWidth) {
         val p = palette
         val moving = rememberBirdMotionAllowed()
         // filling a whole screen, the picture has square corners
         val radius = if (fullBleed) 0f else PANEL_RADIUS
         // the board is 200 units wide and this many tall
         val boardHeight = height / unit
+        // wider than the 200 units of a phone's: a wide picture shows more sky, with the owl, clouds and hills the same size
+        val wideness = boardWidth / SCENE_BOARD
         // the sky is the one of the time of day, as on Today: dawn, day, dusk or night, with the moon at night
         val phase = remember { dayPhaseFor(LocalTime.now()) }
         val (skyTop, skyBottom) = skyOf(phase)
@@ -77,15 +79,15 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
         val cloudColor = if (night) Color(0xFF3B5668) else Color.White.copy(alpha = 0.96f)
         val flight = rememberFlight(moving)
         val restY = REST_HEIGHT * boardHeight
-        val cloudSpan = SCENE_BOARD + 2f * CLOUD_MARGIN
+        val cloudSpan = boardWidth + 2f * CLOUD_MARGIN
 
         val panel = Path().apply {
-            addRoundRect(RoundRect(0f, 0f, SCENE_BOARD, boardHeight, CornerRadius(radius)))
+            addRoundRect(RoundRect(0f, 0f, boardWidth, boardHeight, CornerRadius(radius)))
         }
         Layer {
             clipPath(panel) {
                 drawRect(Brush.verticalGradient(listOf(skyTop, skyBottom), startY = 0f, endY = boardHeight))
-                if (night) drawMoon(p, Offset(146f, skyBodyY - 14f), 28f)
+                if (night) drawMoon(p, Offset(146f * wideness, skyBodyY - 14f), 28f)
             }
         }
         // the sun turns slowly behind the clouds: the bright one by day and dawn, the dark one at dusk
@@ -95,7 +97,7 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
                 contentDescription = null,
                 contentScale = ContentScale.FillBounds,
                 modifier = Modifier
-                    .offset(x = unit * (SUN_X - SUN_SIZE / 2f), y = unit * (skyBodyY - SUN_SIZE / 2f))
+                    .offset(x = unit * (SUN_X * wideness - SUN_SIZE / 2f), y = unit * (skyBodyY - SUN_SIZE / 2f))
                     .size(unit * SUN_SIZE)
                     .graphicsLayer { rotationZ = flight.sunTurn % 360f },
             )
@@ -104,22 +106,22 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
             clipPath(panel) {
                 // the far clouds, small and slow
                 val farPhase = flight.distance * FAR_CLOUD_SPEED / cloudSpan
-                drawDriftingCloud(p, cloudColor, Offset(150f, 0.38f * boardHeight), 0.7f, farPhase)
-                drawDriftingCloud(p, cloudColor, Offset(36f, 0.56f * boardHeight), 0.7f, farPhase)
+                drawDriftingCloud(p, cloudColor, Offset(150f * wideness, 0.38f * boardHeight), 0.7f, farPhase, cloudSpan)
+                drawDriftingCloud(p, cloudColor, Offset(36f * wideness, 0.56f * boardHeight), 0.7f, farPhase, cloudSpan)
             }
         }
         // two rows of hills, the far one higher up and slower; on the light sky they are paler
-        HillStrip(boardHeight, radius, R.drawable.hills_far, { flight.distance * FAR_HILLS_SPEED / (2f * SCENE_BOARD) }, FAR_HILLS_LIFT, if (night) 0.8f else if (hazy) 0.6f else 0.4f)
-        HillStrip(boardHeight, radius, R.drawable.hills_near, { flight.distance * NEAR_HILLS_SPEED / (2f * SCENE_BOARD) }, 0f, if (night) 1f else if (hazy) 0.8f else 0.55f)
+        HillStrip(boardWidth, boardHeight, radius, R.drawable.hills_far, { flight.distance * FAR_HILLS_SPEED / (2f * SCENE_BOARD) }, FAR_HILLS_LIFT, if (night) 0.8f else if (hazy) 0.6f else 0.4f)
+        HillStrip(boardWidth, boardHeight, radius, R.drawable.hills_near, { flight.distance * NEAR_HILLS_SPEED / (2f * SCENE_BOARD) }, 0f, if (night) 1f else if (hazy) 0.8f else 0.55f)
         // The owl is boxed where it rests in the middle of the sky and moved from there by the
         // flight: forward in a burst, up and down on its wave, tipped with it.
-        Box(Modifier.size(unit * SCENE_BOARD, unit * boardHeight).clip(RoundedCornerShape(unit * radius))) {
+        Box(Modifier.size(unit * boardWidth, unit * boardHeight).clip(RoundedCornerShape(unit * radius))) {
             SideOwlFlight(
                 flap = { flight.flap },
                 fold = { flight.fold },
                 modifier = Modifier
                     .offset(
-                        x = unit * (SCENE_BOARD / 2f - OWL_ART_CENTRE_X * OWL_SIDE),
+                        x = unit * (boardWidth / 2f - OWL_ART_CENTRE_X * OWL_SIDE),
                         y = unit * (restY - OWL_ART_CENTRE_Y * OWL_SIDE),
                     )
                     .size(unit * OWL_SIDE)
@@ -135,12 +137,12 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
             clipPath(panel) {
                 // the near clouds, larger and quicker, pass in front of the sky and the hills
                 val nearPhase = flight.distance * NEAR_CLOUD_SPEED / cloudSpan
-                drawDriftingCloud(p, cloudColor, Offset(70f, 0.74f * boardHeight), 1.1f, nearPhase)
-                drawDriftingCloud(p, cloudColor, Offset(170f, 0.14f * boardHeight), 1f, nearPhase)
+                drawDriftingCloud(p, cloudColor, Offset(70f * wideness, 0.74f * boardHeight), 1.1f, nearPhase, cloudSpan)
+                drawDriftingCloud(p, cloudColor, Offset(170f * wideness, 0.14f * boardHeight), 1f, nearPhase, cloudSpan)
             }
             drawRoundRect(
                 p.ink.copy(alpha = 0.12f),
-                size = Size(SCENE_BOARD, boardHeight),
+                size = Size(boardWidth, boardHeight),
                 cornerRadius = CornerRadius(radius),
                 style = Stroke(1.2f),
             )
@@ -248,8 +250,7 @@ private fun skyOf(phase: DayPhase): Pair<Color, Color> = when (phase) {
  * A cloud drifting left once across the picture for each [phase] of 0 to 1, coming back in from the
  * right: [start] is where it is at a phase of 0.
  */
-private fun DrawScope.drawDriftingCloud(p: ScenePalette, color: Color, start: Offset, size: Float, phase: Float) {
-    val span = SCENE_BOARD + 2f * CLOUD_MARGIN
+private fun DrawScope.drawDriftingCloud(p: ScenePalette, color: Color, start: Offset, size: Float, phase: Float, span: Float) {
     val travelled = (start.x + CLOUD_MARGIN - phase * span) % span
     val x = (if (travelled < 0f) travelled + span else travelled) - CLOUD_MARGIN
     val center = Offset(x, start.y)
@@ -264,9 +265,11 @@ private fun DrawScope.drawDriftingCloud(p: ScenePalette, color: Color, start: Of
  * sky has corners of [radius] units.
  */
 @Composable
-private fun SceneScope.HillStrip(boardHeight: Float, radius: Float, drawable: Int, phase: () -> Float, lift: Float, alpha: Float) {
-    Box(Modifier.size(unit * SCENE_BOARD, unit * boardHeight).clip(RoundedCornerShape(unit * radius))) {
-        for (tile in 0..2) {
+private fun SceneScope.HillStrip(boardWidth: Float, boardHeight: Float, radius: Float, drawable: Int, phase: () -> Float, lift: Float, alpha: Float) {
+    Box(Modifier.size(unit * boardWidth, unit * boardHeight).clip(RoundedCornerShape(unit * radius))) {
+        // a wider sky needs more tiles to stay covered; each tile is as wide as a phone's sky
+        val lastTile = 1 + kotlin.math.ceil(boardWidth / SCENE_BOARD).toInt()
+        for (tile in 0..lastTile) {
             Image(
                 painter = painterResource(drawable),
                 contentDescription = null,

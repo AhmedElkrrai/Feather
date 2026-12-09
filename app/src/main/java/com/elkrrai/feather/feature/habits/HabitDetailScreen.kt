@@ -1,5 +1,6 @@
 package com.elkrrai.feather.feature.habits
 
+import com.elkrrai.feather.ui.components.BackButton
 import java.time.format.TextStyle
 import com.elkrrai.feather.domain.habit.stagesDoneOn
 import com.elkrrai.feather.domain.habit.stagesFor
@@ -97,9 +98,7 @@ internal fun HabitDetailContent(
             TopAppBar(
                 title = { Text(habit?.habit?.name.orEmpty(), style = MaterialTheme.typography.headlineSmall, maxLines = 1) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
-                    }
+                    BackButton(onClick = onBack)
                 },
             )
         },
