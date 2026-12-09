@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.elkrrai.feather.R
 import com.elkrrai.feather.ui.DisplayPrefs
@@ -107,7 +108,7 @@ fun FeatherSnackbar(data: SnackbarData, modifier: Modifier = Modifier) {
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .fillMaxWidth()
             .clip(shape)
-            .clickable(onClick = data::dismiss),
+            .clickable(role = Role.Button, onClick = data::dismiss),
     ) {
         Box {
             Row(
@@ -142,7 +143,7 @@ fun FeatherSnackbar(data: SnackbarData, modifier: Modifier = Modifier) {
                         color = scheme.secondary,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable(onClick = data::performAction)
+                            .clickable(role = Role.Button, onClick = data::performAction)
                             .padding(horizontal = 4.dp, vertical = 6.dp),
                     )
                 }

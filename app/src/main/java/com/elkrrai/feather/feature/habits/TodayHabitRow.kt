@@ -63,6 +63,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
@@ -231,7 +232,7 @@ private fun HabitTodayRow(
     val finish by rememberUpdatedState(onFinish)
     val markDone = stringResource(R.string.habit_today_mark_done)
     val gesture = if (amountHabit) {
-        Modifier.clickable(onClick = onPickAmount)
+        Modifier.clickable(role = Role.Button, onClick = onPickAmount)
     } else {
         Modifier.pointerInput(row.id, done) {
             if (done) return@pointerInput
@@ -471,7 +472,7 @@ private fun StageChip(name: String, state: StageState, leaf: Color, onClick: () 
                 )
             }
             .semantics { contentDescription = description }
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 9.dp, vertical = 4.dp),
     ) {
         Dot(filled = state == StageState.DONE, color = if (state == StageState.DONE) leaf else content)
@@ -511,7 +512,7 @@ private fun ChecklistLine(name: String, time: String?, checked: Boolean, leaf: C
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 6.dp),
     ) {
         Box(
             Modifier

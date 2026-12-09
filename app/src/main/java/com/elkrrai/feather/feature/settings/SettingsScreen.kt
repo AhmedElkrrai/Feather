@@ -861,7 +861,7 @@ private fun CategoryRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -923,7 +923,7 @@ internal fun SettingsRow(
     Column(
         modifier = modifier
             .alpha(if (enabled) 1f else 0.38f)
-            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(if (enabled) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
     ) {
         if (!first) HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.5f))
         Row(

@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -298,7 +299,7 @@ private fun LogRow(amount: Int, time: String, onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(19.dp),
         color = insetColor(),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
     ) {
         Row(
             Modifier.heightIn(min = 76.dp).padding(start = 19.dp, end = 23.dp, top = 10.dp, bottom = 10.dp),
@@ -342,7 +343,7 @@ private fun DashedButton(label: String, onClick: () -> Unit) {
                     style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
                 )
             }
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = Space.x3),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
@@ -359,7 +360,7 @@ private fun QuickChip(label: String, selected: Boolean, onClick: () -> Unit) {
         shape = CircleShape,
         color = insetColor(),
         border = BorderStroke(1.dp, if (selected) scheme.primary else scheme.outlineVariant),
-        modifier = Modifier.heightIn(min = 32.dp).clickable(onClick = onClick),
+        modifier = Modifier.heightIn(min = 32.dp).clickable(role = Role.Button, onClick = onClick),
     ) {
         Box(Modifier.padding(horizontal = Space.x3, vertical = Space.x1), contentAlignment = Alignment.Center) {
             Text(label, style = SmallText.copy(fontWeight = FontWeight.Bold), color = if (selected) scheme.primary else scheme.onSurface)

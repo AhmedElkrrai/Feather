@@ -913,7 +913,7 @@ private fun PickerRow(label: String, enabled: Boolean, onClick: () -> Unit) {
         },
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(vertical = 14.dp),
     )
 }
