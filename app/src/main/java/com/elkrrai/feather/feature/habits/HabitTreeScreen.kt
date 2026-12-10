@@ -354,6 +354,8 @@ private fun Tree(
             modifier = Modifier.fillMaxSize(),
         )
         Moths(enabled = spring && !asleep, lightPage = lightPage, modifier = Modifier.fillMaxSize())
+        // and now and then the owl flies past
+        NightOwl(enabled = spring && !asleep, lightPage = lightPage, modifier = Modifier.fillMaxSize())
         if (snow != null && !asleep) {
             if (storm) LightningGlow(lightning, lightPage, Modifier.fillMaxSize())
             Snowfall(snow, habitSeed, if (lightPage) DayFlake else SnowWhite, Modifier.fillMaxSize())
