@@ -332,7 +332,8 @@ internal fun HabitsContent(
                     }
                     if (paused.isNotEmpty()) {
                         item(key = "paused") { SectionTitle(stringResource(R.string.habit_section_paused, paused.size)) }
-                        items(paused, key = { it.habit.id }) { state ->
+                        // not the bare id: the cards are a copy that follows a moment later, so for a frame a habit can be in both
+                        items(paused, key = { "paused-" + it.habit.id }) { state ->
                             val until = state.pauseOn(today)?.until
                             RestingRow(
                                 name = state.habit.name,
@@ -350,7 +351,7 @@ internal fun HabitsContent(
                     }
                     if (completed.isNotEmpty()) {
                         item(key = "completed") { SectionTitle(stringResource(R.string.habit_section_completed, completed.size)) }
-                        items(completed, key = { it.habit.id }) { state ->
+                        items(completed, key = { "completed-" + it.habit.id }) { state ->
                             RestingRow(
                                 name = state.habit.name,
                                 detail = state.pauseOn(today)?.let { stringResource(R.string.habit_finished_on, habitDate(it.from)) }.orEmpty(),
