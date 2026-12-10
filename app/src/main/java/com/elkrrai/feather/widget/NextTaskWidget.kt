@@ -2,6 +2,8 @@ package com.elkrrai.feather.widget
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -52,23 +54,29 @@ class NextTaskWidget : GlanceAppWidget() {
         val localized = context.withAppLocale()
         val locale = localized.resources.configuration.locales[0]
 
-        val next = entry.taskRepository().getActiveTasks()
-            .filter { !it.isCompleted }
-            .sortedWith(TaskSort.DUE_DATE.comparator())
-            .firstOrNull()
-        val phase = dayPhaseFor(now)
-        val mood = when {
-            next == null -> BirdMood.HAPPY
-            phase == DayPhase.Night -> BirdMood.SLEEPING
-            else -> BirdMood.IDLE
-        }
-        val due = next?.let { dueLabel(localized, it, today, locale) }.orEmpty()
-        val heading = localized.getString(R.string.widget_next_heading)
-        val empty = localized.getString(R.string.widget_next_empty)
-        val intent = next?.let { openTaskIntent(localized, it.id) }
-        val onSky = WidgetColors.onSky(phase)
+        // Read once for the first frame, then followed from inside the content: while a widget's session
+        // is alive, an update only recomposes it and does not run this function again.
+        val repository = entry.taskRepository()
+        val first = repository.getActiveTasks()
+        val changes = repository.observeTasks()
 
         provideContent {
+            val all by changes.collectAsState(first)
+            val next = all
+                .filter { !it.isCompleted }
+                .sortedWith(TaskSort.DUE_DATE.comparator())
+                .firstOrNull()
+            val phase = dayPhaseFor(now)
+            val mood = when {
+                next == null -> BirdMood.HAPPY
+                phase == DayPhase.Night -> BirdMood.SLEEPING
+                else -> BirdMood.IDLE
+            }
+            val due = next?.let { dueLabel(localized, it, today, locale) }.orEmpty()
+            val heading = localized.getString(R.string.widget_next_heading)
+            val empty = localized.getString(R.string.widget_next_empty)
+            val intent = next?.let { openTaskIntent(localized, it.id) }
+            val onSky = WidgetColors.onSky(phase)
             Row(
                 modifier = GlanceModifier
                     .fillMaxSize()

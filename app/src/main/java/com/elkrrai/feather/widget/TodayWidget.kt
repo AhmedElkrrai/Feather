@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -71,36 +73,41 @@ class TodayWidget : GlanceAppWidget() {
         val localized = context.withAppLocale()
         val locale = localized.resources.configuration.locales[0]
 
-        val all = entry.taskRepository().getActiveTasks()
-        val open = all.inScope(TaskScope.Today, today).sortedWith(TaskSort.DUE_DATE.comparator())
-        val zone = ZoneId.systemDefault()
-        val doneToday = all.count { it.completedAt?.atZone(zone)?.toLocalDate() == today }
-        val status = TodayStatus(left = open.size, done = doneToday)
-        val phase = dayPhaseFor(now)
-        val mood = todayBirdMood(status)
-
-        val rows = open.take(MAX_ROWS).map { task ->
-            TodayRow(task.id, task.title, dueLabel(localized, task, today, locale), task.priority)
-        }
-        val greeting = localized.getString(
-            when (greetingFor(now)) {
-                Greeting.Morning -> R.string.greeting_morning
-                Greeting.Afternoon -> R.string.greeting_afternoon
-                Greeting.Evening -> R.string.greeting_evening
-                Greeting.Night -> R.string.greeting_night
-            }
-        )
-        val countLine = when {
-            status.planned == 0 -> localized.getString(R.string.today_nothing_planned)
-            status.left == 0 -> localized.getString(R.string.today_all_done)
-            status.done == 0 -> localized.resources.getQuantityString(R.plurals.today_left, status.left, status.left)
-            else -> localized.resources.getQuantityString(R.plurals.today_left, status.left, status.left) +
-                " · " + localized.getString(R.string.today_done_count, status.done)
-        }
-        val empty = localized.getString(R.string.widget_today_empty)
-        val addLabel = localized.getString(R.string.action_add_task)
+        // Read once for the first frame, then followed from inside the content: while a widget's session
+        // is alive, an update only recomposes it and does not run this function again.
+        val repository = entry.taskRepository()
+        val first = repository.getActiveTasks()
+        val changes = repository.observeTasks()
 
         provideContent {
+            val all by changes.collectAsState(first)
+            val open = all.inScope(TaskScope.Today, today).sortedWith(TaskSort.DUE_DATE.comparator())
+            val zone = ZoneId.systemDefault()
+            val doneToday = all.count { it.completedAt?.atZone(zone)?.toLocalDate() == today }
+            val status = TodayStatus(left = open.size, done = doneToday)
+            val phase = dayPhaseFor(now)
+            val mood = todayBirdMood(status)
+
+            val rows = open.take(MAX_ROWS).map { task ->
+                TodayRow(task.id, task.title, dueLabel(localized, task, today, locale), task.priority)
+            }
+            val greeting = localized.getString(
+                when (greetingFor(now)) {
+                    Greeting.Morning -> R.string.greeting_morning
+                    Greeting.Afternoon -> R.string.greeting_afternoon
+                    Greeting.Evening -> R.string.greeting_evening
+                    Greeting.Night -> R.string.greeting_night
+                }
+            )
+            val countLine = when {
+                status.planned == 0 -> localized.getString(R.string.today_nothing_planned)
+                status.left == 0 -> localized.getString(R.string.today_all_done)
+                status.done == 0 -> localized.resources.getQuantityString(R.plurals.today_left, status.left, status.left)
+                else -> localized.resources.getQuantityString(R.plurals.today_left, status.left, status.left) +
+                    " · " + localized.getString(R.string.today_done_count, status.done)
+            }
+            val empty = localized.getString(R.string.widget_today_empty)
+            val addLabel = localized.getString(R.string.action_add_task)
             TodayContent(localized, phase, greeting, countLine, mood, rows, empty, addLabel)
         }
     }
