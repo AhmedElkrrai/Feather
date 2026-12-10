@@ -487,115 +487,121 @@ private fun TodayScene(status: TodayStatus, phase: DayPhase, flightTrigger: Int,
             .size(SceneWidth, SceneHeight)
             .clearAndSetSemantics { },
     ) {
-        Canvas(Modifier.size(SceneWidth, SceneHeight)) {
-            // Everything below is drawn in dp units on a 150 by 110 board.
-            scale(size.width / 150f, pivot = Offset.Zero) {
-                if (moonness > 0f) {
-                    translateAndScale(124f, 0f, 26f) { drawPath(moonPath, Nest.Cream.copy(alpha = moonness)) }
+        // The pictures are not mirrored, so what is placed on them must not be either: in a
+        // right-to-left language offset() would move the owl and the chick to the branch's other end.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Box(Modifier.size(SceneWidth, SceneHeight)) {
+                Canvas(Modifier.size(SceneWidth, SceneHeight)) {
+                    // Everything below is drawn in dp units on a 150 by 110 board.
+                    scale(size.width / 150f, pivot = Offset.Zero) {
+                        if (moonness > 0f) {
+                            translateAndScale(124f, 0f, 26f) { drawPath(moonPath, Nest.Cream.copy(alpha = moonness)) }
+                        }
+                    }
                 }
-            }
-        }
-        // The sun, in the corner where the moon is: the dark one at dusk. It fades as the moon comes in.
-        if (moonness < 1f) {
-            Image(
-                painter = painterResource(if (phase == DayPhase.Dusk) R.drawable.sun_dusk else R.drawable.sun_day),
-                contentDescription = null,
-                contentScale = ContentScale.FillBounds,
-                alpha = 1f - moonness,
-                modifier = Modifier
-                    .offset(x = SceneWidth * (SUN_CENTER_X - SUN_UNITS / 2f) / 150f, y = SceneWidth * (SUN_CENTER_Y - SUN_UNITS / 2f) / 150f)
-                    .size(SceneWidth * SUN_UNITS / 150f),
-            )
-        }
-        // The branch the owl sits on: its top edge is at about y 96 under the owl's feet.
-        Image(
-            painter = painterResource(R.drawable.perch_branch),
-            contentDescription = null,
-            contentScale = ContentScale.FillBounds,
-            modifier = Modifier
-                .size(SceneWidth, BranchHeight)
-                .offset(y = BranchTop),
-        )
-        Canvas(Modifier.size(SceneWidth, SceneHeight)) {
-            scale(size.width / 150f, pivot = Offset.Zero) {
-                // a leaf on the top twig
-                translateAndScale(126f, 63f, 16f) { drawLeaf(leaf, leafColor, filled = true) }
-                // eggs on the branch, each settled onto its top edge
-                val total = settle.value * EGG_SETTLE_MILLIS
-                repeat(EGGS) { index ->
-                    val t = if (reduceMotion) settle.value else ((total - index * EGG_STAGGER_MILLIS) / EGG_POP_MILLIS).coerceIn(0f, 1f)
-                    if (t > 0f) {
-                        val x = 6f + index * 10.5f
-                        val pop = if (reduceMotion) 1f else EggPop.transform(t)
-                        translateAndScale(x + 5.5f, EggBaseY[index], 1f) {
-                            scale(pop, pop, pivot = Offset.Zero) {
-                                translate(left = -5.5f, top = -14f) { drawEgg(Offset.Zero, alpha = t) }
+                // The sun, in the corner where the moon is: the dark one at dusk. It fades as the moon comes in.
+                if (moonness < 1f) {
+                    Image(
+                        painter = painterResource(if (phase == DayPhase.Dusk) R.drawable.sun_dusk else R.drawable.sun_day),
+                        contentDescription = null,
+                        contentScale = ContentScale.FillBounds,
+                        alpha = 1f - moonness,
+                        modifier = Modifier
+                            .offset(x = SceneWidth * (SUN_CENTER_X - SUN_UNITS / 2f) / 150f, y = SceneWidth * (SUN_CENTER_Y - SUN_UNITS / 2f) / 150f)
+                            .size(SceneWidth * SUN_UNITS / 150f),
+                    )
+                }
+                // The branch the owl sits on: its top edge is at about y 96 under the owl's feet.
+                Image(
+                    painter = painterResource(R.drawable.perch_branch),
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier
+                        .size(SceneWidth, BranchHeight)
+                        .offset(y = BranchTop),
+                )
+                Canvas(Modifier.size(SceneWidth, SceneHeight)) {
+                    scale(size.width / 150f, pivot = Offset.Zero) {
+                        // a leaf on the top twig
+                        translateAndScale(126f, 63f, 16f) { drawLeaf(leaf, leafColor, filled = true) }
+                        // eggs on the branch, each settled onto its top edge
+                        val total = settle.value * EGG_SETTLE_MILLIS
+                        repeat(EGGS) { index ->
+                            val t = if (reduceMotion) settle.value else ((total - index * EGG_STAGGER_MILLIS) / EGG_POP_MILLIS).coerceIn(0f, 1f)
+                            if (t > 0f) {
+                                val x = 6f + index * 10.5f
+                                val pop = if (reduceMotion) 1f else EggPop.transform(t)
+                                translateAndScale(x + 5.5f, EggBaseY[index], 1f) {
+                                    scale(pop, pop, pivot = Offset.Zero) {
+                                        translate(left = -5.5f, top = -14f) { drawEgg(Offset.Zero, alpha = t) }
+                                    }
+                                }
                             }
                         }
                     }
                 }
-            }
-        }
-        BirdIllustration(
-            modifier = Modifier
-                .size(84.dp)
-                // 3 dp lower than the old branch needed: this one rises to the right, and the owl's
-                // far foot would hang in the air.
-                .offset(x = 36.dp, y = 20.dp),
-            mood = mood,
-            flightTrigger = flightTrigger,
-        )
-        // The chick for the habits stands on the branch at the owl's right, in front of the top twig: awake, or asleep with two small z.
-        if (chick != ChickState.NONE) {
-            // An awake chick rocks while a habit is open, more slowly than the owlet in the nest screen; an asleep one breathes slowly, as the sleeping
-            // owl does, and its z float up and fade. All still when bird animations are off or motion is reduced.
-            val moving = rememberBirdMotionAllowed()
-            val asleep = chick == ChickState.ASLEEP
-            val phase = rememberAmbientPhase(if (asleep) periodMillis(BirdMood.SLEEPING) else CHICK_WIGGLE_MILLIS, enabled = moving)
-            Image(
-                painter = painterResource(if (asleep) R.drawable.chick_sleep else R.drawable.chick_2),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .size(ChickWidth, ChickHeight)
-                    .offset(x = SceneWidth * CHICK_X / 150f, y = SceneWidth * CHICK_Y / 150f)
-                    .graphicsLayer {
-                        transformOrigin = TransformOrigin(0.5f, 1f)
-                        if (!moving) return@graphicsLayer
-                        if (asleep) {
-                            val breath = 0.5f - 0.5f * cos(2f * PI.toFloat() * phase.value)
-                            scaleX = 1f + CHICK_BREATH_X * breath
-                            scaleY = 1f + CHICK_BREATH_Y * breath
-                            // a slow nod on the same breath: a chick this small shows life by turning more than by swelling
-                            rotationZ = CHICK_NOD_DEGREES * sin(2f * PI.toFloat() * phase.value)
-                        } else {
-                            val turn = 2f * PI.toFloat() * (phase.value + CHICK_WIGGLE_START)
-                            rotationZ = CHICK_WIGGLE_DEGREES * sin(turn)
-                            // it rises a touch as it rocks past upright, as the owlet in the nest does
-                            val rise = sin(2f * turn)
-                            scaleY = 1f + CHICK_WIGGLE_STRETCH * rise
-                            scaleX = 1f - CHICK_WIGGLE_STRETCH * 0.5f * rise
-                        }
-                    },
-            )
-            if (asleep) {
-                val zColor = LocalContentColor.current
-                Canvas(Modifier.size(SceneWidth, SceneHeight)) {
-                    scale(size.width / 150f, pivot = Offset.Zero) {
-                        if (!moving) {
-                            // at rest: two small z, standing
-                            drawZ(zColor.copy(alpha = 0.75f), x = 133f, y = 43f, side = 5f)
-                            drawZ(zColor.copy(alpha = 0.75f), x = 139f, y = 36f, side = 3.6f)
-                        } else {
-                            // two z, half a round apart, each drifting up and to the right while it grows, and fading in and out
-                            for (index in 0..1) {
-                                val t = (phase.value + index * 0.5f) % 1f
-                                drawZ(
-                                    color = zColor.copy(alpha = 0.8f * sin(PI.toFloat() * t)),
-                                    x = CHICK_Z_X + CHICK_Z_DRIFT * t,
-                                    y = CHICK_Z_Y - CHICK_Z_RISE * t,
-                                    side = CHICK_Z_SIZE + CHICK_Z_GROWTH * t,
-                                )
+                BirdIllustration(
+                    modifier = Modifier
+                        .size(84.dp)
+                        // 3 dp lower than the old branch needed: this one rises to the right, and the owl's
+                        // far foot would hang in the air.
+                        .offset(x = 36.dp, y = 20.dp),
+                    mood = mood,
+                    flightTrigger = flightTrigger,
+                )
+                // The chick for the habits stands on the branch at the owl's right, in front of the top twig: awake, or asleep with two small z.
+                if (chick != ChickState.NONE) {
+                    // An awake chick rocks while a habit is open, more slowly than the owlet in the nest screen; an asleep one breathes slowly, as the sleeping
+                    // owl does, and its z float up and fade. All still when bird animations are off or motion is reduced.
+                    val moving = rememberBirdMotionAllowed()
+                    val asleep = chick == ChickState.ASLEEP
+                    val phase = rememberAmbientPhase(if (asleep) periodMillis(BirdMood.SLEEPING) else CHICK_WIGGLE_MILLIS, enabled = moving)
+                    Image(
+                        painter = painterResource(if (asleep) R.drawable.chick_sleep else R.drawable.chick_2),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .size(ChickWidth, ChickHeight)
+                            .offset(x = SceneWidth * CHICK_X / 150f, y = SceneWidth * CHICK_Y / 150f)
+                            .graphicsLayer {
+                                transformOrigin = TransformOrigin(0.5f, 1f)
+                                if (!moving) return@graphicsLayer
+                                if (asleep) {
+                                    val breath = 0.5f - 0.5f * cos(2f * PI.toFloat() * phase.value)
+                                    scaleX = 1f + CHICK_BREATH_X * breath
+                                    scaleY = 1f + CHICK_BREATH_Y * breath
+                                    // a slow nod on the same breath: a chick this small shows life by turning more than by swelling
+                                    rotationZ = CHICK_NOD_DEGREES * sin(2f * PI.toFloat() * phase.value)
+                                } else {
+                                    val turn = 2f * PI.toFloat() * (phase.value + CHICK_WIGGLE_START)
+                                    rotationZ = CHICK_WIGGLE_DEGREES * sin(turn)
+                                    // it rises a touch as it rocks past upright, as the owlet in the nest does
+                                    val rise = sin(2f * turn)
+                                    scaleY = 1f + CHICK_WIGGLE_STRETCH * rise
+                                    scaleX = 1f - CHICK_WIGGLE_STRETCH * 0.5f * rise
+                                }
+                            },
+                    )
+                    if (asleep) {
+                        val zColor = LocalContentColor.current
+                        Canvas(Modifier.size(SceneWidth, SceneHeight)) {
+                            scale(size.width / 150f, pivot = Offset.Zero) {
+                                if (!moving) {
+                                    // at rest: two small z, standing
+                                    drawZ(zColor.copy(alpha = 0.75f), x = 133f, y = 43f, side = 5f)
+                                    drawZ(zColor.copy(alpha = 0.75f), x = 139f, y = 36f, side = 3.6f)
+                                } else {
+                                    // two z, half a round apart, each drifting up and to the right while it grows, and fading in and out
+                                    for (index in 0..1) {
+                                        val t = (phase.value + index * 0.5f) % 1f
+                                        drawZ(
+                                            color = zColor.copy(alpha = 0.8f * sin(PI.toFloat() * t)),
+                                            x = CHICK_Z_X + CHICK_Z_DRIFT * t,
+                                            y = CHICK_Z_Y - CHICK_Z_RISE * t,
+                                            side = CHICK_Z_SIZE + CHICK_Z_GROWTH * t,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
