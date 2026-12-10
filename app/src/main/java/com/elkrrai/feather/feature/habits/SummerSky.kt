@@ -375,31 +375,6 @@ internal fun rememberNight(): Boolean {
     return night
 }
 
-/** The full moon of an autumn night, high in the middle of the sky and behind the tree. */
-@Composable
-internal fun FullMoon(enabled: Boolean, lightPage: Boolean, modifier: Modifier = Modifier) {
-    // a light page has no night sky
-    if (!enabled || lightPage) return
-    if (!rememberNight()) return
-    Canvas(modifier) {
-        val radius = minOf(size.width * 0.12f, size.height * 0.09f, 48.dp.toPx())
-        val at = Offset(size.width / 2f, size.height * 0.16f)
-        val halo = radius * 1.9f
-        drawCircle(Brush.radialGradient(0.45f to MoonHalo, 1f to MoonHalo.copy(alpha = 0f), center = at, radius = halo), halo, at)
-        drawCircle(MoonFace, radius, at)
-        for ((dx, dy, size) in MoonCraters) {
-            drawCircle(MoonCrater, radius * size, at + Offset(dx * radius, dy * radius))
-        }
-    }
-}
-
-private val MoonFace = Color(0xFFE4DCC4)
-private val MoonCrater = Color(0xFFCFC6AD)
-private val MoonHalo = Color(0x38E9DFC4)
-
-/** Where each crater sits from the middle of the moon, and how big it is, in radii. */
-private val MoonCraters = listOf(Triple(-0.375f, -0.29f, 0.21f), Triple(0.375f, 0.21f, 0.25f), Triple(-0.17f, 0.5f, 0.125f))
-
 /**
  * The Milky Way of a summer night, a soft slanting band across the upper sky with its own dust of small stars. It does not move. Not on
  * a light page. Sizes are in units of a 200 wide drawing.

@@ -304,16 +304,22 @@ private fun Tree(
         Aurora(enabled = snow != null, lightPage = lightPage, moving = !asleep, modifier = Modifier.fillMaxSize())
         // summer nights have the Milky Way, over a sleeping tree too
         MilkyWay(enabled = summer, lightPage = lightPage, modifier = Modifier.fillMaxSize())
-        // the stars of the night sky; over a sleeping tree they hold still, and there are none in autumn
+        // the stars of the night sky; over a sleeping tree they hold still
         NightStars(
-            enabled = snow != null || summer || spring || !asleep,
+            enabled = true,
             seed = habitSeed,
             lightPage = lightPage,
             modifier = Modifier.fillMaxSize(),
             still = asleep,
         )
-        // autumn nights have a full moon, over a sleeping tree too
-        FullMoon(enabled = snow == null && season == Season.Autumn, lightPage = lightPage, modifier = Modifier.fillMaxSize())
+        // autumn nights have a moon that fills with the habit's met weeks, and clouds that pass it
+        AutumnMoon(
+            enabled = snow == null && season == Season.Autumn,
+            lightPage = lightPage,
+            weeksMet = progress.tree * TREE_STAGES + progress.stage,
+            moving = !asleep,
+            modifier = Modifier.fillMaxSize(),
+        )
         if (summer && !asleep) SummerBackdrop(summerSky, habitSeed, lightPage, Modifier.fillMaxSize())
         if (spring && !asleep && !night) SpringBackdrop(springSky, Modifier.fillMaxSize())
         Box(
