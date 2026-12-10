@@ -585,7 +585,9 @@ private fun DebugSeasonDialog(onDismiss: () -> Unit) {
     val hour by DebugSeason.hour.collectAsStateWithLifecycle()
     val moonWeek by DebugSeason.moonWeek.collectAsStateWithLifecycle()
     val season = SeasonChoices.first { month in it.months }
-    val time = TimeChoices.first { it.hour == hour }
+    // only the summer sky changes through the day; the others just have a day and a night
+    val times = if (season.name == R.string.debug_season_summer) SummerTimeChoices else TimeChoices
+    val time = times.first { it.hour == hour }
     val winter = season.name == R.string.debug_season_winter
     val autumn = season.name == R.string.debug_season_autumn
 
@@ -612,12 +614,17 @@ private fun DebugSeasonDialog(onDismiss: () -> Unit) {
                         DebugChoice(stringResource(choice.name), choice.icon, selected = choice == season) {
                             DebugSeason.month.value = choice.months.first()
                             if (choice.name != R.string.debug_season_autumn) DebugSeason.moonWeek.value = null
+                            // a morning or evening picked for summer is a plain day elsewhere
+                            val picked = DebugSeason.hour.value
+                            if (choice.name != R.string.debug_season_summer && picked != null && picked != NIGHT_HOUR) {
+                                DebugSeason.hour.value = NOON_HOUR
+                            }
                         }
                     }
                 }
                 DebugLabel(R.string.debug_label_time)
                 DebugRow {
-                    for (choice in TimeChoices) {
+                    for (choice in times) {
                         DebugChoice(stringResource(choice.name), choice.icon, selected = choice == time) { DebugSeason.hour.value = choice.hour }
                     }
                 }
@@ -698,6 +705,7 @@ private fun RowScope.DebugChoice(label: String, icon: String?, selected: Boolean
     }
 }
 
+private const val NOON_HOUR = 13f
 private const val NIGHT_HOUR = 22f
 
 /** A time of day to preview: the hour, or null for the real one, with its name and picture. */
@@ -705,8 +713,15 @@ private data class TimeChoice(val hour: Float?, val name: Int, val icon: String)
 
 private val TimeChoices = listOf(
     TimeChoice(null, R.string.debug_real, "\uD83D\uDD52"),
+    TimeChoice(NOON_HOUR, R.string.debug_time_day, "\u2600\uFE0F"),
+    TimeChoice(NIGHT_HOUR, R.string.debug_time_night, "\uD83C\uDF19"),
+)
+
+/** The summer sky's times of day: its sun shaft leans with the hour. */
+private val SummerTimeChoices = listOf(
+    TimeChoice(null, R.string.debug_real, "\uD83D\uDD52"),
     TimeChoice(8f, R.string.debug_time_morning, "\uD83C\uDF05"),
-    TimeChoice(13f, R.string.debug_time_noon, "\uD83D\uDD06"),
+    TimeChoice(NOON_HOUR, R.string.debug_time_noon, "\uD83D\uDD06"),
     TimeChoice(18f, R.string.debug_time_evening, "\uD83C\uDF07"),
     TimeChoice(NIGHT_HOUR, R.string.debug_time_night, "\uD83C\uDF19"),
 )

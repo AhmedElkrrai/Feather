@@ -744,6 +744,7 @@
     <string name="debug_season_summer" translatable="false">Summer</string>
     <string name="debug_season_autumn" translatable="false">Autumn</string>
     <string name="debug_season_winter" translatable="false">Winter</string>
+    <string name="debug_time_day" translatable="false">Day</string>
     <string name="debug_time_morning" translatable="false">Morning</string>
     <string name="debug_time_noon" translatable="false">Noon</string>
     <string name="debug_time_evening" translatable="false">Evening</string>
