@@ -8,6 +8,7 @@ import com.elkrrai.feather.data.db.HabitEntryEntity
 import com.elkrrai.feather.data.db.HabitGoalEntity
 import com.elkrrai.feather.data.db.HabitGoalStageEntity
 import com.elkrrai.feather.data.db.HabitLogEntity
+import com.elkrrai.feather.data.db.HabitPauseEntity
 import com.elkrrai.feather.data.db.HabitStageEntity
 import com.elkrrai.feather.data.db.HabitStageLogEntity
 import com.elkrrai.feather.data.db.TransactionRunner
@@ -18,6 +19,7 @@ import com.elkrrai.feather.domain.habit.HabitDraft
 import com.elkrrai.feather.domain.habit.HabitGoal
 import com.elkrrai.feather.domain.habit.HabitKind
 import com.elkrrai.feather.domain.habit.HabitLog
+import com.elkrrai.feather.domain.habit.HabitPause
 import com.elkrrai.feather.domain.habit.HabitStage
 import com.elkrrai.feather.domain.habit.HabitState
 import com.elkrrai.feather.domain.habit.MAX_DAILY_TARGET
@@ -51,7 +53,7 @@ class HabitRepositoryImpl @Inject constructor(
         val staging = combine(dao.observeStages(), dao.observeGoalStages(), dao.observeStageLog(), dao.observeLogs()) { stages, goalStages, log, amounts ->
             Staging(stages, goalStages, log, amounts)
         }
-        val states = combine(base, staging) { (habits, goals, entries), (stages, goalStages, log, amounts) ->
+        val written = combine(base, staging) { (habits, goals, entries), (stages, goalStages, log, amounts) ->
             val goalsByHabit = goals.groupBy { it.habitId }
             val entriesByHabit = entries.groupBy { it.habitId }
             val stagesByHabit = stages.groupBy { it.habitId }
@@ -74,6 +76,10 @@ class HabitRepositoryImpl @Inject constructor(
                         .groupBy({ LocalDate.parse(it.date) }, { HabitLog(it.id, it.amount, it.loggedAt?.let(Instant::ofEpochMilli)) }),
                 )
             }
+        }
+        val states = combine(written, dao.observePauses()) { list, pauses ->
+            val pausesByHabit = pauses.groupBy { it.habitId }
+            list.map { state -> state.copy(pauses = pausesByHabit[state.habit.id].orEmpty().map { it.toDomain() }) }
         }
         // the habits of an older version have no leaf look yet: they are dealt theirs, in the order they were made
         return states.onStart {
@@ -294,6 +300,32 @@ class HabitRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun pause(id: String, today: LocalDate, until: LocalDate?) {
+        require(until == null || until.isAfter(today)) { "A pause ends after the day it begins" }
+        rest(id, today, until, completed = false)
+    }
+
+    override suspend fun complete(id: String, today: LocalDate) = rest(id, today, until = null, completed = true)
+
+    /** Ends the stretch the habit is resting in, if any, and begins this one. */
+    private suspend fun rest(id: String, today: LocalDate, until: LocalDate?, completed: Boolean) {
+        if (dao.getHabit(id) == null) return
+        tx.run {
+            endRest(id, today)
+            dao.upsertPause(HabitPauseEntity(id, today.toString(), until?.toString(), completed, clock.millis()))
+        }
+    }
+
+    override suspend fun resume(id: String, today: LocalDate) {
+        tx.run { endRest(id, today) }
+    }
+
+    private suspend fun endRest(id: String, today: LocalDate) {
+        dao.pausesOf(id)
+            .filter { it.toDomain().covers(today) }
+            .forEach { dao.upsertPause(it.copy(untilDate = today.toString(), updatedAt = clock.millis())) }
+    }
+
     override suspend fun delete(id: String) {
         dao.softDelete(id, clock.millis())
     }
@@ -317,5 +349,7 @@ private fun HabitEntity.toDomain() = Habit(
 )
 
 private fun HabitGoalEntity.toDomain(stageIds: List<String>) = HabitGoal(LocalDate.parse(effectiveFrom), target, dailyTarget, stageIds)
+
+private fun HabitPauseEntity.toDomain() = HabitPause(LocalDate.parse(fromDate), untilDate?.let(LocalDate::parse), completed)
 
 private fun HabitStageEntity.toDomain() = HabitStage(id, name, DayTime(TimeMode.fromCode(timeMode), startMinute, endMinute))

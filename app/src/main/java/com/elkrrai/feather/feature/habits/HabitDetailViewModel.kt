@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class HabitDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    repository: HabitRepository,
+    private val repository: HabitRepository,
     private val settings: SettingsRepository,
 ) : ViewModel() {
 
@@ -40,6 +40,22 @@ class HabitDetailViewModel @Inject constructor(
     val habit: StateFlow<HabitState?> = repository.observeHabits()
         .map { all -> all.firstOrNull { it.habit.id == habitId } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun pause(today: LocalDate, until: LocalDate?) {
+        viewModelScope.launch { repository.pause(habitId, today, until) }
+    }
+
+    fun complete(today: LocalDate) {
+        viewModelScope.launch { repository.complete(habitId, today) }
+    }
+
+    fun resume(today: LocalDate) {
+        viewModelScope.launch { repository.resume(habitId, today) }
+    }
+
+    fun delete() {
+        viewModelScope.launch { repository.delete(habitId) }
+    }
 
     private val _swipeHint = MutableStateFlow(false)
 

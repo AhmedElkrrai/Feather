@@ -30,11 +30,16 @@ data class WeekProgress(
     /** [HabitKind.DAYS]: the days done. [HabitKind.AMOUNT]: the total logged. */
     val total: Int,
     val days: List<DayProgress>,
+    /** The habit rested on at least one day of this week. */
+    val paused: Boolean = false,
 ) {
     val target: Int get() = goal?.target ?: 0
 
     /** Reaching or passing the goal counts as met. */
     val met: Boolean get() = goal != null && total >= target
+
+    /** A week it rested in counts when the goal was met, and otherwise does not count at all: it is not a missed week. */
+    val skipped: Boolean get() = paused && !met
 
     /** How far along, 0 to 1 (more than met is still 1). */
     val fraction: Float get() = if (goal == null || target <= 0) 0f else (total.toFloat() / target).coerceAtMost(1f)
@@ -56,7 +61,7 @@ fun HabitState.week(weekStart: LocalDate): WeekProgress {
         HabitKind.DAYS -> days.count { it.done }
         HabitKind.AMOUNT -> days.sumOf { it.amount }
     }
-    return WeekProgress(weekStart, goal, total, days)
+    return WeekProgress(weekStart, goal, total, days, paused = goal != null && pausedIn(weekStart))
 }
 
 /** The last [weeks] weeks up to and including the week of [currentWeekStart], oldest first. */
@@ -73,8 +78,8 @@ fun HabitState.weeksMetInARow(currentWeekStart: LocalDate): Int {
     var start = currentWeekStart.minusWeeks(1)
     while (true) {
         val progress = week(start)
-        if (!progress.met) return count
-        count++
+        // a skipped week neither adds to the run nor ends it
+        if (progress.met) count++ else if (!progress.skipped) return count
         start = start.minusWeeks(1)
     }
 }
@@ -121,7 +126,7 @@ fun HabitState.overview(currentWeekStart: LocalDate, firstDay: DayOfWeek): Habit
     val finished = weeks.dropLast(1)
     val current = weeks.last()
     val met = finished.count { it.met } + if (current.met) 1 else 0
-    val sofar = finished.size + if (current.met) 1 else 0
+    val sofar = finished.count { !it.skipped } + if (current.met) 1 else 0
     val total = weeks.sumOf { it.total }
     return HabitOverview(
         weeks = weeks,

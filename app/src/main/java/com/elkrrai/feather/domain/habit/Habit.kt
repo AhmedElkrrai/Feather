@@ -73,6 +73,8 @@ data class HabitState(
     val stageLog: Map<LocalDate, Set<String>> = emptyMap(),
     /** For a habit that counts an amount: what was logged on each day, oldest first. The day's amount in [entries] is their sum. */
     val logs: Map<LocalDate, List<HabitLog>> = emptyMap(),
+    /** The times it was paused or marked complete, oldest first (see [HabitPause]). */
+    val pauses: List<HabitPause> = emptyList(),
 )
 
 /** One thing logged on a day. [loggedAt] is null for an amount from before logs were kept and for a log added to an earlier day. */

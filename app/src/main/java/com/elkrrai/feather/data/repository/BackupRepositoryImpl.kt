@@ -73,6 +73,7 @@ class BackupRepositoryImpl @Inject constructor(
         habitGoalStages = dao.habitGoalStages().map { it.toRecord() },
         habitStageLog = dao.habitStageLog().map { it.toRecord() },
         habitLogs = dao.habitLogs().map { it.toRecord() },
+            habitPauses = dao.habitPauses().map { it.toRecord() },
         settings = preferences.backedUpPreferences(),
         language = AppCompatDelegate.getApplicationLocales().toLanguageTags(),
     )
@@ -101,6 +102,7 @@ class BackupRepositoryImpl @Inject constructor(
         dao.upsertHabitEntries(plan.habitEntries.map { it.toEntity() })
         dao.upsertHabitStageLog(plan.habitStageLog.map { it.toEntity() })
         dao.upsertHabitLogs(plan.habitLogs.map { it.toEntity() })
+        dao.upsertHabitPauses(plan.habitPauses.map { it.toEntity() })
     }
 
     private companion object {

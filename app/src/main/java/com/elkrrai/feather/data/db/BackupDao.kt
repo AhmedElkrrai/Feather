@@ -46,6 +46,12 @@ interface BackupDao {
     @Query("SELECT * FROM habit_stage_log")
     suspend fun habitStageLog(): List<HabitStageLogEntity>
 
+    @Query("SELECT * FROM habit_pauses")
+    suspend fun habitPauses(): List<HabitPauseEntity>
+
+    @Upsert
+    suspend fun upsertHabitPauses(rows: List<HabitPauseEntity>)
+
     @Query("SELECT * FROM habit_logs")
     suspend fun habitLogs(): List<HabitLogEntity>
 

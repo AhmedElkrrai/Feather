@@ -6,6 +6,7 @@ import com.elkrrai.feather.domain.habit.HabitStage
 import com.elkrrai.feather.domain.habit.HabitState
 import com.elkrrai.feather.domain.habit.forWeek
 import com.elkrrai.feather.domain.habit.isDayDone
+import com.elkrrai.feather.domain.habit.pauseOn
 import com.elkrrai.feather.domain.habit.stagesDoneOn
 import com.elkrrai.feather.domain.habit.stagesFor
 import com.elkrrai.feather.domain.habit.week
@@ -65,7 +66,7 @@ fun planHabitReminders(
         if (!habit.remind || habit.kind != HabitKind.DAYS) continue
         for (date in listOf(today, today.plusDays(1))) {
             val weekStart = weekStartOf(date, FIRST_DAY_OF_WEEK)
-            if (state.goals.forWeek(weekStart) == null) continue
+            if (state.goals.forWeek(weekStart) == null || state.pauseOn(date) != null) continue
             if (state.isDayDone(date, weekStart)) continue
             // the week's goal is met by other days: the habit rests
             if (state.week(weekStart).met) continue

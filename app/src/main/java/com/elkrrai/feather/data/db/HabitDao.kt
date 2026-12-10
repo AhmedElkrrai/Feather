@@ -28,6 +28,15 @@ interface HabitDao {
     @Query("SELECT * FROM habit_logs ORDER BY loggedAt, id")
     fun observeLogs(): Flow<List<HabitLogEntity>>
 
+    @Query("SELECT * FROM habit_pauses ORDER BY habitId, fromDate")
+    fun observePauses(): Flow<List<HabitPauseEntity>>
+
+    @Query("SELECT * FROM habit_pauses WHERE habitId = :habitId ORDER BY fromDate")
+    suspend fun pausesOf(habitId: String): List<HabitPauseEntity>
+
+    @Upsert
+    suspend fun upsertPause(row: HabitPauseEntity)
+
     @Query("SELECT * FROM habits WHERE id = :id")
     suspend fun getHabit(id: String): HabitEntity?
 

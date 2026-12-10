@@ -64,6 +64,18 @@ class HabitsViewModel @Inject constructor(
         viewModelScope.launch { repository.reorderHabits(orderedIds) }
     }
 
+    fun pause(id: String, today: LocalDate, until: LocalDate?) {
+        viewModelScope.launch { repository.pause(id, today, until) }
+    }
+
+    fun complete(id: String, today: LocalDate) {
+        viewModelScope.launch { repository.complete(id, today) }
+    }
+
+    fun resume(id: String, today: LocalDate) {
+        viewModelScope.launch { repository.resume(id, today) }
+    }
+
     fun delete(id: String) {
         viewModelScope.launch { repository.delete(id) }
     }

@@ -67,6 +67,8 @@ import com.elkrrai.feather.ui.theme.featherColors
 import com.elkrrai.feather.ui.theme.leafColor
 import com.elkrrai.feather.ui.theme.rememberSeason
 import java.time.LocalDate
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.geometry.CornerRadius
 import java.time.ZoneId
 
 /** Every week of one habit at once: a few quiet numbers, and a small leaf for each week. */
@@ -250,7 +252,13 @@ private fun MiniLeaf(
             .semantics { contentDescription = description }
             .clickable(role = Role.Button, onClick = onClick),
     ) {
-        if (week.goal != null) {
+        if (week.skipped) {
+            val outline = MaterialTheme.colorScheme.onSurfaceVariant
+            Canvas(Modifier.fillMaxSize().padding(4.dp)) {
+                val dashed = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())))
+                drawRoundRect(outline, cornerRadius = CornerRadius(size.width / 3f), style = dashed)
+            }
+        } else if (week.goal != null) {
             // The weekly leaf itself, made on its own 328 by 470 board and scaled down to the cell, so the small leaf is a true miniature:
             // the same shape, veins and fill. A week that met its goal is at full strength and glows; a week that did not is the fainter
             // the less of its goal was reached, and never red.

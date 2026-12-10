@@ -109,6 +109,15 @@ import com.elkrrai.feather.ui.firstDayOfWeek
 import com.elkrrai.feather.ui.rememberHaptics
 import com.elkrrai.feather.ui.theme.Space
 import java.time.LocalDate
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalContext
+import com.elkrrai.feather.ui.components.showFeather
+import com.elkrrai.feather.ui.components.FeatherSnackbarHost
+import com.elkrrai.feather.domain.habit.pauseOn
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.OutlinedButton
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlinx.coroutines.launch
@@ -128,6 +137,7 @@ fun HabitsScreen(
     onOpenSettings: () -> Unit,
     onNewHabit: () -> Unit,
     onEditHabit: (habitId: String) -> Unit,
+    onOpenHabit: (habitId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HabitsViewModel = hiltViewModel(),
 ) {
@@ -178,6 +188,10 @@ fun HabitsScreen(
             onDeleteLog = viewModel::deleteLog,
             onReorder = viewModel::reorder,
             onDelete = viewModel::delete,
+            onPause = viewModel::pause,
+            onComplete = viewModel::complete,
+            onResume = viewModel::resume,
+            onOpenHabit = onOpenHabit,
         )
     }
 }
@@ -204,11 +218,20 @@ internal fun HabitsContent(
     onAddLog: (habitId: String, date: LocalDate, amount: Int) -> Unit = { _, _, _ -> },
     onChangeLog: (habitId: String, logId: String, amount: Int) -> Unit = { _, _, _ -> },
     onDeleteLog: (habitId: String, logId: String) -> Unit = { _, _ -> },
+    onPause: (habitId: String, today: LocalDate, until: LocalDate?) -> Unit = { _, _, _ -> },
+    onComplete: (habitId: String, today: LocalDate) -> Unit = { _, _ -> },
+    onResume: (habitId: String, today: LocalDate) -> Unit = { _, _ -> },
+    onOpenHabit: (habitId: String) -> Unit = {},
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val firstDay = firstDayOfWeek(locale)
     val weekStart = weekStartOf(today, firstDay)
     var dialog by remember { mutableStateOf<HabitDialog?>(null) }
+    // the habit being paused or completed
+    var resting by remember { mutableStateOf<Pair<String, HabitRest>?>(null) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     Scaffold(
         modifier = modifier,
@@ -224,6 +247,7 @@ internal fun HabitsContent(
                 },
             )
         },
+        snackbarHost = { FeatherSnackbarHost(snackbar) },
         floatingActionButton = {
             WeekFeatherButton(description = stringResource(R.string.habit_new), onClick = onNewHabit)
         },
@@ -245,7 +269,11 @@ internal fun HabitsContent(
                 val listState = rememberLazyListState()
                 val haptics = rememberHaptics()
                 // The copy outlives a new saved list, so a log or an edit that arrives mid-drag does not cancel the drag.
-                val order = remember { mutableStateListOf<HabitState>().apply { addAll(habits) } }
+                // the active habits are the cards; the resting ones are listed under them
+                val active = habits.filter { it.pauseOn(today) == null }
+                val paused = habits.filter { it.pauseOn(today)?.completed == false }
+                val completed = habits.filter { it.pauseOn(today)?.completed == true }
+                val order = remember { mutableStateListOf<HabitState>().apply { addAll(active) } }
                 val currentOnReorder by rememberUpdatedState(onReorder)
                 val reorder = remember(listState, order, haptics) {
                     ReorderState(listState, order, { it.habit.id }, haptics) { ids -> currentOnReorder(ids) }
@@ -254,7 +282,7 @@ internal fun HabitsContent(
                 LaunchedEffect(habits) {
                     snapshotFlow { reorder.draggingId }.first { it == null }
                     order.clear()
-                    order.addAll(habits)
+                    order.addAll(habits.filter { it.pauseOn(today) == null })
                 }
                 // one card has nothing to be put before or after
                 val canReorder = order.size > 1
@@ -287,16 +315,77 @@ internal fun HabitsContent(
                                 onLog = { date, amount -> onSetAmount(id, date, amount) },
                                 onPickAmount = { date -> dialog = HabitDialog.SetAmount(id, date) },
                                 onPickStages = { date -> dialog = HabitDialog.Stages(id, date) },
-                                onEdit = { onEditHabit(id) },
-                                onDelete = { dialog = HabitDialog.Delete(id) },
+                                menu = habitMenuActions(
+                                    state = state,
+                                    today = today,
+                                    onEdit = { onEditHabit(id) },
+                                    onPause = { resting = id to HabitRest.PAUSE },
+                                    onResume = { onResume(id, today) },
+                                    onComplete = { resting = id to HabitRest.COMPLETE },
+                                    onDelete = { dialog = HabitDialog.Delete(id) },
+                                ),
                                 dragHandle = if (canReorder) ({ DragHandle(reorder, id) }) else null,
                                 onMoveUp = if (canReorder && index > 0) ({ reorder.moveBy(id, -1) }) else null,
                                 onMoveDown = if (canReorder && index < order.lastIndex) ({ reorder.moveBy(id, 1) }) else null,
                             )
                         }
                     }
+                    if (paused.isNotEmpty()) {
+                        item(key = "paused") { SectionTitle(stringResource(R.string.habit_section_paused, paused.size)) }
+                        items(paused, key = { it.habit.id }) { state ->
+                            val until = state.pauseOn(today)?.until
+                            RestingRow(
+                                name = state.habit.name,
+                                detail = if (until != null) {
+                                    stringResource(R.string.habit_back_on, habitDate(until))
+                                } else {
+                                    stringResource(R.string.habit_state_paused)
+                                },
+                                completed = false,
+                                action = stringResource(R.string.habit_resume),
+                                onAction = { onResume(state.habit.id, today) },
+                                onOpen = { onOpenHabit(state.habit.id) },
+                            )
+                        }
+                    }
+                    if (completed.isNotEmpty()) {
+                        item(key = "completed") { SectionTitle(stringResource(R.string.habit_section_completed, completed.size)) }
+                        items(completed, key = { it.habit.id }) { state ->
+                            RestingRow(
+                                name = state.habit.name,
+                                detail = state.pauseOn(today)?.let { stringResource(R.string.habit_finished_on, habitDate(it.from)) }.orEmpty(),
+                                completed = true,
+                                action = stringResource(R.string.habit_start_again),
+                                onAction = { onResume(state.habit.id, today) },
+                                onOpen = { onOpenHabit(state.habit.id) },
+                            )
+                        }
+                    }
                 }
             }
+        }
+    }
+
+    resting?.let { (id, rest) ->
+        habits?.firstOrNull { it.habit.id == id }?.let { state ->
+            HabitRestDialogs(
+                rest = rest,
+                state = state,
+                today = today,
+                onPause = { until ->
+                    onPause(id, today, until)
+                    scope.launch {
+                        val answer = snackbar.showFeather(
+                            message = context.getString(R.string.habit_paused_message, state.habit.name),
+                            actionLabel = context.getString(R.string.action_undo),
+                            duration = SnackbarDuration.Long,
+                        )
+                        if (answer == SnackbarResult.ActionPerformed) onResume(id, today)
+                    }
+                },
+                onComplete = { onComplete(id, today) },
+                onNext = { next -> resting = next?.let { id to it } },
+            )
         }
     }
 
@@ -376,8 +465,7 @@ private fun HabitCard(
     onLog: (LocalDate, Int) -> Unit,
     onPickAmount: (LocalDate) -> Unit,
     onPickStages: (LocalDate) -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
+    menu: List<MenuAction>,
     /** The grip that drags the card, shown only when there is more than one card. */
     dragHandle: (@Composable () -> Unit)? = null,
     onMoveUp: (() -> Unit)? = null,
@@ -414,12 +502,7 @@ private fun HabitCard(
                     modifier = Modifier.weight(1f).padding(vertical = Space.x2),
                 )
                 dragHandle?.invoke()
-                OverflowButton(
-                    actions = listOf(
-                        MenuAction(stringResource(R.string.habit_edit)) { onEdit() },
-                        MenuAction(stringResource(R.string.action_delete)) { onDelete() },
-                    ),
-                )
+                OverflowButton(actions = menu)
             }
             Column(Modifier.padding(end = Space.x3)) {
                 Text(
@@ -496,6 +579,39 @@ private fun HabitCard(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(text = text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** A paused or completed habit: one quiet row with its way back. A tap opens its tree. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RestingRow(name: String, detail: String, completed: Boolean, action: String, onAction: () -> Unit, onOpen: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        onClick = onOpen,
+        shape = RoundedCornerShape(20.dp),
+        color = scheme.surfaceContainer,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(Space.x4), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (completed) {
+                        Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(18.dp), tint = scheme.secondary)
+                        Spacer(Modifier.width(Space.x2))
+                    }
+                    Text(name, style = MaterialTheme.typography.titleMedium)
+                }
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.width(Space.x3))
+            OutlinedButton(onClick = onAction) { Text(action) }
         }
     }
 }

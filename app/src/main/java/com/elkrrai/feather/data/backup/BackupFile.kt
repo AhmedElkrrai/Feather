@@ -34,6 +34,8 @@ data class BackupFile(
     val habitStageLog: List<HabitStageLogRecord> = emptyList(),
     /** What was logged for habits that count an amount, one record per log; absent before version 3 (the day's amount in [habitEntries] then stands for one log). */
     val habitLogs: List<HabitLogRecord> = emptyList(),
+    /** When habits were paused or marked complete; absent before version 4. */
+    val habitPauses: List<HabitPauseRecord> = emptyList(),
     /** The preferences, as text by name (see `BackupPreferences`); absent in older files. */
     val settings: Map<String, String> = emptyMap(),
     /** The app language as a language tag, empty for the phone's own; null in older files. */
@@ -43,10 +45,10 @@ data class BackupFile(
         const val FORMAT = "feather-backup"
 
         /**
-         * The newest file version this app can read. Version 2 added the stages of habits and version 3 the logs of amount habits: an app that
+         * The newest file version this app can read. Version 2 added the stages of habits, version 3 the logs of amount habits and version 4 pauses: an app that
          * knows only an older one refuses such a file rather than drop them.
          */
-        const val VERSION = 3
+        const val VERSION = 4
     }
 }
 
@@ -163,6 +165,15 @@ data class HabitLogRecord(
     val date: String,
     val amount: Int,
     val loggedAt: Long? = null,
+    val updatedAt: Long = 0,
+)
+
+@Serializable
+data class HabitPauseRecord(
+    val habitId: String,
+    val fromDate: String,
+    val untilDate: String? = null,
+    val completed: Boolean = false,
     val updatedAt: Long = 0,
 )
 

@@ -23,6 +23,7 @@ data class MergePlan(
     val rewrittenGoalStageWeeks: Set<Pair<String, String>> = emptySet(),
     val habitStageLog: List<HabitStageLogRecord> = emptyList(),
     val habitLogs: List<HabitLogRecord> = emptyList(),
+    val habitPauses: List<HabitPauseRecord> = emptyList(),
 )
 
 /**
@@ -120,6 +121,13 @@ object BackupMerger {
             { it.updatedAt },
         )
 
+        val habitPauses = newer(
+            local.habitPauses,
+            incoming.habitPauses.filter { it.habitId in knownHabits },
+            { "${it.habitId}|${it.fromDate}" },
+            { it.updatedAt },
+        )
+
         return MergePlan(
             tags = tags,
             tasks = tasks,
@@ -135,6 +143,7 @@ object BackupMerger {
             rewrittenGoalStageWeeks = takenWeeks.keys.filter { it in localWeeks }.toSet(),
             habitStageLog = habitStageLog,
             habitLogs = habitLogs,
+            habitPauses = habitPauses,
         )
     }
 

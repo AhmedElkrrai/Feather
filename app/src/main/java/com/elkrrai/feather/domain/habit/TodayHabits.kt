@@ -16,8 +16,8 @@ enum class ChickState { NONE, AWAKE, ASLEEP }
  * and has a goal this week counts, even one that already rests because its week is met: the chick is then asleep, not gone. It is awake while a
  * row is still open today.
  */
-fun todayChick(habits: List<HabitState>, rows: List<TodayHabit>, weekStart: LocalDate): ChickState = when {
-    habits.none { it.habit.showInToday && it.week(weekStart).goal != null } -> ChickState.NONE
+fun todayChick(habits: List<HabitState>, rows: List<TodayHabit>, weekStart: LocalDate, today: LocalDate = LocalDate.now()): ChickState = when {
+    habits.none { it.habit.showInToday && it.week(weekStart).goal != null && it.pauseOn(today) == null } -> ChickState.NONE
     // a row kept only to do more than the goal asks (see [TodayHabit.keepOpen]) is not something left to do
     rows.any { !it.doneToday && !it.keepOpen } -> ChickState.AWAKE
     else -> ChickState.ASLEEP
@@ -76,7 +76,7 @@ fun todayHabits(habits: List<HabitState>, today: LocalDate, now: LocalTime, week
 
 private fun todayHabit(state: HabitState, today: LocalDate, minute: Int, weekStart: LocalDate): TodayHabit? {
     val habit = state.habit
-    if (!habit.showInToday) return null
+    if (!habit.showInToday || state.pauseOn(today) != null) return null
     val progress = state.week(weekStart)
     val goal = progress.goal ?: return null
 

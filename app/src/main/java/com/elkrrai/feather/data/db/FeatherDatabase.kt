@@ -22,6 +22,8 @@ import androidx.room.RoomDatabase
  * Version 5 adds `keepAfterCounted` to the habits (a column with a default: every habit leaves Today once it counts, as before).
  *
  * [ListEntity] stays: every task is kept in the Inbox list, see [INBOX_LIST_ID].
+ *
+ * Version 6 adds `habit_pauses`, the times a habit was paused or marked complete (a new table).
  */
 @Database(
     entities = [
@@ -38,10 +40,11 @@ import androidx.room.RoomDatabase
         HabitGoalStageEntity::class,
         HabitStageLogEntity::class,
         HabitLogEntity::class,
+        HabitPauseEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6)],
 )
 abstract class FeatherDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao

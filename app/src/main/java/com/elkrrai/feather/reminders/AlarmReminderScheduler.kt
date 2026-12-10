@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Build
 import com.elkrrai.feather.domain.habit.HabitState
 import com.elkrrai.feather.domain.habit.isDayDone
+import com.elkrrai.feather.domain.habit.pauseOn
 import com.elkrrai.feather.domain.habit.weekStartOf
 import com.elkrrai.feather.domain.model.ReminderKind
 import com.elkrrai.feather.domain.reminders.PendingHabitReminder
@@ -87,7 +88,7 @@ class AlarmReminderScheduler @Inject constructor(
     private fun waitingHabits(states: List<HabitState>, now: Instant, zone: ZoneId): Set<String> {
         val today = now.atZone(zone).toLocalDate()
         val weekStart = weekStartOf(today, FIRST_DAY_OF_WEEK)
-        return states.filter { it.habit.remind && !it.isDayDone(today, weekStart) }.map { it.habit.id }.toSet()
+        return states.filter { it.habit.remind && it.pauseOn(today) == null && !it.isDayDone(today, weekStart) }.map { it.habit.id }.toSet()
     }
 
     /** One notification per task, even if several of its reminders are due together. */

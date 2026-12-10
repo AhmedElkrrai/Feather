@@ -4,6 +4,7 @@ import com.elkrrai.feather.data.db.CompletionEntity
 import com.elkrrai.feather.data.db.HabitEntity
 import com.elkrrai.feather.data.db.HabitEntryEntity
 import com.elkrrai.feather.data.db.HabitLogEntity
+import com.elkrrai.feather.data.db.HabitPauseEntity
 import com.elkrrai.feather.data.db.HabitGoalEntity
 import com.elkrrai.feather.data.db.HabitGoalStageEntity
 import com.elkrrai.feather.data.db.HabitStageEntity
@@ -121,6 +122,10 @@ fun HabitEntryRecord.toEntity() = HabitEntryEntity(habitId, date, amount, update
 fun HabitLogEntity.toRecord() = HabitLogRecord(id, habitId, date, amount, loggedAt, updatedAt)
 
 fun HabitLogRecord.toEntity() = HabitLogEntity(id, habitId, date, amount, loggedAt, updatedAt)
+
+fun HabitPauseEntity.toRecord() = HabitPauseRecord(habitId, fromDate, untilDate, completed, updatedAt)
+
+fun HabitPauseRecord.toEntity() = HabitPauseEntity(habitId, fromDate, untilDate, completed, updatedAt)
 
 fun HabitStageEntity.toRecord() = HabitStageRecord(id, habitId, name, timeMode, startMinute, endMinute, updatedAt)
 

@@ -153,10 +153,16 @@ fun FeatherNavHost(
             )
         }
         composable<HabitTreeRoute> {
-            HabitTreeScreen(onBack = { navController.goBack() })
+            HabitTreeScreen(
+                onBack = { navController.goBack() },
+                onEditHabit = { habitId -> navController.navigate(HabitEditRoute(habitId)) },
+            )
         }
         composable<HabitDetailRoute> {
-            HabitDetailScreen(onBack = { navController.goBack() })
+            HabitDetailScreen(
+                onBack = { navController.goBack() },
+                onEditHabit = { habitId -> navController.navigate(HabitEditRoute(habitId)) },
+            )
         }
         composable<HabitsRoute> { entry ->
             // The menu on this screen is the task list's: its counts, and its choice of view.
@@ -175,6 +181,7 @@ fun FeatherNavHost(
                 onOpenSettings = { navController.navigate(SettingsRoute) { popUpTo<TaskListRoute>() } },
                 onNewHabit = { navController.navigate(HabitEditRoute()) },
                 onEditHabit = { habitId -> navController.navigate(HabitEditRoute(habitId)) },
+                onOpenHabit = { habitId -> navController.navigate(HabitTreeRoute(habitId)) },
             )
         }
         composable<RhythmRoute> {

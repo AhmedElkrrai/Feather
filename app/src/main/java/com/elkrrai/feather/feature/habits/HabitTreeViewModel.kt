@@ -9,6 +9,7 @@ import com.elkrrai.feather.domain.repository.HabitRepository
 import com.elkrrai.feather.domain.settings.SettingsRepository
 import com.elkrrai.feather.ui.navigation.HabitTreeRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +21,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class HabitTreeViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    repository: HabitRepository,
+    private val repository: HabitRepository,
     private val settings: SettingsRepository,
 ) : ViewModel() {
 
@@ -30,6 +31,22 @@ class HabitTreeViewModel @Inject constructor(
     val habit: StateFlow<HabitState?> = repository.observeHabits()
         .map { all -> all.firstOrNull { it.habit.id == habitId } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun pause(today: LocalDate, until: LocalDate?) {
+        viewModelScope.launch { repository.pause(habitId, today, until) }
+    }
+
+    fun complete(today: LocalDate) {
+        viewModelScope.launch { repository.complete(habitId, today) }
+    }
+
+    fun resume(today: LocalDate) {
+        viewModelScope.launch { repository.resume(habitId, today) }
+    }
+
+    fun delete() {
+        viewModelScope.launch { repository.delete(habitId) }
+    }
 
     /** The tree was looked at with this many met weeks: the card on Your rhythm stops saying it grew. */
     fun markSeen(metWeeks: Int) {

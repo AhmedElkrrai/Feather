@@ -83,6 +83,12 @@ import com.elkrrai.feather.ui.theme.leafColor
 import com.elkrrai.feather.ui.theme.rememberSeason
 import com.elkrrai.feather.ui.theme.rememberSnow
 import java.time.LocalDate
+import com.elkrrai.feather.domain.habit.pauseOn
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
@@ -97,11 +103,32 @@ import kotlin.math.sin
 @Composable
 fun HabitTreeScreen(
     onBack: () -> Unit,
+    onEditHabit: (habitId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HabitTreeViewModel = hiltViewModel(),
 ) {
     val habit by viewModel.habit.collectAsStateWithLifecycle()
-    HabitTreeContent(habit = habit, onBack = onBack, onSeen = viewModel::markSeen, modifier = modifier)
+    HabitTreeContent(
+        habit = habit,
+        onBack = onBack,
+        onSeen = viewModel::markSeen,
+        modifier = modifier,
+        onResume = { viewModel.resume(LocalDate.now()) },
+        menu = { state ->
+            HabitPageMenu(
+                state = state,
+                today = LocalDate.now(),
+                onEdit = { onEditHabit(state.habit.id) },
+                onPause = { viewModel.pause(LocalDate.now(), it) },
+                onComplete = { viewModel.complete(LocalDate.now()) },
+                onResume = { viewModel.resume(LocalDate.now()) },
+                onDelete = {
+                    viewModel.delete()
+                    onBack()
+                },
+            )
+        },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -112,6 +139,8 @@ internal fun HabitTreeContent(
     modifier: Modifier = Modifier,
     onSeen: (metWeeks: Int) -> Unit = {},
     today: LocalDate = LocalDate.now(),
+    onResume: () -> Unit = {},
+    menu: @Composable (HabitState) -> Unit = {},
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val firstDay = firstDayOfWeek(locale)
@@ -123,6 +152,7 @@ internal fun HabitTreeContent(
                 navigationIcon = {
                     BackButton(onClick = onBack)
                 },
+                actions = { habit?.let { menu(it) } },
             )
         },
     ) { padding ->
@@ -132,7 +162,15 @@ internal fun HabitTreeContent(
         }
         val all = remember(habit, today, firstDay) { habit.overview(weekStartOf(today, firstDay), firstDay) }
         val progress = treeProgress(all.weeksMet)
-        val met = pluralStringResource(R.plurals.habit_tree_met, all.weeksMet, all.weeksMet)
+        // a paused habit's tree sleeps; a completed one wears a ribbon
+        val rest = habit.pauseOn(today)
+        val asleep = rest != null && !rest.completed
+        val completed = rest?.completed == true
+        val met = if (completed) {
+            pluralStringResource(R.plurals.habit_grown_over, all.weeksMet, all.weeksMet)
+        } else {
+            pluralStringResource(R.plurals.habit_tree_met, all.weeksMet, all.weeksMet)
+        }
         // looking at the tree is seeing its growth: the card on Your rhythm stops saying it grew
         LaunchedEffect(all.weeksMet) { onSeen(all.weeksMet) }
 
@@ -145,10 +183,13 @@ internal fun HabitTreeContent(
                 progress = progress,
                 description = met,
                 modifier = Modifier.fillMaxWidth().weight(1f),
+                asleep = asleep,
+                ribbon = completed,
             )
             // Just "3 weeks met": that each week met grows the tree is seen by watching it grow. Two moments still get a line,
             // as the tree cannot show them: the empty seed, and the full tree (a new one sprouts beside it).
             val hint = when {
+                rest != null -> null
                 all.weeksMet == 0 -> stringResource(R.string.habit_tree_empty)
                 progress.stage == TREE_STAGES -> stringResource(R.string.habit_tree_full)
                 else -> null
@@ -167,6 +208,11 @@ internal fun HabitTreeContent(
                     modifier = Modifier.padding(start = Space.gutter, end = Space.gutter, top = Space.x1, bottom = Space.x2),
                 )
             }
+            if (asleep) {
+                Button(onClick = onResume, modifier = Modifier.padding(bottom = Space.x4)) {
+                    Text(stringResource(R.string.habit_resume))
+                }
+            }
         }
     }
 }
@@ -177,6 +223,10 @@ private const val GROW_MILLIS = 2600
 private val Trunk = Color(0xFF8A6A4A)
 private val TrunkShade = Color(40, 28, 18, 70)
 private val Midrib = Color(0x781E461E)
+private val SleepingLeaf = Color(0xFF4A5A58)
+private val Moonlight = Color(0xFFD8D2C0)
+private val RibbonKnot = Color(0xFFF5B95A)
+private val RibbonTail = Color(0xFFD99B3F)
 
 // winter: cooler leaves under the snow, and the snow with its blue shadow
 private val WinterLeaf = Color(112, 146, 128)
@@ -208,15 +258,19 @@ private fun Tree(
     progress: TreeProgress,
     description: String,
     modifier: Modifier = Modifier,
+    asleep: Boolean = false,
+    ribbon: Boolean = false,
 ) {
     val snow = rememberSnow()
     val season = rememberSeason()
     val seasonLeaf = MaterialTheme.featherColors.leafColor(season)
-    val leaf = when (snow) {
+    val awakeLeaf = when (snow) {
         Snow.Light -> WinterLeaf
         Snow.Heavy -> DeepWinterLeaf
         null -> seasonLeaf
     }
+    // asleep, the leaves lose most of their color and the air around the tree is still
+    val leaf = if (asleep) lerp(awakeLeaf, SleepingLeaf, 0.7f) else awakeLeaf
     val still = rememberReduceMotion()
     // a phone that is struggling shows half of the leaves, a little larger
     val thin = rememberLowEndMode()
@@ -247,11 +301,11 @@ private fun Tree(
     val springSky = rememberSpringSky(enabled = spring)
 
     Box(modifier.semantics { contentDescription = description }) {
-        if (snow != null) LightningSky(lightning, lightPage, Modifier.fillMaxSize())
+        if (snow != null && !asleep) LightningSky(lightning, lightPage, Modifier.fillMaxSize())
         // the stars of the night sky, in every season but winter
-        NightStars(enabled = snow == null, seed = habitSeed, lightPage = lightPage, modifier = Modifier.fillMaxSize())
-        if (summer) SummerBackdrop(summerSky, habitSeed, lightPage, Modifier.fillMaxSize())
-        if (spring) SpringBackdrop(springSky, Modifier.fillMaxSize())
+        NightStars(enabled = snow == null && !asleep, seed = habitSeed, lightPage = lightPage, modifier = Modifier.fillMaxSize())
+        if (summer && !asleep) SummerBackdrop(summerSky, habitSeed, lightPage, Modifier.fillMaxSize())
+        if (spring && !asleep) SpringBackdrop(springSky, Modifier.fillMaxSize())
         Box(
             Modifier
                 .fillMaxSize()
@@ -269,10 +323,13 @@ private fun Tree(
                     onDrawBehind {
                         forest?.let { drawImage(it) }
                         drawTree(shape, TreeLook(progress.stage * grown.value), habitSeed, leaf, thin, snow = snow)
+                        if (ribbon) drawRibbon()
                     }
                 },
         )
-        if (snow != null) {
+        if (asleep) {
+            Sleep(Modifier.align(Alignment.TopEnd).padding(top = Space.x6, end = Space.x8))
+        } else if (snow != null) {
             LightningGlow(lightning, lightPage, Modifier.fillMaxSize())
             Snowfall(snow, habitSeed, if (lightPage) DayFlake else SnowWhite, Modifier.fillMaxSize())
         } else {
@@ -283,6 +340,52 @@ private fun Tree(
                 SeasonAmbience(season, habitSeed, lightPage, Modifier.fillMaxSize(), wind)
             }
         }
+    }
+}
+
+/** The moon and the small "z z" over a sleeping tree. */
+@Composable
+private fun Sleep(modifier: Modifier = Modifier) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(modifier, verticalAlignment = Alignment.Bottom) {
+        Text("z z", style = MaterialTheme.typography.titleMedium, color = color)
+        Canvas(Modifier.padding(start = Space.x2).size(44.dp).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+            val radius = size.minDimension / 2f
+            drawCircle(Moonlight, radius)
+            // a second circle bites the moon into a crescent
+            drawCircle(Color.Black, radius * 0.82f, Offset(center.x + radius * 0.45f, center.y - radius * 0.30f), blendMode = BlendMode.Clear)
+        }
+    }
+}
+
+/** The amber ribbon at the foot of a completed habit's tree. */
+private fun DrawScope.drawRibbon() {
+    val u = size.width / 250f
+    val x = size.width / 2f
+    val y = size.height * 0.97f - 34f * u
+    for (side in listOf(-1f, 1f)) {
+        val tail = Path().apply {
+            moveTo(x + side * 2f * u, y + 6f * u)
+            lineTo(x + side * 14f * u, y + 28f * u)
+            lineTo(x + side * 7f * u, y + 25f * u)
+            lineTo(x + side * 3f * u, y + 30f * u)
+            close()
+        }
+        drawPath(tail, RibbonTail)
+    }
+    drawCircle(RibbonKnot, 10f * u, Offset(x, y))
+}
+
+/** A completed habit's tree, still, for the celebration. */
+@Composable
+internal fun FinishedTree(habitId: String, weeksMet: Int, modifier: Modifier = Modifier) {
+    val leaf = MaterialTheme.featherColors.leafColor(rememberSeason())
+    val seed = habitId.hashCode()
+    val progress = treeProgress(weeksMet)
+    val shape = remember(seed, progress.tree) { treeShape(treeSeed(seed, progress.tree)) }
+    Canvas(modifier) {
+        drawTree(shape, TreeLook(progress.stage.toFloat()), seed, leaf, thin = false)
+        drawRibbon()
     }
 }
 

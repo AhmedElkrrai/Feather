@@ -621,6 +621,43 @@
     <string name="habit_log_would_be_day">That day would be %1$d</string>
     <string name="habit_log_less">Less</string>
     <string name="habit_log_more">More</string>
+    <string name="habit_pause">Pause</string>
+    <string name="habit_complete">Mark complete</string>
+    <string name="habit_resume">Resume</string>
+    <string name="habit_start_again">Start again</string>
+    <string name="habit_pause_title">Pause %1$s</string>
+    <string name="habit_pause_body">No reminders and no missed weeks. Your streak waits for you.</string>
+    <string name="habit_pause_open">Until I resume</string>
+    <string name="habit_pause_until">Until a date</string>
+    <string name="habit_pause_week_note">This week counts only if you meet its goal.</string>
+    <string name="habit_complete_title">Mark %1$s complete?</string>
+    <string name="habit_complete_body">It leaves Today and its reminders stop. Its tree and history stay, and you can start again any time.</string>
+    <string name="habit_complete_confirm">Complete</string>
+    <string name="habit_completed_title">%1$s is complete</string>
+    <plurals name="habit_stats_weeks">
+        <item quantity="one">%1$d week met</item>
+        <item quantity="other">%1$d weeks met</item>
+    </plurals>
+    <plurals name="habit_stats_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="habit_stats_since">since %1$s</string>
+    <string name="habit_section_paused">Paused · %1$d</string>
+    <string name="habit_section_completed">Completed · %1$d</string>
+    <string name="habit_state_paused">Paused</string>
+    <string name="habit_state_completed">Completed</string>
+    <string name="habit_back_on">Back on %1$s</string>
+    <string name="habit_finished_on">Finished %1$s</string>
+    <string name="habit_paused_message">%1$s paused</string>
+    <plurals name="habit_history_all">
+        <item quantity="one">Met %1$d of %2$d week</item>
+        <item quantity="other">Met %1$d of %2$d weeks</item>
+    </plurals>
+    <plurals name="habit_grown_over">
+        <item quantity="one">Grown over %1$d week</item>
+        <item quantity="other">Grown over %1$d weeks</item>
+    </plurals>
     <string name="habit_delete_title">Delete this habit?</string>
     <string name="habit_delete_message">\u201c%1$s\u201d and what was logged for it will be removed.</string>
     <string name="rhythm_tab_tasks">Tasks</string>

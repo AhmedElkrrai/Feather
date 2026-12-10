@@ -66,6 +66,7 @@ import kotlinx.coroutines.flow.first
 @Composable
 fun HabitDetailScreen(
     onBack: () -> Unit,
+    onEditHabit: (habitId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HabitDetailViewModel = hiltViewModel(),
 ) {
@@ -78,6 +79,20 @@ fun HabitDetailScreen(
         onCheckSwipeHint = viewModel::decideSwipeHint,
         onBack = onBack,
         modifier = modifier,
+        menu = { state ->
+            HabitPageMenu(
+                state = state,
+                today = LocalDate.now(),
+                onEdit = { onEditHabit(state.habit.id) },
+                onPause = { viewModel.pause(LocalDate.now(), it) },
+                onComplete = { viewModel.complete(LocalDate.now()) },
+                onResume = { viewModel.resume(LocalDate.now()) },
+                onDelete = {
+                    viewModel.delete()
+                    onBack()
+                },
+            )
+        },
     )
 }
 
@@ -91,6 +106,7 @@ internal fun HabitDetailContent(
     showSwipeHint: Boolean = false,
     onCheckSwipeHint: (hasEarlierWeek: Boolean, thisWeek: LocalDate) -> Unit = { _, _ -> },
     today: LocalDate = LocalDate.now(),
+    menu: @Composable (HabitState) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -100,6 +116,7 @@ internal fun HabitDetailContent(
                 navigationIcon = {
                     BackButton(onClick = onBack)
                 },
+                actions = { habit?.let { menu(it) } },
             )
         },
     ) { padding ->

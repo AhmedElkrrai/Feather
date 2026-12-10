@@ -185,5 +185,30 @@ data class HabitLogEntity(
     val updatedAt: Long,
 )
 
+/**
+ * A stretch in which a habit rests: from [fromDate] up to, but not including, [untilDate] (ISO dates; null: no end set). [completed]: the habit
+ * was marked complete. A stretch is never deleted: one that was undone ends on the day it began, so a backup can tell it from "never paused".
+ */
+@Entity(
+    tableName = "habit_pauses",
+    primaryKeys = ["habitId", "fromDate"],
+    foreignKeys = [
+        ForeignKey(
+            entity = HabitEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["habitId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("habitId")],
+)
+data class HabitPauseEntity(
+    val habitId: String,
+    val fromDate: String,
+    val untilDate: String?,
+    val completed: Boolean,
+    val updatedAt: Long,
+)
+
 /** The sum of the logs of one day. */
 data class HabitDayTotal(val habitId: String, val date: String, val total: Int)

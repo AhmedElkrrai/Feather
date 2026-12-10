@@ -57,6 +57,11 @@ import com.elkrrai.feather.ui.theme.leafColor
 import com.elkrrai.feather.ui.theme.rememberSeason
 import java.time.DayOfWeek
 import java.time.LocalDate
+import com.elkrrai.feather.domain.habit.pauseOn
+import com.elkrrai.feather.domain.habit.WeekProgress
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.draw.alpha
 
 /** How many weeks the Habits tab of Your rhythm looks back. */
 private const val WEEKS_SHOWN = 8
@@ -101,7 +106,15 @@ fun HabitsRhythmTab(
             ),
             verticalArrangement = Arrangement.spacedBy(Space.x3),
         ) {
-            items(habits, key = { it.habit.id }) { state ->
+            // active habits first, then the paused ones, then the completed ones
+            val today = LocalDate.now()
+            val ordered = habits.sortedBy { state -> state.pauseOn(today)?.let { if (it.completed) 2 else 1 } ?: 0 }
+            items(ordered, key = { it.habit.id }) { state ->
+                val rest = state.pauseOn(today)
+                if (rest != null) {
+                    RestingHistoryCard(state, weekStart, firstDay, rest.completed, onOpenTree = { onOpenTree(state.habit.id) })
+                    return@items
+                }
                 val metWeeks = remember(state, weekStart, firstDay) { state.overview(weekStart, firstDay).weeksMet }
                 HabitHistoryCard(
                     state = state,
@@ -129,7 +142,8 @@ private fun HabitHistoryCard(
     // on a tablet the card is taller, its bars higher and its buttons roomier
     val tablet = LocalPermanentMenu.current
     val weeks = state.history(weekStart, WEEKS_SHOWN)
-    val existed = weeks.filter { it.goal != null }
+    // a skipped week (paused, and not met) is not one of the weeks counted
+    val existed = weeks.filter { it.goal != null && !it.skipped }
     val met = existed.count { it.met }
     val inARow = state.weeksMetInARow(weekStart)
     val summary = pluralStringResource(R.plurals.habit_history_summary, existed.size, met, existed.size)
@@ -157,34 +171,7 @@ private fun HabitHistoryCard(
                 }
             }
             Spacer(Modifier.height(Space.x3))
-            val track = scheme.surfaceVariant
-            val full = scheme.primary
-            val partial = scheme.primary.copy(alpha = 0.45f)
-            Canvas(
-                Modifier
-                    .fillMaxWidth()
-                    .height(if (tablet) 128.dp else 56.dp)
-                    .semantics { contentDescription = summary },
-            ) {
-                val gap = 6.dp.toPx()
-                val barWidth = (size.width - gap * (weeks.size - 1)) / weeks.size
-                // on a tablet the bars are much wider, so their corners stay a fixed size instead of swelling into blobs
-                val radius = CornerRadius(if (tablet) minOf(barWidth / 3f, 10.dp.toPx()) else barWidth / 3f)
-                weeks.forEachIndexed { index, week ->
-                    val x = index * (barWidth + gap)
-                    if (week.goal == null) return@forEachIndexed
-                    drawRoundRect(track, topLeft = Offset(x, 0f), size = Size(barWidth, size.height), cornerRadius = radius)
-                    if (week.fraction > 0f) {
-                        val height = maxOf(size.height * week.fraction, 4.dp.toPx())
-                        drawRoundRect(
-                            color = if (week.met) full else partial,
-                            topLeft = Offset(x, size.height - height),
-                            size = Size(barWidth, height),
-                            cornerRadius = radius,
-                        )
-                    }
-                }
-            }
+            WeekBars(weeks, summary, tablet)
             if (inARow >= 2) {
                 Spacer(Modifier.height(Space.x3))
                 Text(
@@ -211,6 +198,79 @@ private fun HabitHistoryCard(
                 ) {
                     Text(stringResource(R.string.habit_btn_all_time), style = if (tablet) MaterialTheme.typography.titleMedium else LocalTextStyle.current)
                 }
+            }
+        }
+    }
+}
+
+/** One bar a week; a week that was skipped for a pause is only a dashed outline, so it does not look missed. */
+@Composable
+private fun WeekBars(weeks: List<WeekProgress>, summary: String, tablet: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val track = scheme.surfaceVariant
+    val full = scheme.primary
+    val partial = scheme.primary.copy(alpha = 0.45f)
+    val outline = scheme.onSurfaceVariant
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .height(if (tablet) 128.dp else 56.dp)
+            .semantics { contentDescription = summary },
+    ) {
+        val gap = 6.dp.toPx()
+        val barWidth = (size.width - gap * (weeks.size - 1)) / weeks.size
+        // on a tablet the bars are much wider, so their corners stay a fixed size instead of swelling into blobs
+        val radius = CornerRadius(if (tablet) minOf(barWidth / 3f, 10.dp.toPx()) else barWidth / 3f)
+        val line = 1.dp.toPx()
+        val dashed = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())))
+        weeks.forEachIndexed { index, week ->
+            val x = index * (barWidth + gap)
+            if (week.goal == null) return@forEachIndexed
+            if (week.skipped) {
+                drawRoundRect(outline, Offset(x + line / 2f, line / 2f), Size(barWidth - line, size.height - line), radius, style = dashed)
+                return@forEachIndexed
+            }
+            drawRoundRect(track, topLeft = Offset(x, 0f), size = Size(barWidth, size.height), cornerRadius = radius)
+            if (week.fraction > 0f) {
+                val height = maxOf(size.height * week.fraction, 4.dp.toPx())
+                drawRoundRect(
+                    color = if (week.met) full else partial,
+                    topLeft = Offset(x, size.height - height),
+                    size = Size(barWidth, height),
+                    cornerRadius = radius,
+                )
+            }
+        }
+    }
+}
+
+/** A paused or completed habit, dimmed: its numbers, and for a paused one its weeks. A tap opens its tree. */
+@Composable
+private fun RestingHistoryCard(state: HabitState, weekStart: LocalDate, firstDay: DayOfWeek, completed: Boolean, onOpenTree: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val all = remember(state, weekStart, firstDay) { state.overview(weekStart, firstDay) }
+    val summary = pluralStringResource(R.plurals.habit_history_all, all.weeksSoFar, all.weeksMet, all.weeksSoFar)
+    Surface(
+        onClick = onOpenTree,
+        shape = RoundedCornerShape(20.dp),
+        color = scheme.surfaceContainer,
+        modifier = Modifier
+            .alpha(0.55f)
+            .border(androidx.compose.foundation.BorderStroke(1.dp, scheme.outlineVariant), RoundedCornerShape(20.dp)),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(Space.x4)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(state.habit.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(
+                    text = stringResource(if (completed) R.string.habit_state_completed else R.string.habit_state_paused),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                )
+            }
+            Text(summary, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+            if (!completed) {
+                Spacer(Modifier.height(Space.x3))
+                WeekBars(state.history(weekStart, WEEKS_SHOWN), summary, LocalPermanentMenu.current)
             }
         }
     }

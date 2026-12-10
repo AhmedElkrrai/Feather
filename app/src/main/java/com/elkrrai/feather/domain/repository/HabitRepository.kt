@@ -55,6 +55,15 @@ interface HabitRepository {
      */
     suspend fun reorderHabits(orderedIds: List<String>)
 
+    /** Rests the habit from [today] until [until], the day it comes back by itself (null: until [resume]). */
+    suspend fun pause(id: String, today: LocalDate, until: LocalDate?)
+
+    /** Marks the habit complete from [today]: it rests for good, until [resume]. */
+    suspend fun complete(id: String, today: LocalDate)
+
+    /** Brings a paused or completed habit back from [today]. */
+    suspend fun resume(id: String, today: LocalDate)
+
     /** A soft delete, like a task: the rows stay and the habit is no longer listed. */
     suspend fun delete(id: String)
 }
