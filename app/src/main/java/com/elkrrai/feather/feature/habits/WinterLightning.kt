@@ -22,13 +22,9 @@ import kotlinx.coroutines.delay
 import kotlin.math.min
 import kotlin.random.Random
 
-/** How long the sky stays quiet between two strikes while the page is open: one to three minutes, so it is a rare sight. */
-private const val QUIET_MIN_MILLIS = 60_000L
-private const val QUIET_MAX_MILLIS = 180_000L
-
-/** A debug build does not make anyone wait: a strike every four to eight seconds, to look at it. */
-private const val DEBUG_QUIET_MIN_MILLIS = 4_000L
-private const val DEBUG_QUIET_MAX_MILLIS = 8_000L
+/** How long the sky stays quiet between two strikes while the page is open: ten to twenty seconds. */
+private const val QUIET_MIN_MILLIS = 10_000L
+private const val QUIET_MAX_MILLIS = 20_000L
 
 /** The bolt keeps to the outer sixth of the picture on either side and to the upper third, so it never comes down on the tree. */
 private const val BAND_WIDTH = 0.16f
@@ -51,7 +47,7 @@ internal class Lightning {
 }
 
 /**
- * A rare, gentle flash in the winter sky: a bolt that flickers once more, dimmer, with the sky brightening a little. Never
+ * A gentle flash in the winter sky now and then: a bolt that flickers once more, dimmer, with the sky brightening a little. Never
  * more than two pulses, never a bright white screen. It does not happen with reduced motion, with bird animations off, on a
  * struggling phone, or outside [enabled] (winter).
  */
@@ -59,12 +55,11 @@ internal class Lightning {
 internal fun rememberLightning(enabled: Boolean): Lightning {
     val lightning = remember { Lightning() }
     val moving = rememberBirdMotionAllowed()
-    val debuggable = rememberDebuggable()
-    LaunchedEffect(enabled, moving, debuggable) {
+    LaunchedEffect(enabled, moving) {
         if (!enabled || !moving) return@LaunchedEffect
         val random = Random(System.nanoTime())
         while (true) {
-            delay(if (debuggable) random.nextLong(DEBUG_QUIET_MIN_MILLIS, DEBUG_QUIET_MAX_MILLIS) else random.nextLong(QUIET_MIN_MILLIS, QUIET_MAX_MILLIS))
+            delay(random.nextLong(QUIET_MIN_MILLIS, QUIET_MAX_MILLIS))
             lightning.seed = random.nextInt()
             lightning.level.snapTo(0f)
             lightning.level.animateTo(1f, tween(32))
