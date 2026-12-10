@@ -141,8 +141,8 @@ fun RhythmContent(
     onOpenHabitTree: (habitId: String) -> Unit = {},
     onOpenSquirrels: () -> Unit = {},
 ) {
-    // 0 is the tasks (everything this screen was), 1 the habits.
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    // 0 is the tasks (everything this screen was), 1 the habits, which the screen opens on.
+    var tab by rememberSaveable { mutableIntStateOf(1) }
     val locale = LocalConfiguration.current.locales[0]
     val zone = remember { ZoneId.systemDefault() }
     val firstDay = firstDayOfWeek(locale)

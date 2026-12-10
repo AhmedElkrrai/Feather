@@ -1,20 +1,29 @@
-Feather is a to-do app that stays out of your way. It is completely free, has no ads, needs no account and keeps everything on your phone.
+Feather keeps your tasks and your habits in one calm place. Every week you meet a habit's goal, its tree grows. It is completely free, has no ads, needs no account and keeps everything on your phone.
 
-Type a task the way you would say it, "Call mom tomorrow 5pm !high #family", and Feather fills in the date, time, priority and tag for you. It understands English and Arabic, and you can speak it instead of typing.
+Habits that grow
+• Set a goal for each week, as a few times or an amount, with times in the day if you want them
+• Every week you meet grows the habit's tree a stage, and finished trees stay behind it as your forest
+• The sky follows the seasons: snow, blossom, summer sun and autumn leaves. In the dark theme the nights bring stars, an aurora, the Milky Way, a moon and a passing owl
+• Pause a habit when life gets in the way, or mark it complete and keep its tree
 
-What you get
-• Tasks with notes, due dates and times, four priorities, checklists and tags, and tags can sit under other tags
-• Today, Upcoming, Overdue, Goals and Completed views, tabs to filter by tag, and search
-• Reminders that arrive on time: several per task, snooze, and Complete from the notification, plus a helper that shows what could stop reminders on your phone
+Tasks, typed the way you speak
+Type "Call mom tomorrow 5pm !high #family" and Feather fills in the date, time, priority and tag. It understands English and Arabic, and you can speak instead of typing.
+• Notes, due dates and times, four priorities, checklists, and tags that can sit under other tags
+• Today, Upcoming, Overdue, Goals and Completed views, tag filters and search
+• Several reminders per task, snooze, Complete from the notification, and a helper that shows what could stop reminders on your phone
 • Repeating tasks: daily, weekly on chosen days, monthly (including "the 2nd Tuesday"), yearly, or counted from the day you finish
-• Home-screen widgets: today's list, the next task, and a one-tap add button; a Quick Settings tile and a shortcut too
-• Share text from any app straight into Feather
-• Select several tasks at once, duplicate, and a trash that keeps deleted tasks for 30 days
-• Light, dark and pure black themes, Material You colors, and full right-to-left support in English and Arabic
+• A focus timer, selecting several tasks at once, and a trash that keeps deleted tasks for 30 days
+• Home-screen widgets, a Quick Settings tile, and "share to Feather" from any app
 
-Your data is yours
-• No ads, no tracking, no accounts, no internet permission
+A little world of its own
+An owl keeps you company, and ordinary days bring things to its nest. A squirrel family's story opens chapter by chapter as your habits grow.
+
+Yours, and private
+• No ads, no tracking, no accounts and no internet permission
 • Export everything to a file and import it again, or let Feather back up once a day into a folder you choose
-• Free forever. Donations are welcome and never unlock anything: every feature is for everyone.
+• Lock the app with your fingerprint, face or screen lock
+• Light, dark and pure black themes, Material You colors, and full right-to-left support in Arabic
+
+Free, with every feature for everyone. Tips are optional and unlock nothing.
 
 Reminders need a little care on some phones. Open Settings, then Reminder reliability, and Feather will show you what to allow.
