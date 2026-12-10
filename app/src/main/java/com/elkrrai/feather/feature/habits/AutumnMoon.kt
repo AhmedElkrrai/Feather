@@ -9,6 +9,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -25,6 +27,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.elkrrai.feather.ui.brand.rememberBirdMotionAllowed
+import com.elkrrai.feather.ui.theme.DebugSeason
 
 /** How long a cloud takes to cross past the moon. */
 private const val CLOUD_MILLIS = 22_000
@@ -65,7 +68,9 @@ internal fun AutumnMoon(enabled: Boolean, lightPage: Boolean, weeksMet: Int, mov
     } else {
         remember { mutableFloatStateOf(0f) }
     }
-    val phase = moonPhase(weeksMet)
+    // a debug build can pick the week in Settings
+    val picked by DebugSeason.moonWeek.collectAsState()
+    val phase = picked?.let { it - 1 } ?: moonPhase(weeksMet)
     Canvas(modifier.graphicsLayer()) {
         val radius = minOf(size.width * 0.19f, size.height * 0.12f, 76.dp.toPx())
         val at = Offset(size.width / 2f, size.height * 0.22f)

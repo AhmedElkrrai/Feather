@@ -732,21 +732,34 @@
         <item quantity="other">%1$s: %2$d of %3$d days</item>
     </plurals>
     <string name="habit_garden_week_amount">%1$s: %2$d of %3$d %4$s</string>
-    <string name="debug_season" translatable="false">Season (debug build)</string>
+    <string name="debug_season" translatable="false">Preview the sky</string>
     <string name="debug_season_summary" translatable="false">See the trees and leaves in any season.</string>
-    <string name="debug_season_today" translatable="false">Today</string>
+    <string name="debug_season_hint" translatable="false">Debug only. Resets when the app closes.</string>
+    <string name="debug_label_season" translatable="false">Season</string>
+    <string name="debug_label_time" translatable="false">Time</string>
+    <string name="debug_label_snow" translatable="false">Snow</string>
+    <string name="debug_label_moon" translatable="false">Moon week</string>
+    <string name="debug_real" translatable="false">Real</string>
     <string name="debug_season_spring" translatable="false">Spring</string>
     <string name="debug_season_summer" translatable="false">Summer</string>
     <string name="debug_season_autumn" translatable="false">Autumn</string>
-    <string name="debug_season_winter" translatable="false">Winter, Dec and Jan</string>
-    <string name="debug_season_february" translatable="false">Winter, Feb</string>
-    <string name="debug_time" translatable="false">Summer sky: time of day</string>
-    <string name="debug_time_now" translatable="false">Now</string>
+    <string name="debug_season_winter" translatable="false">Winter</string>
     <string name="debug_time_morning" translatable="false">Morning</string>
-    <string name="debug_time_afternoon" translatable="false">Afternoon</string>
+    <string name="debug_time_noon" translatable="false">Noon</string>
     <string name="debug_time_evening" translatable="false">Evening</string>
     <string name="debug_time_night" translatable="false">Night</string>
-    <string name="debug_season_hint" translatable="false">Open Progress, Habits and a habit\'s tree. The small leaves around the app follow too. It resets when the app is closed.</string>
+    <string name="debug_snow_light" translatable="false">Light (Dec, Jan)</string>
+    <string name="debug_snow_heavy" translatable="false">Heavy (Feb)</string>
+    <string name="debug_moon_own" translatable="false">Habit\'s own</string>
+    <string name="debug_showing" translatable="false">Showing: %1$s.</string>
+    <string name="debug_showing_real_season" translatable="false">Real season</string>
+    <string name="debug_showing_real_time" translatable="false">real time</string>
+    <string name="debug_showing_light" translatable="false">light snow</string>
+    <string name="debug_showing_heavy" translatable="false">heavy snow</string>
+    <string name="debug_showing_week" translatable="false">moon week %1$d</string>
+    <string name="debug_showing_own_moon" translatable="false">habit\'s own moon</string>
+    <string name="debug_night_note" translatable="false">The night sky needs dark theme.</string>
+    <string name="debug_reset" translatable="false">Reset to real</string>
     <string name="debug_feathers">Weekly feathers (debug build)</string>
     <string name="debug_feathers_summary">See all eight feathers, or show one on Progress on any day.</string>
     <string name="debug_feathers_card">Show on Progress as if this many days had a finished task</string>

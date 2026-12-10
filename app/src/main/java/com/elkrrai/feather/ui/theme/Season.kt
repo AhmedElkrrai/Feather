@@ -43,6 +43,9 @@ object DebugSeason {
 
     /** The hour of the day (0 up to 24) the summer sky shows, or null for the real one. */
     val hour = MutableStateFlow<Float?>(null)
+
+    /** The week of the autumn moon to show, 1 (a crescent) to 4 (full), or null for the one the habit has earned. */
+    val moonWeek = MutableStateFlow<Int?>(null)
 }
 
 /** The date the seasons go by: today, or the month a debug build has picked. */

@@ -5,6 +5,13 @@ import com.elkrrai.feather.feature.rhythm.WeeklyFeatherView
 import com.elkrrai.feather.feature.rhythm.DebugFeather
 import com.elkrrai.feather.ui.components.BackButton
 import com.elkrrai.feather.ui.theme.DebugSeason
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.border
 import com.elkrrai.feather.domain.rhythm.WeeklyFeather
 import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.layout.FlowRow
@@ -571,55 +578,152 @@ private fun DebugFeathersDialog(onDismiss: () -> Unit) {
     )
 }
 
-/** Debug builds only: shows the app in any season (see [DebugSeason]). */
-@OptIn(ExperimentalLayoutApi::class)
+/** Debug builds only: shows the app in any season, at any time of day and with any week of the autumn moon (see [DebugSeason]). */
 @Composable
 private fun DebugSeasonDialog(onDismiss: () -> Unit) {
-    val forced by DebugSeason.month.collectAsStateWithLifecycle()
+    val month by DebugSeason.month.collectAsStateWithLifecycle()
     val hour by DebugSeason.hour.collectAsStateWithLifecycle()
+    val moonWeek by DebugSeason.moonWeek.collectAsStateWithLifecycle()
+    val season = SeasonChoices.first { month in it.months }
+    val time = TimeChoices.first { it.hour == hour }
+    val winter = season.name == R.string.debug_season_winter
+    val autumn = season.name == R.string.debug_season_autumn
+
+    // what is picked, said in one line
+    val seasonText = stringResource(if (month == null) R.string.debug_showing_real_season else season.name)
+    val timeText = if (hour == null) stringResource(R.string.debug_showing_real_time) else stringResource(time.name).lowercase()
+    val extra = when {
+        winter -> stringResource(if (month == Month.FEBRUARY) R.string.debug_showing_heavy else R.string.debug_showing_light)
+        autumn -> moonWeek?.let { stringResource(R.string.debug_showing_week, it) } ?: stringResource(R.string.debug_showing_own_moon)
+        else -> null
+    }
+    val line = stringResource(R.string.debug_showing, listOfNotNull(seasonText, timeText, extra).joinToString(" · "))
+    val darkNote = if (hour == NIGHT_HOUR) " " + stringResource(R.string.debug_night_note) else ""
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.debug_season)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for ((month, label) in SeasonChoices) {
-                        FilterChip(selected = forced == month, onClick = { DebugSeason.month.value = month }, label = { Text(stringResource(label)) })
-                    }
-                }
-                Text(stringResource(R.string.debug_time), style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for ((value, label) in TimeChoices) {
-                        FilterChip(selected = hour == value, onClick = { DebugSeason.hour.value = value }, label = { Text(stringResource(label)) })
-                    }
-                }
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.debug_season_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                DebugLabel(R.string.debug_label_season)
+                DebugRow {
+                    for (choice in SeasonChoices) {
+                        DebugChoice(stringResource(choice.name), choice.icon, selected = choice == season) {
+                            DebugSeason.month.value = choice.months.first()
+                            if (choice.name != R.string.debug_season_autumn) DebugSeason.moonWeek.value = null
+                        }
+                    }
+                }
+                DebugLabel(R.string.debug_label_time)
+                DebugRow {
+                    for (choice in TimeChoices) {
+                        DebugChoice(stringResource(choice.name), choice.icon, selected = choice == time) { DebugSeason.hour.value = choice.hour }
+                    }
+                }
+                if (winter) {
+                    DebugLabel(R.string.debug_label_snow)
+                    DebugRow {
+                        DebugChoice(stringResource(R.string.debug_snow_light), null, selected = month == Month.DECEMBER) {
+                            DebugSeason.month.value = Month.DECEMBER
+                        }
+                        DebugChoice(stringResource(R.string.debug_snow_heavy), null, selected = month == Month.FEBRUARY) {
+                            DebugSeason.month.value = Month.FEBRUARY
+                        }
+                    }
+                }
+                if (autumn) {
+                    DebugLabel(R.string.debug_label_moon)
+                    DebugRow {
+                        DebugChoice(stringResource(R.string.debug_moon_own), null, selected = moonWeek == null) { DebugSeason.moonWeek.value = null }
+                        MoonIcons.forEachIndexed { index, icon ->
+                            val week = index + 1
+                            DebugChoice(week.toString(), icon, selected = moonWeek == week) { DebugSeason.moonWeek.value = week }
+                        }
+                    }
+                }
+                Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+                    Text(line + darkNote, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_ok)) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = {
+                    DebugSeason.month.value = null
+                    DebugSeason.hour.value = null
+                    DebugSeason.moonWeek.value = null
+                }) { Text(stringResource(R.string.debug_reset)) }
+                Button(onClick = onDismiss) { Text(stringResource(R.string.habit_log_done)) }
+            }
         },
     )
 }
 
-/** The hour the summer sky shows: the real one, the morning, the afternoon, the evening, or the night. */
-private val TimeChoices: List<Pair<Float?, Int>> = listOf(
-    null to R.string.debug_time_now,
-    8f to R.string.debug_time_morning,
-    13f to R.string.debug_time_afternoon,
-    18f to R.string.debug_time_evening,
-    22f to R.string.debug_time_night,
+@Composable
+private fun DebugLabel(label: Int) {
+    Text(
+        stringResource(label),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 6.dp),
+    )
+}
+
+/** One row of choices, all the same width and height. */
+@Composable
+private fun DebugRow(content: @Composable RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp), content = content)
+}
+
+@Composable
+private fun RowScope.DebugChoice(label: String, icon: String?, selected: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .clip(shape)
+            .background(if (selected) scheme.primary else Color.Transparent)
+            .border(1.dp, if (selected) scheme.primary else scheme.outlineVariant, shape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 2.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        val color = if (selected) scheme.onPrimary else scheme.onSurface
+        if (icon != null) Text(icon, style = MaterialTheme.typography.titleMedium, color = color)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = color, textAlign = TextAlign.Center)
+    }
+}
+
+private const val NIGHT_HOUR = 22f
+
+/** A time of day to preview: the hour, or null for the real one, with its name and picture. */
+private data class TimeChoice(val hour: Float?, val name: Int, val icon: String)
+
+private val TimeChoices = listOf(
+    TimeChoice(null, R.string.debug_real, "\uD83D\uDD52"),
+    TimeChoice(8f, R.string.debug_time_morning, "\uD83C\uDF05"),
+    TimeChoice(13f, R.string.debug_time_noon, "\uD83D\uDD06"),
+    TimeChoice(18f, R.string.debug_time_evening, "\uD83C\uDF07"),
+    TimeChoice(NIGHT_HOUR, R.string.debug_time_night, "\uD83C\uDF19"),
 )
 
-/** Each look of the year, by a month that has it. */
+/** A season to preview, by the months that show it (the first is the one picked); null is the real one. */
+private data class SeasonChoice(val months: List<Month?>, val name: Int, val icon: String)
+
 private val SeasonChoices = listOf(
-    null to R.string.debug_season_today,
-    Month.APRIL to R.string.debug_season_spring,
-    Month.JULY to R.string.debug_season_summer,
-    Month.OCTOBER to R.string.debug_season_autumn,
-    Month.DECEMBER to R.string.debug_season_winter,
-    Month.FEBRUARY to R.string.debug_season_february,
+    SeasonChoice(listOf(null), R.string.debug_real, "\uD83D\uDCC5"),
+    SeasonChoice(listOf(Month.APRIL), R.string.debug_season_spring, "\uD83C\uDF38"),
+    SeasonChoice(listOf(Month.JULY), R.string.debug_season_summer, "\u2600\uFE0F"),
+    SeasonChoice(listOf(Month.OCTOBER), R.string.debug_season_autumn, "\uD83C\uDF42"),
+    SeasonChoice(listOf(Month.DECEMBER, Month.FEBRUARY), R.string.debug_season_winter, "\u2744\uFE0F"),
 )
+
+/** The moon of weeks 1 to 4. */
+private val MoonIcons = listOf("\u263E", "\u25D7", "\u25D5", "\u25CF")
 
 /** About Feather: the chick, the version, a line on the app and where its code is. A dialog, not a page. */
 @Composable
