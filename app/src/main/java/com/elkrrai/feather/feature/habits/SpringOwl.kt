@@ -35,21 +35,20 @@ private const val BEAT_MILLIS = 455f
 private const val BODY_ACROSS = 0.56f
 
 /**
- * The owl of a spring night, which only flies past: now and then it crosses the upper sky from right to left. Every three to six
- * minutes while the page is open (a debug build shows it often). Not on a light page, and not there when nothing moves.
+ * The owl of a spring night, which only flies past: now and then it crosses the upper sky from right to left, ten to twenty
+ * seconds apart while the page is open. Not on a light page, and not there when nothing moves.
  */
 @Composable
 internal fun NightOwl(enabled: Boolean, lightPage: Boolean, modifier: Modifier = Modifier) {
     if (!enabled || lightPage) return
     if (!rememberNight()) return
     if (!rememberBirdMotionAllowed()) return
-    val debuggable = rememberDebuggable()
     val pass = remember { Animatable(0f) }
     var flying by remember { mutableStateOf(false) }
-    LaunchedEffect(debuggable) {
+    LaunchedEffect(Unit) {
         val random = Random(System.nanoTime() + 3)
         while (true) {
-            delay(if (debuggable) random.nextLong(8_000L, 16_000L) else random.nextLong(180_000L, 360_000L))
+            delay(random.nextLong(EVENT_QUIET_MIN_MILLIS, EVENT_QUIET_MAX_MILLIS))
             pass.snapTo(0f)
             flying = true
             pass.animateTo(1f, tween(PASS_MILLIS, easing = LinearEasing))

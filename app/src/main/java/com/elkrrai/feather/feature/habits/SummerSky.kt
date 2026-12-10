@@ -54,6 +54,10 @@ import kotlin.random.Random
 
 private const val TAU = (2.0 * PI).toFloat()
 
+/** How long the sky stays quiet between two happenings of a tree page (a gust, a shower, a rainbow, a shooting star, the owl, a flare, lightning). */
+internal const val EVENT_QUIET_MIN_MILLIS = 10_000L
+internal const val EVENT_QUIET_MAX_MILLIS = 20_000L
+
 /** The slow movement of the sky (the sun's breathing, the bees, the stars, the fireflies) goes round once in this long; all of it joins up. */
 private const val SKY_MILLIS = 36_000
 
@@ -155,8 +159,8 @@ internal class SummerSky {
 }
 
 /**
- * By day, soft sun, bees, now and then a light shower and, after some showers, a rainbow; by night, fireflies, a few stars and a
- * rare shooting star. A shower comes every three to six minutes while the page is open, a shooting star every two to four.
+ * By day, soft sun, bees, now and then a light shower with a rainbow after it; by night, fireflies, a few stars and a shooting
+ * star now and then. Both come ten to twenty seconds apart while the page is open.
  * With reduced motion, bird animations off or a struggling phone nothing happens: the picture hangs still.
  */
 @Composable
@@ -182,33 +186,30 @@ internal fun rememberSummerSky(enabled: Boolean): SummerSky {
             delay(if (debuggable) 1_000L else 60_000L)
         }
     }
-    LaunchedEffect(enabled, moving, debuggable) {
+    LaunchedEffect(enabled, moving) {
         if (!enabled || !moving) return@LaunchedEffect
         val random = Random(System.nanoTime())
         while (true) {
-            delay(if (debuggable) random.nextLong(8_000L, 16_000L) else random.nextLong(180_000L, 360_000L))
+            delay(random.nextLong(EVENT_QUIET_MIN_MILLIS, EVENT_QUIET_MAX_MILLIS))
             if (sky.night) continue
-            val withRainbow = random.nextFloat() < (if (debuggable) 0.5f else 0.34f)
             sky.shower.snapTo(0f)
             coroutineScope {
-                if (withRainbow) {
-                    launch {
-                        delay(RAINBOW_DELAY)
-                        sky.rainbow.snapTo(0f)
-                        sky.rainbow.animateTo(1f, tween(RAINBOW_MILLIS, easing = LinearEasing))
-                        sky.rainbow.snapTo(0f)
-                    }
+                launch {
+                    delay(RAINBOW_DELAY)
+                    sky.rainbow.snapTo(0f)
+                    sky.rainbow.animateTo(1f, tween(RAINBOW_MILLIS, easing = LinearEasing))
+                    sky.rainbow.snapTo(0f)
                 }
                 sky.shower.animateTo(1f, tween(SHOWER_MILLIS, easing = LinearEasing))
             }
             sky.shower.snapTo(0f)
         }
     }
-    LaunchedEffect(enabled, moving, debuggable) {
+    LaunchedEffect(enabled, moving) {
         if (!enabled || !moving) return@LaunchedEffect
         val random = Random(System.nanoTime() + 1)
         while (true) {
-            delay(if (debuggable) random.nextLong(5_000L, 9_000L) else random.nextLong(120_000L, 240_000L))
+            delay(random.nextLong(EVENT_QUIET_MIN_MILLIS, EVENT_QUIET_MAX_MILLIS))
             if (!sky.night) continue
             sky.starSeed = random.nextInt()
             sky.star.snapTo(0f)
@@ -219,7 +220,7 @@ internal fun rememberSummerSky(enabled: Boolean): SummerSky {
     return sky
 }
 
-/** The sky of spring: now and then a rainbow, every three to six minutes while the page is open. Still with reduced motion, bird animations off or a struggling phone. */
+/** The sky of spring: now and then a rainbow, ten to twenty seconds apart while the page is open. Still with reduced motion, bird animations off or a struggling phone. */
 @Stable
 internal class SpringSky {
     val rainbow = Animatable(0f)
@@ -229,12 +230,11 @@ internal class SpringSky {
 internal fun rememberSpringSky(enabled: Boolean): SpringSky {
     val sky = remember { SpringSky() }
     val moving = rememberBirdMotionAllowed()
-    val debuggable = rememberDebuggable()
-    LaunchedEffect(enabled, moving, debuggable) {
+    LaunchedEffect(enabled, moving) {
         if (!enabled || !moving) return@LaunchedEffect
         val random = Random(System.nanoTime() + 2)
         while (true) {
-            delay(if (debuggable) random.nextLong(8_000L, 16_000L) else random.nextLong(180_000L, 360_000L))
+            delay(random.nextLong(EVENT_QUIET_MIN_MILLIS, EVENT_QUIET_MAX_MILLIS))
             sky.rainbow.snapTo(0f)
             sky.rainbow.animateTo(1f, tween(RAINBOW_MILLIS, easing = LinearEasing))
             sky.rainbow.snapTo(0f)

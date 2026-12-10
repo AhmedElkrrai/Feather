@@ -22,10 +22,6 @@ import kotlinx.coroutines.delay
 import kotlin.math.min
 import kotlin.random.Random
 
-/** How long the sky stays quiet between two strikes while the page is open: ten to twenty seconds. */
-private const val QUIET_MIN_MILLIS = 10_000L
-private const val QUIET_MAX_MILLIS = 20_000L
-
 /** The bolt keeps to the outer sixth of the picture on either side and to the upper third, so it never comes down on the tree. */
 private const val BAND_WIDTH = 0.16f
 private const val BAND_LEFT = 0.06f
@@ -59,7 +55,7 @@ internal fun rememberLightning(enabled: Boolean): Lightning {
         if (!enabled || !moving) return@LaunchedEffect
         val random = Random(System.nanoTime())
         while (true) {
-            delay(random.nextLong(QUIET_MIN_MILLIS, QUIET_MAX_MILLIS))
+            delay(random.nextLong(EVENT_QUIET_MIN_MILLIS, EVENT_QUIET_MAX_MILLIS))
             lightning.seed = random.nextInt()
             lightning.level.snapTo(0f)
             lightning.level.animateTo(1f, tween(32))

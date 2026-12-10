@@ -39,7 +39,7 @@ private const val AURORA_REST = 0.42f
 private const val AURORA_FLARE = 0.85f
 
 /**
- * The aurora of a winter night, behind the stars and the tree: a curtain of light that stays faint and flares up every few minutes, with a
+ * The aurora of a winter night, behind the stars and the tree: a curtain of light that stays faint and flares up now and then, with a
  * fainter copy swaying the other way behind it. Not on a light page. With [moving] false, reduced motion or a struggling phone it holds
  * still and faint. The art is made by art/aurora/make.py.
  */
@@ -49,7 +49,6 @@ internal fun Aurora(enabled: Boolean, lightPage: Boolean, moving: Boolean, modif
     if (!rememberNight()) return
     val art = ImageBitmap.imageResource(R.drawable.aurora)
     val moves = rememberBirdMotionAllowed() && moving
-    val debuggable = rememberDebuggable()
     val drift: State<Float> = if (moves) {
         rememberInfiniteTransition(label = "aurora").animateFloat(
             initialValue = 0f,
@@ -62,13 +61,12 @@ internal fun Aurora(enabled: Boolean, lightPage: Boolean, moving: Boolean, modif
     }
     // 0 at rest, 1 at the top of a flare
     val flare = remember { Animatable(0f) }
-    LaunchedEffect(moves, debuggable) {
+    LaunchedEffect(moves) {
         flare.snapTo(0f)
         if (!moves) return@LaunchedEffect
         val random = Random(System.nanoTime())
         while (true) {
-            // a debug build does not make you wait minutes to see one
-            delay(if (debuggable) random.nextLong(8_000L, 16_000L) else random.nextLong(180_000L, 360_000L))
+            delay(random.nextLong(EVENT_QUIET_MIN_MILLIS, EVENT_QUIET_MAX_MILLIS))
             flare.animateTo(1f, tween(FLARE_FADE_MILLIS))
             delay(FLARE_HOLD_MILLIS)
             flare.animateTo(0f, tween(FLARE_FADE_MILLIS))

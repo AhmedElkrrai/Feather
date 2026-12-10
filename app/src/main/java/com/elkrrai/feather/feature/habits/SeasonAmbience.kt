@@ -62,19 +62,18 @@ internal class Wind {
 }
 
 /**
- * Now and then a gust in autumn, every 20 to 40 seconds while the page is open: it pushes the falling leaves sideways, sweeps
+ * Now and then a gust in autumn, ten to twenty seconds apart while the page is open: it pushes the falling leaves sideways, sweeps
  * more across, and stirs the ones on the ground. It does not blow with reduced motion, bird animations off or a struggling phone.
  */
 @Composable
 internal fun rememberWind(enabled: Boolean): Wind {
     val wind = remember { Wind() }
     val moving = rememberBirdMotionAllowed()
-    val debuggable = rememberDebuggable()
-    LaunchedEffect(enabled, moving, debuggable) {
+    LaunchedEffect(enabled, moving) {
         if (!enabled || !moving) return@LaunchedEffect
         val random = Random(System.nanoTime())
         while (true) {
-            delay(if (debuggable) random.nextLong(4_000L, 8_000L) else random.nextLong(20_000L, 40_000L))
+            delay(random.nextLong(EVENT_QUIET_MIN_MILLIS, EVENT_QUIET_MAX_MILLIS))
             wind.seed = random.nextInt()
             wind.gust.snapTo(0f)
             wind.gust.animateTo(1f, tween(GUST_MILLIS, easing = LinearEasing))
