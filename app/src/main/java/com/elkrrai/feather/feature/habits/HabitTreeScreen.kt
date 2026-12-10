@@ -286,8 +286,9 @@ private fun Tree(
     }
 
     val lightPage = scheme.background.luminance() > 0.5f
-    // now and then, rarely, a gentle flash in the winter sky; the bolt is behind the tree, at the sides
-    val lightning = rememberLightning(enabled = snow != null)
+    // by day, now and then and rarely, a gentle flash in the winter sky; the bolt is behind the tree, at the sides
+    val storm = snow != null && !rememberNight() && !asleep
+    val lightning = rememberLightning(enabled = storm)
     // summer has a sky of its own (sun, bees, a shower, a rainbow by day; fireflies and a shooting star by night), autumn its wind
     val summer = snow == null && season == Season.Other
     val summerSky = rememberSummerSky(enabled = summer)
@@ -296,9 +297,17 @@ private fun Tree(
     val springSky = rememberSpringSky(enabled = spring)
 
     Box(modifier.semantics { contentDescription = description }) {
-        if (snow != null && !asleep) LightningSky(lightning, lightPage, Modifier.fillMaxSize())
-        // the stars of the night sky, in every season but winter
-        NightStars(enabled = snow == null && !asleep, seed = habitSeed, lightPage = lightPage, modifier = Modifier.fillMaxSize())
+        if (storm) LightningSky(lightning, lightPage, Modifier.fillMaxSize())
+        // a winter night has the aurora instead, faint and still over a sleeping tree
+        Aurora(enabled = snow != null, lightPage = lightPage, moving = !asleep, modifier = Modifier.fillMaxSize())
+        // the stars of the night sky; over a sleeping tree only in winter, where they hold still
+        NightStars(
+            enabled = snow != null || !asleep,
+            seed = habitSeed,
+            lightPage = lightPage,
+            modifier = Modifier.fillMaxSize(),
+            still = asleep,
+        )
         // autumn nights have a full moon, over a sleeping tree too
         FullMoon(enabled = snow == null && season == Season.Autumn, lightPage = lightPage, modifier = Modifier.fillMaxSize())
         if (summer && !asleep) SummerBackdrop(summerSky, habitSeed, lightPage, Modifier.fillMaxSize())
@@ -324,7 +333,7 @@ private fun Tree(
                 },
         )
         if (snow != null && !asleep) {
-            LightningGlow(lightning, lightPage, Modifier.fillMaxSize())
+            if (storm) LightningGlow(lightning, lightPage, Modifier.fillMaxSize())
             Snowfall(snow, habitSeed, if (lightPage) DayFlake else SnowWhite, Modifier.fillMaxSize())
         } else if (!asleep) {
             // outside winter the air has its own small life: petals in spring, the sky of summer, leaves and wind in autumn

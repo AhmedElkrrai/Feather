@@ -359,11 +359,9 @@ private val UnitSparkle: Path = Path().apply {
     close()
 }
 
-/** The full moon of an autumn night, high in the middle of the sky and behind the tree. */
+/** Whether it is night right now, looked at again every minute (a debug build looks every second, as its hour can be picked). */
 @Composable
-internal fun FullMoon(enabled: Boolean, lightPage: Boolean, modifier: Modifier = Modifier) {
-    // a light page has no night sky
-    if (!enabled || lightPage) return
+internal fun rememberNight(): Boolean {
     val debuggable = rememberDebuggable()
     var night by remember { mutableStateOf(isNight(currentHour())) }
     LaunchedEffect(debuggable) {
@@ -372,7 +370,15 @@ internal fun FullMoon(enabled: Boolean, lightPage: Boolean, modifier: Modifier =
             delay(if (debuggable) 1_000L else 60_000L)
         }
     }
-    if (!night) return
+    return night
+}
+
+/** The full moon of an autumn night, high in the middle of the sky and behind the tree. */
+@Composable
+internal fun FullMoon(enabled: Boolean, lightPage: Boolean, modifier: Modifier = Modifier) {
+    // a light page has no night sky
+    if (!enabled || lightPage) return
+    if (!rememberNight()) return
     Canvas(modifier) {
         val radius = minOf(size.width * 0.12f, size.height * 0.09f, 48.dp.toPx())
         val at = Offset(size.width / 2f, size.height * 0.16f)
@@ -393,23 +399,15 @@ private val MoonHalo = Color(0x38E9DFC4)
 private val MoonCraters = listOf(Triple(-0.375f, -0.29f, 0.21f), Triple(0.375f, 0.21f, 0.25f), Triple(-0.17f, 0.5f, 0.125f))
 
 /**
- * The stars of the night sky, behind the tree, in every season but winter: forty faint dots that twinkle, each with a soft halo,
+ * The stars of the night sky, behind the tree, in every season: forty faint dots that twinkle, each with a soft halo,
  * and among them a few brighter four-ray sparkles. Night is the header's night phase; not on a light page, where white would not show.
  */
 @Composable
-internal fun NightStars(enabled: Boolean, seed: Int, lightPage: Boolean, modifier: Modifier = Modifier) {
+internal fun NightStars(enabled: Boolean, seed: Int, lightPage: Boolean, modifier: Modifier = Modifier, still: Boolean = false) {
     if (!enabled || lightPage) return
     val stars = remember(seed) { scatterStars(seed, 40) }
-    val moving = rememberBirdMotionAllowed()
-    val debuggable = rememberDebuggable()
-    var night by remember { mutableStateOf(isNight(currentHour())) }
-    LaunchedEffect(debuggable) {
-        while (true) {
-            night = isNight(currentHour())
-            delay(if (debuggable) 1_000L else 60_000L)
-        }
-    }
-    if (!night) return
+    val moving = rememberBirdMotionAllowed() && !still
+    if (!rememberNight()) return
     val phase: State<Float> = if (moving) {
         rememberInfiniteTransition(label = "stars").animateFloat(
             initialValue = 0f,
