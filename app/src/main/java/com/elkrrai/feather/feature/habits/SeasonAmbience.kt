@@ -158,7 +158,7 @@ private fun DrawScope.drawSpring(motes: List<Mote>, p: Float, butterfly: Boolean
             translate(x, y)
             rotate(fall * 540f * m.spin, pivot = Offset.Zero)
         }) {
-            drawOval(petal.copy(alpha = 0.95f), topLeft = Offset(-4f * u, -2.2f * u), size = Size(8f * u, 4.4f * u))
+            drawOval(petal.copy(alpha = 0.95f), topLeft = Offset(-2.8f * u, -1.55f * u), size = Size(5.6f * u, 3.1f * u))
         }
     }
     if (!butterfly || p >= 0.62f) return
@@ -192,7 +192,7 @@ private fun DrawScope.drawAutumn(motes: List<Mote>, p: Float, gust: Float, direc
         drawLeaf(
             across * size.width + direction * 3f * u * push * stir,
             size.height * 0.97f + (index - 1.5f) * 1.5f * u - 2f * u * push * abs(sin(TAU * (16f * p + across))),
-            4.5f * u,
+            3.2f * u,
             angle * 57.3f + push * 52f * sin(TAU * (17f * p + across)),
             AutumnLeaves[color],
         )
@@ -202,7 +202,7 @@ private fun DrawScope.drawAutumn(motes: List<Mote>, p: Float, gust: Float, direc
         val alpha = min(1f, fall / 0.06f) * min(1f, (1f - fall) / 0.08f)
         val x = (m.x * 0.85f + 0.075f) * size.width + sin(TAU * (p * 2f + m.phase)) * 14f * u + direction * 0.3f * size.width * push
         val y = (-0.03f + fall * 0.9f) * size.height
-        drawLeaf(x, y, 4.8f * u, fall * 540f * m.spin + direction * push * 200f, AutumnLeaves[m.color].copy(alpha = alpha))
+        drawLeaf(x, y, 3.4f * u, fall * 540f * m.spin + direction * push * 200f, AutumnLeaves[m.color].copy(alpha = alpha))
     }
     if (gust <= 0f) return
     val seconds = gust * GUST_SECONDS
@@ -210,7 +210,7 @@ private fun DrawScope.drawAutumn(motes: List<Mote>, p: Float, gust: Float, direc
     for (s in sweep) {
         val across = if (direction > 0f) -s.start + s.speed * seconds else 1f + s.start - s.speed * seconds
         val y = (s.y + 0.02f * seconds + 0.045f * sin(TAU * (s.bob + 0.5f * seconds))) * size.height
-        drawLeaf(across * size.width, y, 4.8f * u, (s.rotation + s.spin * seconds) * 57.3f, AutumnLeaves[s.color].copy(alpha = fade))
+        drawLeaf(across * size.width, y, 3.4f * u, (s.rotation + s.spin * seconds) * 57.3f, AutumnLeaves[s.color].copy(alpha = fade))
     }
 }
 
