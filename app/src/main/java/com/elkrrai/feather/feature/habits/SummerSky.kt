@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -397,6 +399,63 @@ private val MoonHalo = Color(0x38E9DFC4)
 
 /** Where each crater sits from the middle of the moon, and how big it is, in radii. */
 private val MoonCraters = listOf(Triple(-0.375f, -0.29f, 0.21f), Triple(0.375f, 0.21f, 0.25f), Triple(-0.17f, 0.5f, 0.125f))
+
+/**
+ * The Milky Way of a summer night, a soft slanting band across the upper sky with its own dust of small stars. It does not move. Not on
+ * a light page. Sizes are in units of a 200 wide drawing.
+ */
+@Composable
+internal fun MilkyWay(enabled: Boolean, lightPage: Boolean, modifier: Modifier = Modifier) {
+    if (!enabled || lightPage) return
+    if (!rememberNight()) return
+    val dust = remember { milkyDust() }
+    Canvas(modifier.graphicsLayer()) {
+        // the band's length follows the width; its thickness does not swell on a wide screen
+        val along = size.width / 200f
+        val across = minOf(size.width, size.height * 0.65f) / 200f
+        val middle = Offset(size.width / 2f, size.height * 0.30f)
+        rotate(-34f, middle) {
+            for (cloud in MilkyClouds) {
+                val at = middle + Offset(cloud.x * along, cloud.y * across)
+                val length = cloud.length * along
+                scale(1f, cloud.thickness * across / length, pivot = at) {
+                    drawCircle(
+                        Brush.radialGradient(0f to MilkyHeart, 0.6f to MilkyEdge, 1f to MilkyEdge.copy(alpha = 0f), center = at, radius = length),
+                        length,
+                        at,
+                    )
+                }
+            }
+            for (speck in dust) {
+                drawCircle(MilkyStar.copy(alpha = speck.alpha), speck.radius * across, middle + Offset(speck.x * along, speck.y * across))
+            }
+        }
+    }
+}
+
+/** One soft cloud of the band: where it sits from the middle, and half its length and thickness. */
+private class MilkyCloud(val x: Float, val y: Float, val length: Float, val thickness: Float)
+
+private val MilkyClouds = listOf(MilkyCloud(0f, 0f, 170f, 42f), MilkyCloud(-24f, -4f, 90f, 24f), MilkyCloud(50f, 6f, 70f, 20f))
+
+private class Speck(val x: Float, val y: Float, val radius: Float, val alpha: Float)
+
+/** The small stars of the band, thickest along its middle; the same every time. */
+private fun milkyDust(): List<Speck> {
+    val random = Random(11)
+    return List(190) {
+        Speck(
+            x = (random.nextFloat() - 0.5f) * 300f,
+            y = (random.nextFloat() + random.nextFloat() + random.nextFloat() - 1.5f) * 34f,
+            radius = 0.35f + random.nextFloat() * 0.65f,
+            alpha = 0.25f + random.nextFloat() * 0.6f,
+        )
+    }
+}
+
+private val MilkyHeart = Color(0x33C9D6F5)
+private val MilkyEdge = Color(0x17B7A8E0)
+private val MilkyStar = Color(0xFFDCE6FF)
 
 /**
  * The stars of the night sky, behind the tree, in every season: forty faint dots that twinkle, each with a soft halo,

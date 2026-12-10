@@ -300,9 +300,11 @@ private fun Tree(
         if (storm) LightningSky(lightning, lightPage, Modifier.fillMaxSize())
         // a winter night has the aurora instead, faint and still over a sleeping tree
         Aurora(enabled = snow != null, lightPage = lightPage, moving = !asleep, modifier = Modifier.fillMaxSize())
-        // the stars of the night sky; over a sleeping tree only in winter, where they hold still
+        // summer nights have the Milky Way, over a sleeping tree too
+        MilkyWay(enabled = summer, lightPage = lightPage, modifier = Modifier.fillMaxSize())
+        // the stars of the night sky; over a sleeping tree only in winter and summer, where they hold still
         NightStars(
-            enabled = snow != null || !asleep,
+            enabled = snow != null || summer || !asleep,
             seed = habitSeed,
             lightPage = lightPage,
             modifier = Modifier.fillMaxSize(),
