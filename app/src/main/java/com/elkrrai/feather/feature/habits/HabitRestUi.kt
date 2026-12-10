@@ -1,7 +1,6 @@
 package com.elkrrai.feather.feature.habits
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -270,8 +269,8 @@ private fun Celebration(state: HabitState, today: LocalDate, onDone: () -> Unit)
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Space.x2),
             ) {
-                Box(Modifier.size(220.dp), contentAlignment = Alignment.BottomEnd) {
-                    FinishedTree(state.habit.id, all.weeksMet, Modifier.size(220.dp))
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
+                    FinishedTree(state.habit.id, all.weeksMet, Modifier.weight(1f).height(190.dp))
                     BirdIllustration(modifier = Modifier.size(72.dp), mood = BirdMood.HAPPY)
                 }
                 Text(

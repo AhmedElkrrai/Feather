@@ -604,7 +604,7 @@ private fun RestingRow(name: String, detail: String, completed: Boolean, action:
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (completed) {
-                        Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(18.dp), tint = scheme.secondary)
+                        Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, modifier = Modifier.size(20.dp), tint = scheme.secondary)
                         Spacer(Modifier.width(Space.x2))
                     }
                     Text(name, style = MaterialTheme.typography.titleMedium)

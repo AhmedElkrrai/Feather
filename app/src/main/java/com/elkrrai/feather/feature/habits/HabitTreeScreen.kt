@@ -83,9 +83,12 @@ import com.elkrrai.feather.ui.theme.leafColor
 import com.elkrrai.feather.ui.theme.rememberSeason
 import com.elkrrai.feather.ui.theme.rememberSnow
 import java.time.LocalDate
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import com.elkrrai.feather.domain.habit.pauseOn
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.material3.Button
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
@@ -225,6 +228,7 @@ private val TrunkShade = Color(40, 28, 18, 70)
 private val Midrib = Color(0x781E461E)
 private val SleepingLeaf = Color(0xFF4A5A58)
 private val Moonlight = Color(0xFFD8D2C0)
+private const val MOON = "M128,14a14,14 0 1,0 14,20a11,11 0 0,1 -14,-20z"
 private val RibbonKnot = Color(0xFFF5B95A)
 private val RibbonTail = Color(0xFFD99B3F)
 
@@ -323,7 +327,7 @@ private fun Tree(
                     onDrawBehind {
                         forest?.let { drawImage(it) }
                         drawTree(shape, TreeLook(progress.stage * grown.value), habitSeed, leaf, thin, snow = snow)
-                        if (ribbon) drawRibbon()
+                        if (ribbon) drawRibbon(shape, TreeLook(progress.stage * grown.value))
                     }
                 },
         )
@@ -347,22 +351,28 @@ private fun Tree(
 @Composable
 private fun Sleep(modifier: Modifier = Modifier) {
     val color = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(modifier, verticalAlignment = Alignment.Bottom) {
-        Text("z z", style = MaterialTheme.typography.titleMedium, color = color)
-        Canvas(Modifier.padding(start = Space.x2).size(44.dp).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
-            val radius = size.minDimension / 2f
-            drawCircle(Moonlight, radius)
-            // a second circle bites the moon into a crescent
-            drawCircle(Color.Black, radius * 0.82f, Offset(center.x + radius * 0.45f, center.y - radius * 0.30f), blendMode = BlendMode.Clear)
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text("z z", style = MaterialTheme.typography.bodySmall, color = color)
+        Canvas(Modifier.padding(start = Space.x1).size(28.dp)) {
+            // the crescent of the drawing, fitted to the canvas
+            val moon = PathParser().parsePathString(MOON).toPath()
+            val bounds = moon.getBounds()
+            val fit = size.minDimension / maxOf(bounds.width, bounds.height)
+            scale(fit, fit, Offset.Zero) {
+                translate(-bounds.left, -bounds.top) { drawPath(moon, Moonlight) }
+            }
         }
     }
 }
 
-/** The amber ribbon at the foot of a completed habit's tree. */
-private fun DrawScope.drawRibbon() {
-    val u = size.width / 250f
+/** The amber ribbon on the trunk of a completed habit's tree, sized with the tree it is tied to. */
+private fun DrawScope.drawRibbon(shape: TreeShape, look: TreeLook) {
+    // the same scale the tree itself is drawn with
+    val scale = min(size.height * 0.90f / TREE_HEIGHT_ROOM, size.width * 0.47f / shape.halfWidth) * look.size
+    // one unit of the ribbon, whose knot is ten across: a sapling still gets one that can be seen
+    val u = maxOf(scale * 0.0035f, 0.45.dp.toPx())
     val x = size.width / 2f
-    val y = size.height * 0.97f - 34f * u
+    val y = size.height * 0.97f - maxOf(scale * 0.16f, 30f * u)
     for (side in listOf(-1f, 1f)) {
         val tail = Path().apply {
             moveTo(x + side * 2f * u, y + 6f * u)
@@ -383,9 +393,17 @@ internal fun FinishedTree(habitId: String, weeksMet: Int, modifier: Modifier = M
     val seed = habitId.hashCode()
     val progress = treeProgress(weeksMet)
     val shape = remember(seed, progress.tree) { treeShape(treeSeed(seed, progress.tree)) }
-    Canvas(modifier) {
-        drawTree(shape, TreeLook(progress.stage.toFloat()), seed, leaf, thin = false)
-        drawRibbon()
+    // the finished trees behind it, as on the habit's own page
+    val behind = remember(seed, progress.tree) {
+        (0 until min(progress.tree, FOREST_MAX_BEHIND)).map { k -> treeShape(treeSeed(seed, progress.tree - 1 - k)) }
+    }
+    val scheme = MaterialTheme.colorScheme
+    val air = lerp(scheme.background, scheme.onSurfaceVariant, 0.2f)
+    Canvas(modifier.clip(RoundedCornerShape(16.dp))) {
+        if (behind.isNotEmpty()) drawForest(behind, leaf, air, thin = false, snow = null)
+        val look = TreeLook(progress.stage.toFloat())
+        drawTree(shape, look, seed, leaf, thin = false)
+        drawRibbon(shape, look)
     }
 }
 
