@@ -4,8 +4,8 @@
     newer rules): the task database and the settings file only.
 -->
 <full-backup-content>
-    <include domain="database" path="feather.db" />
-    <include domain="database" path="feather.db-wal" />
-    <include domain="database" path="feather.db-shm" />
+    <include domain="database" path="feather-1.db" />
+    <include domain="database" path="feather-1.db-wal" />
+    <include domain="database" path="feather-1.db-shm" />
     <include domain="file" path="datastore/" />
 </full-backup-content>
