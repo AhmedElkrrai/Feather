@@ -17,7 +17,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
@@ -30,6 +32,9 @@ private const val CLOUD_MILLIS = 22_000
 /** How many shapes the moon has: a crescent, a half, three quarters and full. */
 private const val MOON_PHASES = 4
 
+/** How many faint outlines make the glow, and the color of one. */
+private const val GLOW_RINGS = 8
+private val MoonGlow = Color(0x08E9DFC4)
 private val MoonFace = Color(0xFFE4DCC4)
 private val MoonCrater = Color(0xFFCFC6AD)
 private val CloudHeart = Color(0xC73D4358)
@@ -43,7 +48,7 @@ internal fun moonPhase(weeksMet: Int): Int = if (weeksMet <= 0) 0 else (weeksMet
 
 /**
  * The moon of an autumn night, high in the middle of the sky and behind the tree, with thin clouds drifting past it. Only its lit part is
- * drawn. Not on a light page. With [moving] false the clouds hold still.
+ * drawn, with a soft glow. Not on a light page. With [moving] false the clouds hold still.
  */
 @Composable
 internal fun AutumnMoon(enabled: Boolean, lightPage: Boolean, weeksMet: Int, moving: Boolean, modifier: Modifier = Modifier) {
@@ -93,6 +98,10 @@ private fun DrawScope.drawMoon(phase: Int, at: Offset, radius: Float) {
             else -> addOval(disc)
         }
         close()
+    }
+    // the glow follows the lit shape: ever wider, faint outlines under it, so no dark disc shows around a crescent
+    for (ring in GLOW_RINGS downTo 1) {
+        drawPath(lit, MoonGlow, style = Stroke(width = radius * 0.11f * ring, join = StrokeJoin.Round))
     }
     drawPath(lit, MoonFace)
     val side = if (phase == 0) -1f else 1f
