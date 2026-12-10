@@ -92,6 +92,8 @@ internal fun rememberWind(enabled: Boolean): Wind {
 @Composable
 internal fun SeasonAmbience(season: Season, seed: Int, lightPage: Boolean, modifier: Modifier = Modifier, wind: Wind? = null) {
     val moving = rememberBirdMotionAllowed()
+    // butterflies are for the day; the night has moths
+    val night = rememberNight()
     val period = if (season == Season.Autumn) AUTUMN_MILLIS else SPRING_MILLIS
     val round = if (moving) {
         rememberInfiniteTransition(label = "ambience").animateFloat(
@@ -138,15 +140,15 @@ internal fun SeasonAmbience(season: Season, seed: Int, lightPage: Boolean, modif
         // a still picture shows them part of the way, not all bunched at the start
         val p = round?.value ?: 0.37f
         when (season) {
-            Season.Spring -> drawSpring(motes, p, moving, if (lightPage) PetalLight else PetalDark)
+            Season.Spring -> drawSpring(motes, p, moving && !night, if (lightPage) PetalLight else PetalDark)
             Season.Autumn -> drawAutumn(motes, p, wind?.gust?.value ?: 0f, direction, sweep)
             Season.Other -> Unit
         }
     }
 }
 
-/** Petals drifting down and to the right, turning, and a butterfly crossing for a little over half of every round. */
-private fun DrawScope.drawSpring(motes: List<Mote>, p: Float, moving: Boolean, petal: Color) {
+/** Petals drifting down and to the right, turning, and by day a butterfly crossing for a little over half of every round. */
+private fun DrawScope.drawSpring(motes: List<Mote>, p: Float, butterfly: Boolean, petal: Color) {
     val u = size.width / 170f
     for (m in motes) {
         val fall = (m.y + p * m.rounds) % 1f
@@ -159,7 +161,7 @@ private fun DrawScope.drawSpring(motes: List<Mote>, p: Float, moving: Boolean, p
             drawOval(petal.copy(alpha = 0.95f), topLeft = Offset(-4f * u, -2.2f * u), size = Size(8f * u, 4.4f * u))
         }
     }
-    if (!moving || p >= 0.62f) return
+    if (!butterfly || p >= 0.62f) return
     val v = p / 0.62f
     val bx = (-0.07f + v * 1.14f) * size.width
     val by = (0.355f + 0.06f * sin(9f * v) + 0.037f * sin(3f * v)) * size.height
