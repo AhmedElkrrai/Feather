@@ -36,10 +36,14 @@ import androidx.compose.ui.unit.dp
 import com.elkrrai.feather.ui.brand.rememberBirdMotionAllowed
 import com.elkrrai.feather.ui.theme.DayPhase
 import com.elkrrai.feather.ui.theme.DebugSeason
+import com.elkrrai.feather.ui.theme.Season
+import com.elkrrai.feather.ui.theme.seasonFor
+import com.elkrrai.feather.ui.theme.snowFor
 import com.elkrrai.feather.ui.today.dayPhaseFor
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.math.PI
 import kotlin.math.abs
@@ -113,8 +117,19 @@ internal fun rememberDebuggable(): Boolean {
 /** The hour of the day, with the minutes as a fraction; a debug build can pick one in Settings. */
 private fun currentHour(): Float = DebugSeason.hour.value ?: LocalTime.now().let { it.hour + it.minute / 60f }
 
-/** Night is the header's night phase. */
-private fun isNight(hour: Float): Boolean = dayPhaseFor(LocalTime.of(hour.toInt().coerceIn(0, 23), 0)) == DayPhase.Night
+/** The hour the sky turns to night in autumn and winter, when it is dark early. */
+private const val EARLY_NIGHT_HOUR = 18
+
+/** Night is the header's night phase; in autumn and winter it also starts earlier, at [EARLY_NIGHT_HOUR]. */
+private fun isNight(hour: Float): Boolean {
+    val at = hour.toInt().coerceIn(0, 23)
+    if (dayPhaseFor(LocalTime.of(at, 0)) == DayPhase.Night) return true
+    // the season the page shows, which a debug build can pick
+    val today = LocalDate.now()
+    val date = DebugSeason.month.value?.let { today.withDayOfMonth(1).withMonth(it.value) } ?: today
+    val darkEarly = seasonFor(date) == Season.Autumn || snowFor(date) != null
+    return darkEarly && at >= EARLY_NIGHT_HOUR
+}
 
 /** How strong something is [progress] of the way through [total] milliseconds: up over [rise], full for [hold], down over [fall]. */
 private fun envelope(progress: Float, total: Float, rise: Float, hold: Float, fall: Float): Float {
@@ -434,7 +449,7 @@ private val MilkyStar = Color(0xFFDCE6FF)
 
 /**
  * The stars of the night sky, behind the tree, in every season: forty faint dots that twinkle, each with a soft halo,
- * and among them a few brighter four-ray sparkles. Night is the header's night phase; not on a light page, where white would not show.
+ * and among them a few brighter four-ray sparkles. Only at night (see [isNight]); not on a light page, where white would not show.
  */
 @Composable
 internal fun NightStars(enabled: Boolean, seed: Int, lightPage: Boolean, modifier: Modifier = Modifier, still: Boolean = false) {
