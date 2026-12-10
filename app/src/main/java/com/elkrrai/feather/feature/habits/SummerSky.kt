@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -357,6 +358,39 @@ private val UnitSparkle: Path = Path().apply {
     quadraticTo(-0.07f, -0.07f, 0f, -1f)
     close()
 }
+
+/** The full moon of an autumn night, high in the middle of the sky and behind the tree. */
+@Composable
+internal fun FullMoon(enabled: Boolean, lightPage: Boolean, modifier: Modifier = Modifier) {
+    // a light page has no night sky
+    if (!enabled || lightPage) return
+    val debuggable = rememberDebuggable()
+    var night by remember { mutableStateOf(isNight(currentHour())) }
+    LaunchedEffect(debuggable) {
+        while (true) {
+            night = isNight(currentHour())
+            delay(if (debuggable) 1_000L else 60_000L)
+        }
+    }
+    if (!night) return
+    Canvas(modifier) {
+        val radius = minOf(size.width * 0.12f, size.height * 0.09f, 48.dp.toPx())
+        val at = Offset(size.width / 2f, size.height * 0.16f)
+        val halo = radius * 1.9f
+        drawCircle(Brush.radialGradient(0.45f to MoonHalo, 1f to MoonHalo.copy(alpha = 0f), center = at, radius = halo), halo, at)
+        drawCircle(MoonFace, radius, at)
+        for ((dx, dy, size) in MoonCraters) {
+            drawCircle(MoonCrater, radius * size, at + Offset(dx * radius, dy * radius))
+        }
+    }
+}
+
+private val MoonFace = Color(0xFFE4DCC4)
+private val MoonCrater = Color(0xFFCFC6AD)
+private val MoonHalo = Color(0x38E9DFC4)
+
+/** Where each crater sits from the middle of the moon, and how big it is, in radii. */
+private val MoonCraters = listOf(Triple(-0.375f, -0.29f, 0.21f), Triple(0.375f, 0.21f, 0.25f), Triple(-0.17f, 0.5f, 0.125f))
 
 /**
  * The stars of the night sky, behind the tree, in every season but winter: forty faint dots that twinkle, each with a soft halo,

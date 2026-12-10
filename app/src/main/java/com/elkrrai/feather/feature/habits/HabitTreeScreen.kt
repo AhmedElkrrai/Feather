@@ -88,10 +88,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import com.elkrrai.feather.domain.habit.pauseOn
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.material3.Button
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Row
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
@@ -165,7 +162,7 @@ internal fun HabitTreeContent(
         }
         val all = remember(habit, today, firstDay) { habit.overview(weekStartOf(today, firstDay), firstDay) }
         val progress = treeProgress(all.weeksMet)
-        // a paused habit's tree sleeps; a completed one wears a ribbon
+        // a paused habit's tree sleeps
         val rest = habit.pauseOn(today)
         val asleep = rest != null && !rest.completed
         val completed = rest?.completed == true
@@ -187,7 +184,6 @@ internal fun HabitTreeContent(
                 description = met,
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 asleep = asleep,
-                ribbon = completed,
             )
             // Just "3 weeks met": that each week met grows the tree is seen by watching it grow. Two moments still get a line,
             // as the tree cannot show them: the empty seed, and the full tree (a new one sprouts beside it).
@@ -227,10 +223,6 @@ private val Trunk = Color(0xFF8A6A4A)
 private val TrunkShade = Color(40, 28, 18, 70)
 private val Midrib = Color(0x781E461E)
 private val SleepingLeaf = Color(0xFF4A5A58)
-private val Moonlight = Color(0xFFD8D2C0)
-private const val MOON = "M128,14a14,14 0 1,0 14,20a11,11 0 0,1 -14,-20z"
-private val RibbonKnot = Color(0xFFF5B95A)
-private val RibbonTail = Color(0xFFD99B3F)
 
 // winter: cooler leaves under the snow, and the snow with its blue shadow
 private val WinterLeaf = Color(112, 146, 128)
@@ -263,7 +255,6 @@ private fun Tree(
     description: String,
     modifier: Modifier = Modifier,
     asleep: Boolean = false,
-    ribbon: Boolean = false,
 ) {
     val snow = rememberSnow()
     val season = rememberSeason()
@@ -308,6 +299,8 @@ private fun Tree(
         if (snow != null && !asleep) LightningSky(lightning, lightPage, Modifier.fillMaxSize())
         // the stars of the night sky, in every season but winter
         NightStars(enabled = snow == null && !asleep, seed = habitSeed, lightPage = lightPage, modifier = Modifier.fillMaxSize())
+        // autumn nights have a full moon, over a sleeping tree too
+        FullMoon(enabled = snow == null && season == Season.Autumn, lightPage = lightPage, modifier = Modifier.fillMaxSize())
         if (summer && !asleep) SummerBackdrop(summerSky, habitSeed, lightPage, Modifier.fillMaxSize())
         if (spring && !asleep) SpringBackdrop(springSky, Modifier.fillMaxSize())
         Box(
@@ -327,16 +320,13 @@ private fun Tree(
                     onDrawBehind {
                         forest?.let { drawImage(it) }
                         drawTree(shape, TreeLook(progress.stage * grown.value), habitSeed, leaf, thin, snow = snow)
-                        if (ribbon) drawRibbon(shape, TreeLook(progress.stage * grown.value))
                     }
                 },
         )
-        if (asleep) {
-            Sleep(Modifier.align(Alignment.TopEnd).padding(top = Space.x6, end = Space.x8))
-        } else if (snow != null) {
+        if (snow != null && !asleep) {
             LightningGlow(lightning, lightPage, Modifier.fillMaxSize())
             Snowfall(snow, habitSeed, if (lightPage) DayFlake else SnowWhite, Modifier.fillMaxSize())
-        } else {
+        } else if (!asleep) {
             // outside winter the air has its own small life: petals in spring, the sky of summer, leaves and wind in autumn
             if (summer) {
                 SummerAir(summerSky, habitSeed, lightPage, Modifier.fillMaxSize())
@@ -345,45 +335,6 @@ private fun Tree(
             }
         }
     }
-}
-
-/** The moon and the small "z z" over a sleeping tree. */
-@Composable
-private fun Sleep(modifier: Modifier = Modifier) {
-    val color = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text("z z", style = MaterialTheme.typography.bodySmall, color = color)
-        Canvas(Modifier.padding(start = Space.x1).size(28.dp)) {
-            // the crescent of the drawing, fitted to the canvas
-            val moon = PathParser().parsePathString(MOON).toPath()
-            val bounds = moon.getBounds()
-            val fit = size.minDimension / maxOf(bounds.width, bounds.height)
-            scale(fit, fit, Offset.Zero) {
-                translate(-bounds.left, -bounds.top) { drawPath(moon, Moonlight) }
-            }
-        }
-    }
-}
-
-/** The amber ribbon on the trunk of a completed habit's tree, sized with the tree it is tied to. */
-private fun DrawScope.drawRibbon(shape: TreeShape, look: TreeLook) {
-    // the same scale the tree itself is drawn with
-    val scale = min(size.height * 0.90f / TREE_HEIGHT_ROOM, size.width * 0.47f / shape.halfWidth) * look.size
-    // one unit of the ribbon, whose knot is ten across: a sapling still gets one that can be seen
-    val u = maxOf(scale * 0.0035f, 0.45.dp.toPx())
-    val x = size.width / 2f
-    val y = size.height * 0.97f - maxOf(scale * 0.16f, 30f * u)
-    for (side in listOf(-1f, 1f)) {
-        val tail = Path().apply {
-            moveTo(x + side * 2f * u, y + 6f * u)
-            lineTo(x + side * 14f * u, y + 28f * u)
-            lineTo(x + side * 7f * u, y + 25f * u)
-            lineTo(x + side * 3f * u, y + 30f * u)
-            close()
-        }
-        drawPath(tail, RibbonTail)
-    }
-    drawCircle(RibbonKnot, 10f * u, Offset(x, y))
 }
 
 /** A completed habit's tree, still, for the celebration. */
@@ -403,7 +354,6 @@ internal fun FinishedTree(habitId: String, weeksMet: Int, modifier: Modifier = M
         if (behind.isNotEmpty()) drawForest(behind, leaf, air, thin = false, snow = null)
         val look = TreeLook(progress.stage.toFloat())
         drawTree(shape, look, seed, leaf, thin = false)
-        drawRibbon(shape, look)
     }
 }
 

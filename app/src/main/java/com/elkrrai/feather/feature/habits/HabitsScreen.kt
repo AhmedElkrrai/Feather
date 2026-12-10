@@ -112,6 +112,7 @@ import java.time.LocalDate
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.platform.LocalContext
 import com.elkrrai.feather.ui.components.showFeather
+import com.elkrrai.feather.ui.components.SnackKind
 import com.elkrrai.feather.ui.components.FeatherSnackbarHost
 import com.elkrrai.feather.domain.habit.pauseOn
 import androidx.compose.material3.SnackbarResult
@@ -377,6 +378,7 @@ internal fun HabitsContent(
                     onPause(id, today, until)
                     scope.launch {
                         val answer = snackbar.showFeather(
+                            kind = SnackKind.Paused,
                             message = context.getString(R.string.habit_paused_message, state.habit.name),
                             actionLabel = context.getString(R.string.action_undo),
                             duration = SnackbarDuration.Long,

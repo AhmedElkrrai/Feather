@@ -47,6 +47,8 @@ enum class SnackKind(@DrawableRes val icon: Int, val warm: Boolean = false, val 
     Habit(R.drawable.ic_feather, compact = true),
     Cloud(R.drawable.ic_cloud_upload),
     Alert(R.drawable.ic_alert, warm = true),
+    /** A habit was paused: always shown, as it carries the Undo. */
+    Paused(R.drawable.ic_pause),
 }
 
 class FeatherSnackbarVisuals(
@@ -60,7 +62,7 @@ class FeatherSnackbarVisuals(
 
 /**
  * Shows a message in the app's own snackbar; returns how it ended (the action pressed, or not). With "Messages after actions" off in
- * Settings only the Undo for a deleted task ([SnackKind.Trash]) and failures ([SnackKind.Alert]) show; the rest end at once, unanswered.
+ * Settings only the Undo for a deleted task ([SnackKind.Trash]) or a paused habit ([SnackKind.Paused]) and failures ([SnackKind.Alert]) show; the rest end at once, unanswered.
  */
 suspend fun SnackbarHostState.showFeather(
     message: String,
@@ -68,7 +70,7 @@ suspend fun SnackbarHostState.showFeather(
     actionLabel: String? = null,
     duration: SnackbarDuration = SnackbarDuration.Short,
 ): SnackbarResult {
-    if (!DisplayPrefs.messages && kind != SnackKind.Trash && kind != SnackKind.Alert) return SnackbarResult.Dismissed
+    if (!DisplayPrefs.messages && kind != SnackKind.Trash && kind != SnackKind.Paused && kind != SnackKind.Alert) return SnackbarResult.Dismissed
     return showSnackbar(FeatherSnackbarVisuals(message, actionLabel, duration, kind))
 }
 
