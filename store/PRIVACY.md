@@ -34,4 +34,4 @@ Feather does not collect personal information from anyone, including children.
 If this policy ever changes, the new version will be published with the app and the date above will change.
 
 ## Contact
-[Add a contact address or link here before publishing.]
+Questions about this policy or about Feather: featherapp.support@gmail.com
