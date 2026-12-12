@@ -1,5 +1,6 @@
 package com.elkrrai.feather.feature.habits
 
+import com.elkrrai.feather.domain.reminders.reminderMinute
 import com.elkrrai.feather.feature.tasklist.ReorderState
 import com.elkrrai.feather.feature.tasklist.DragHandle
 import androidx.compose.ui.zIndex
@@ -9,6 +10,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
+import com.elkrrai.feather.ui.components.ReminderBell
+import com.elkrrai.feather.ui.format.formatDueTime
+import java.time.LocalTime
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -504,6 +508,13 @@ private fun HabitCard(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f).padding(vertical = Space.x2),
                 )
+                state.reminderMinute(weekStart)?.let { minute ->
+                    ReminderBell(
+                        description = stringResource(R.string.has_reminder),
+                        time = formatDueTime(LocalTime.of(minute / 60, minute % 60), locale),
+                        habit = true,
+                    )
+                }
                 dragHandle?.invoke()
                 OverflowButton(actions = menu)
             }

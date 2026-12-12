@@ -28,6 +28,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalConfiguration
+import com.elkrrai.feather.domain.model.ReminderKind
+import com.elkrrai.feather.ui.components.ReminderBell
+import com.elkrrai.feather.ui.format.formatDueTime
 import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.Alignment
@@ -181,6 +184,9 @@ fun TaskRow(
     val reminderLabel = stringResource(R.string.has_reminder)
     // A finished task no longer reminds anyone.
     val hasReminder = !task.isCompleted && task.reminders.isNotEmpty()
+    val remindAt = task.reminders.firstOrNull { it.kind != ReminderKind.SNOOZE }
+        ?.let { it.at?.toLocalTime() ?: task.dueTime?.minusMinutes(it.offsetMinutes.toLong()) }
+    val reminderTime = remindAt?.let { formatDueTime(it, LocalConfiguration.current.locales[0]) }
     val recurrence = if (task.isCompleted) null else task.recurrence
 
     val haptics = rememberHaptics()
@@ -379,12 +385,7 @@ fun TaskRow(
                         )
                     }
                     if (hasReminder) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_notification),
-                            contentDescription = reminderLabel,
-                            modifier = Modifier.size(16.dp),
-                            tint = scheme.onSurfaceVariant,
-                        )
+                        ReminderBell(description = reminderLabel, time = reminderTime)
                     }
                     if (canExpand) {
                         val rotation by animateFloatAsState(

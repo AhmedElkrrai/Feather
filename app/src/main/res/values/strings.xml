@@ -892,6 +892,9 @@
     <string name="weekly_feather_body_plain">%1$d finished and %2$d days of rest.</string>
     <string name="reminder_permission_title">Allow reminders?</string>
     <string name="reminder_permission_intro">The time is set. To be reminded at %1$s, Feather needs:</string>
+    <string name="reminder_permission_intro_no_time">To get this reminder, Feather needs:</string>
+    <string name="reminder_bell_blocked">Reminder won\'t show. Tap to fix</string>
+    <string name="reminder_bell_late">Reminder may be late. Tap to fix</string>
     <string name="reminder_permission_notifications">Without it no reminder can appear.</string>
     <string name="reminder_permission_exact">Without it a reminder can arrive minutes late.</string>
     <string name="action_allow">Allow</string>

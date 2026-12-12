@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.elkrrai.feather.R
+import com.elkrrai.feather.reminders.ReminderChannels
 import com.elkrrai.feather.reminders.ReminderHealth
 import com.elkrrai.feather.reminders.SettingsIntents
 import com.elkrrai.feather.reminders.startActivitySafely
@@ -38,10 +39,13 @@ import com.elkrrai.feather.reminders.startActivitySafely
  */
 @Composable
 fun ReminderPermissionDialog(
-    time: String,
+    /** When the reminder is for, or null when there is no one time to name. */
+    time: String?,
     health: ReminderHealth,
     onNotNow: () -> Unit,
     onDismiss: () -> Unit,
+    /** The notification channel the reminder comes on. */
+    channel: String = ReminderChannels.REMINDERS,
 ) {
     val context = LocalContext.current
     // the system's own question is asked once; after that "Allow" goes to the settings, where a refusal can still be changed
@@ -61,7 +65,7 @@ fun ReminderPermissionDialog(
                 }
             }
             !health.reminderChannelEnabled ->
-                context.startActivitySafely(SettingsIntents.reminderChannel(context), SettingsIntents.appDetails(context))
+                context.startActivitySafely(SettingsIntents.reminderChannel(context, channel), SettingsIntents.appDetails(context))
             else -> context.startActivitySafely(SettingsIntents.exactAlarms(context), SettingsIntents.appDetails(context))
         }
     }
@@ -71,7 +75,13 @@ fun ReminderPermissionDialog(
         title = { Text(stringResource(R.string.reminder_permission_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.reminder_permission_intro, time))
+                Text(
+                    if (time.isNullOrEmpty()) {
+                        stringResource(R.string.reminder_permission_intro_no_time)
+                    } else {
+                        stringResource(R.string.reminder_permission_intro, time)
+                    },
+                )
                 if (!health.canNotify) {
                     Missing(R.drawable.ic_bell, R.string.reliability_notifications_title, R.string.reminder_permission_notifications)
                 }

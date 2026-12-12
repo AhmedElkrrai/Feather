@@ -44,6 +44,20 @@ data class HabitReminderPlan(
 fun habitReminderKey(habitId: String, stageId: String?, date: LocalDate): String = "$habitId|${stageId ?: "-"}|$date"
 
 /**
+ * The minute of the day of the habit's first reminder in the week of [weekStart], or null when it reminds of nothing: it does not count days,
+ * "Remind me" is off, or no time is set.
+ */
+fun HabitState.reminderMinute(weekStart: LocalDate): Int? {
+    if (!habit.remind || habit.kind != HabitKind.DAYS) return null
+    val stages = stagesFor(weekStart)
+    return if (stages.isNotEmpty()) {
+        stages.filter { it.time.isSet }.mapNotNull { it.time.startMinute }.minOrNull()
+    } else {
+        habit.time.startMinute.takeIf { habit.time.isSet }
+    }
+}
+
+/**
  * The habit reminders to show at [now] and the next moment to wake up. A reminder comes at the start of a stage's time (or of the habit's own
  * time when it has no stages), today and tomorrow, for a habit that counts days and has "Remind me" on. Nothing comes for a stage that is
  * already done, for a day that is already finished, for a week whose goal is met by other days (the habit rests), or for what was [shown] already.

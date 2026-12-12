@@ -17,6 +17,8 @@ data class ReminderHealth(
     val notificationsEnabled: Boolean = true,
     /** The "Reminders" notification channel has not been switched off. */
     val reminderChannelEnabled: Boolean = true,
+    /** The "Habits" notification channel has not been switched off. */
+    val habitChannelEnabled: Boolean = true,
     /** "Alarms & reminders" is allowed, so reminders fire at the exact minute. */
     val exactAlarmsAllowed: Boolean = true,
     /** The app is exempt from battery optimization, so the phone will not delay or drop alarms. */
@@ -27,11 +29,26 @@ data class ReminderHealth(
 
     /** True if reminders will arrive at the right minute. */
     val canDeliverOnTime: Boolean get() = canNotify && exactAlarmsAllowed
+
+    /** The same health as a habit's reminder meets it: its notifications have their own channel. */
+    fun forHabits(): ReminderHealth = copy(reminderChannelEnabled = habitChannelEnabled)
+
+    /** What to warn about next to a reminder. */
+    val alert: ReminderAlert
+        get() = when {
+            !canNotify -> ReminderAlert.BLOCKED
+            !exactAlarmsAllowed -> ReminderAlert.LATE
+            else -> ReminderAlert.NONE
+        }
 }
+
+/** How a reminder stands: it will ring on time, it can be late, or it will not show at all. */
+enum class ReminderAlert { NONE, LATE, BLOCKED }
 
 fun readReminderHealth(context: Context): ReminderHealth {
     val notifications = NotificationManagerCompat.from(context)
     val channel = notifications.getNotificationChannel(ReminderChannels.REMINDERS)
+    val habits = notifications.getNotificationChannel(ReminderChannels.HABITS)
     val alarmManager = context.getSystemService(AlarmManager::class.java)
     val powerManager = context.getSystemService(PowerManager::class.java)
 
@@ -39,6 +56,7 @@ fun readReminderHealth(context: Context): ReminderHealth {
         notificationsEnabled = notifications.areNotificationsEnabled(),
         // A channel that does not exist yet counts as enabled: it is created on first use.
         reminderChannelEnabled = channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE,
+        habitChannelEnabled = habits == null || habits.importance != NotificationManager.IMPORTANCE_NONE,
         exactAlarmsAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms(),
         batteryUnrestricted = powerManager.isIgnoringBatteryOptimizations(context.packageName),
     )

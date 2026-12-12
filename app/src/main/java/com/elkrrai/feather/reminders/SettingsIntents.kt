@@ -17,10 +17,10 @@ object SettingsIntents {
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
 
-    fun reminderChannel(context: Context): Intent =
+    fun reminderChannel(context: Context, channel: String = ReminderChannels.REMINDERS): Intent =
         Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-            .putExtra(Settings.EXTRA_CHANNEL_ID, ReminderChannels.REMINDERS)
+            .putExtra(Settings.EXTRA_CHANNEL_ID, channel)
 
     /** The "Alarms & reminders" switch for this app (Android 12+); app details before that. */
     fun exactAlarms(context: Context): Intent =

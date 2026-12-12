@@ -75,6 +75,8 @@ import com.elkrrai.feather.domain.habit.StageMode
 import com.elkrrai.feather.domain.habit.StageState
 import com.elkrrai.feather.domain.habit.TodayHabit
 import com.elkrrai.feather.ui.components.MetaChip
+import com.elkrrai.feather.ui.components.ReminderBell
+import com.elkrrai.feather.ui.format.formatDueTime
 import com.elkrrai.feather.ui.rememberHaptics
 import com.elkrrai.feather.ui.rememberReduceMotion
 import com.elkrrai.feather.ui.theme.Pebble
@@ -83,6 +85,7 @@ import com.elkrrai.feather.ui.theme.featherColors
 import com.elkrrai.feather.ui.theme.leafColor
 import com.elkrrai.feather.ui.theme.rememberSeason
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.TextStyle
 import kotlin.math.PI
 import kotlin.math.cos
@@ -304,6 +307,7 @@ private fun HabitTodayRow(
                     Modifier.padding(horizontal = Space.x3, vertical = 15.dp),
                     horizontalArrangement = Arrangement.spacedBy(Space.x3),
                 ) {
+                    val remindAt = row.remindMinute?.takeIf { !done }
                     HoldRing(
                         progress = { progress.value },
                         bloom = { bloom.value },
@@ -366,6 +370,14 @@ private fun HabitTodayRow(
                                 )
                             }
                         }
+                    }
+                    if (remindAt != null) {
+                        ReminderBell(
+                            description = stringResource(R.string.has_reminder),
+                            time = formatDueTime(LocalTime.of(remindAt / 60, remindAt % 60), LocalConfiguration.current.locales[0]),
+                            modifier = Modifier.align(Alignment.CenterVertically),
+                            habit = true,
+                        )
                     }
                 }
             }

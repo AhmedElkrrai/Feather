@@ -1,5 +1,6 @@
 package com.elkrrai.feather.domain.habit
 
+import com.elkrrai.feather.domain.reminders.reminderMinute
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -58,6 +59,8 @@ data class TodayHabit(
     /** For a habit that counts an amount: what was logged today, one entry per log, and the amounts it is usually logged in. */
     val todayLogs: List<HabitLog> = emptyList(),
     val usualAmounts: List<Int> = emptyList(),
+    /** When the habit's reminder is meant for, minutes since midnight; null when it has none. */
+    val remindMinute: Int? = null,
 )
 
 /**
@@ -79,12 +82,13 @@ private fun todayHabit(state: HabitState, today: LocalDate, minute: Int, weekSta
     if (!habit.showInToday || state.pauseOn(today) != null) return null
     val progress = state.week(weekStart)
     val goal = progress.goal ?: return null
+    val remindMinute = state.reminderMinute(weekStart)
 
     if (habit.kind == HabitKind.AMOUNT) {
         // met by the other days: it rests. Met by what was logged today: it is listed, done, so the row can celebrate before it leaves.
         if (progress.met && (state.entries[today] ?: 0) == 0 && !habit.keepAfterCounted) return null
         return TodayHabit(
-            id = habit.id, name = habit.name, kind = habit.kind, unit = habit.unit,
+            id = habit.id, name = habit.name, kind = habit.kind, unit = habit.unit, remindMinute = remindMinute,
             stages = emptyList(), mode = StageMode.NONE, current = null, time = habit.time,
             doneToday = progress.met, keepOpen = progress.met && habit.keepAfterCounted,
             doneCount = progress.total, totalCount = progress.target,
@@ -112,7 +116,7 @@ private fun todayHabit(state: HabitState, today: LocalDate, minute: Int, weekSta
 
     if (stages.isEmpty()) {
         return TodayHabit(
-            id = habit.id, name = habit.name, kind = habit.kind, unit = habit.unit,
+            id = habit.id, name = habit.name, kind = habit.kind, unit = habit.unit, remindMinute = remindMinute,
             stages = emptyList(), mode = StageMode.NONE, current = null, time = habit.time,
             doneToday = doneToday, keepOpen = keepOpen, doneCount = state.entries[today] ?: 0, totalCount = needed,
             weekTotal = progress.total, weekTarget = progress.target,
@@ -126,7 +130,7 @@ private fun todayHabit(state: HabitState, today: LocalDate, minute: Int, weekSta
     val current = rows.firstOrNull { it.state == StageState.NOW }
         ?: rows.filter { it.state == StageState.NEXT }.minByOrNull { it.stage.time.start() ?: Int.MAX_VALUE }
     return TodayHabit(
-        id = habit.id, name = habit.name, kind = habit.kind, unit = habit.unit,
+        id = habit.id, name = habit.name, kind = habit.kind, unit = habit.unit, remindMinute = remindMinute,
         stages = rows, mode = habit.stageMode.takeIf { it != StageMode.NONE } ?: StageMode.ORDERED, current = current,
         time = current?.stage?.time ?: DayTime(),
         doneToday = doneToday, keepOpen = keepOpen, doneCount = doneStages, totalCount = stages.size, neededCount = needed.coerceAtMost(stages.size),

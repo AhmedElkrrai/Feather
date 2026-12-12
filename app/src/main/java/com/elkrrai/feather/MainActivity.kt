@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -22,6 +23,8 @@ import com.elkrrai.feather.domain.settings.SettingsRepository
 import com.elkrrai.feather.security.AppLockSession
 import com.elkrrai.feather.security.BiometricGate
 import com.elkrrai.feather.security.LockScreen
+import com.elkrrai.feather.ui.components.LocalReminderHealth
+import com.elkrrai.feather.ui.components.rememberReminderHealth
 import com.elkrrai.feather.ui.navigation.FeatherNavHost
 import com.elkrrai.feather.ui.theme.FeatherTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -74,29 +77,33 @@ class MainActivity : AppCompatActivity() {
         }
         setContent {
             FeatherTheme {
-                // Each screen owns its Scaffold (top bar, FAB, insets); this only paints the background.
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background,
-                ) {
-                    Box(Modifier.fillMaxSize()) {
-                        // The app stays composed under the lock screen, so what was open (an unsaved
-                        // task, say) is still there after unlocking; it is hidden from touch and TalkBack.
-                        Box(if (locked) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize()) {
-                            FeatherNavHost(
-                                openTaskId = openTaskId,
-                                onOpenTaskHandled = {
-                                    openTaskId = null
-                                    intent.removeExtra(EXTRA_OPEN_TASK_ID)
-                                },
-                                openFocusTaskId = openFocusTaskId,
-                                onOpenFocusHandled = {
-                                    openFocusTaskId = null
-                                    intent.removeExtra(EXTRA_OPEN_FOCUS_TASK_ID)
-                                },
-                            )
+                // the bells in the lists say whether reminders get through: read once here, and again on each return
+                val reminderHealth by rememberReminderHealth()
+                CompositionLocalProvider(LocalReminderHealth provides reminderHealth) {
+                    // Each screen owns its Scaffold (top bar, FAB, insets); this only paints the background.
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background,
+                    ) {
+                        Box(Modifier.fillMaxSize()) {
+                            // The app stays composed under the lock screen, so what was open (an unsaved
+                            // task, say) is still there after unlocking; it is hidden from touch and TalkBack.
+                            Box(if (locked) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize()) {
+                                FeatherNavHost(
+                                    openTaskId = openTaskId,
+                                    onOpenTaskHandled = {
+                                        openTaskId = null
+                                        intent.removeExtra(EXTRA_OPEN_TASK_ID)
+                                    },
+                                    openFocusTaskId = openFocusTaskId,
+                                    onOpenFocusHandled = {
+                                        openFocusTaskId = null
+                                        intent.removeExtra(EXTRA_OPEN_FOCUS_TASK_ID)
+                                    },
+                                )
+                            }
+                            if (locked) LockScreen(onUnlock = ::promptUnlock)
                         }
-                        if (locked) LockScreen(onUnlock = ::promptUnlock)
                     }
                 }
             }
