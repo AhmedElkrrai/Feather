@@ -565,8 +565,8 @@ private fun TodayScene(status: TodayStatus, phase: DayPhase, flightTrigger: Int,
                             scale(size.width / 150f, pivot = Offset.Zero) {
                                 if (!moving) {
                                     // at rest: two small z, standing
-                                    drawZ(zColor.copy(alpha = 0.75f), x = 15f, y = 58f, side = 5f)
-                                    drawZ(zColor.copy(alpha = 0.75f), x = 10f, y = 51f, side = 3.6f)
+                                    drawZ(zColor.copy(alpha = 0.75f), x = 17f, y = 59.5f, side = 5f)
+                                    drawZ(zColor.copy(alpha = 0.75f), x = 12f, y = 52.5f, side = 3.6f)
                                 } else {
                                     // two z, half a round apart, each drifting up and to the right while it grows, and fading in and out
                                     for (index in 0..1) {
@@ -604,8 +604,8 @@ private fun DrawScope.translateAndScale(x: Float, y: Float, size: Float, block: 
 }
 
 /** The chick's place on the 150 by 110 board (its top left), and its size in dp. */
-private const val CHICK_X = 15f
-private const val CHICK_Y = 67f
+private const val CHICK_X = 17f
+private const val CHICK_Y = 68.5f
 private val ChickWidth = 26.dp
 private val ChickHeight = 33.dp
 
@@ -613,9 +613,9 @@ private val ChickHeight = 33.dp
 private const val CHICK_BREATH_X = 0.04f
 private const val CHICK_BREATH_Y = 0.09f
 private const val CHICK_NOD_DEGREES = 2f
-private const val CHICK_Z_X = 22f
+private const val CHICK_Z_X = 24f
 private const val CHICK_Z_DRIFT = 8f
-private const val CHICK_Z_Y = 61f
+private const val CHICK_Z_Y = 62.5f
 private const val CHICK_Z_RISE = 14f
 private const val CHICK_Z_SIZE = 3f
 private const val CHICK_Z_GROWTH = 3f
