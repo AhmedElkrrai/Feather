@@ -19,8 +19,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.elkrrai.feather.ui.brand.SideOwlFlight
-import com.elkrrai.feather.ui.brand.flapAt
-import com.elkrrai.feather.ui.brand.foldAt
 import com.elkrrai.feather.ui.brand.rememberBirdMotionAllowed
 import kotlinx.coroutines.delay
 import kotlin.math.PI
@@ -75,7 +73,7 @@ internal fun NightOwl(enabled: Boolean, lightPage: Boolean, modifier: Modifier =
                     scaleX = -1f
                 },
         ) {
-            SideOwlFlight(flap = { flapAt(phase()) }, fold = { foldAt(phase()) })
+            SideOwlFlight(beat = phase)
         }
     }
 }

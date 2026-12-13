@@ -35,8 +35,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import com.elkrrai.feather.R
 import com.elkrrai.feather.ui.brand.SideOwlFlight
-import com.elkrrai.feather.ui.brand.flapAt
-import com.elkrrai.feather.ui.brand.foldAt
 import com.elkrrai.feather.ui.brand.smoothStep
 import com.elkrrai.feather.ui.brand.rememberBirdMotionAllowed
 import com.elkrrai.feather.ui.theme.DayPhase
@@ -49,13 +47,13 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * The owl flying, seen from the side, always in view, in a rhythm of two parts: a glide, wings held
- * up while it floats on a gentle wave and the clouds drift past; then a burst, where it beats its
+ * The owl flying, seen from the side, always in view, in a rhythm of two parts: a glide, wings level
+ * while it floats on a gentle wave and the clouds drift past; then a burst, where it beats its
  * wings fast, surges forward and nose up, rides a bigger wave, and the clouds and the hills rush
  * past; then it settles back into the glide. The scene is one rounded picture of sky, [width] by
  * [height] (it can fill a screen: the board is 200 units wide and as tall as the shape needs), so
  * it follows the time of day: a blue sky and the sun by day, a dark one and the moon at night. With movement off, everything holds still with the owl in
- * the middle, wings down.
+ * the middle, wings level.
  */
 @Composable
 internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifier, fullBleed: Boolean = false, scaleWidth: Dp = width) =
@@ -117,8 +115,7 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
         // flight: forward in a burst, up and down on its wave, tipped with it.
         Box(Modifier.size(unit * boardWidth, unit * boardHeight).clip(RoundedCornerShape(unit * radius))) {
             SideOwlFlight(
-                flap = { flight.flap },
-                fold = { flight.fold },
+                beat = { flight.beat },
                 modifier = Modifier
                     .offset(
                         x = unit * (boardWidth / 2f - OWL_ART_CENTRE_X * OWL_SIDE),
@@ -156,7 +153,7 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
  */
 @Stable
 private class Flight {
-    /** Whether movement is off: then the owl hangs its wings in the middle and nothing moves. */
+    /** Whether movement is off: then the owl holds its wings level and nothing moves. */
     var still by mutableStateOf(true)
 
     /** 0 in the glide, up to 1 in the middle of the burst. */
@@ -171,10 +168,6 @@ private class Flight {
 
     /** How far the sun has turned, in degrees: at its own steady pace, whether the owl glides or bursts. */
     var sunTurn by mutableFloatStateOf(0f)
-
-    /** The wings hang when still, are held up in the glide and beat in the burst. */
-    val flap: Float get() = if (still) 0f else 1f - boost * (1f - flapAt(beat))
-    val fold: Float get() = if (still) 0f else boost * foldAt(beat)
 
     /** How far the owl has surged ahead of its middle, in board units. */
     val surge: Float get() = SURGE * boost
@@ -217,7 +210,15 @@ private fun rememberFlight(moving: Boolean): Flight {
             t = (t + dt) % ROUND_SECONDS
             val boost = boostAt(t)
             flight.boost = boost
-            flight.beat = (flight.beat + dt * BEAT_HZ * boost) % 1f
+            // it beats through the burst, and finishes the beat it is in before it glides again
+            if (boost > 0f || flight.beat > 0f) {
+                val next = flight.beat + dt * BEAT_HZ
+                flight.beat = when {
+                    next < 1f -> next
+                    boost > 0f -> next % 1f
+                    else -> 0f
+                }
+            }
             flight.wave = (flight.wave + dt * (WAVE_HZ + WAVE_BURST_HZ * boost)) % 1f
             flight.distance += dt * BASE_SPEED * (1f + SPEED_BURST * boost)
             flight.sunTurn += dt * SUN_TURN_DEGREES_PER_SECOND
