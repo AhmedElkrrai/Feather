@@ -1,5 +1,10 @@
 package com.elkrrai.feather.data.backup
 
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
+import androidx.core.content.ContextCompat
+import com.elkrrai.feather.R
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
@@ -64,6 +69,7 @@ class AutoBackup @Inject constructor(
             }
             if (!saved) return AutoBackupResult.FAILED
             settings.setLastBackupAt(clock.millis())
+            announce()
             AutoBackupResult.DONE
         } catch (e: CancellationException) {
             throw e
@@ -71,6 +77,15 @@ class AutoBackup @Inject constructor(
             AutoBackupResult.NO_ACCESS
         } catch (e: Exception) {
             AutoBackupResult.FAILED
+        }
+    }
+
+    /** Says that the backup is saved, after the daily job as well as after "Back up now". */
+    private fun announce() {
+        Handler(Looper.getMainLooper()).post {
+            // the app's own language, which the application context lacks before Android 13
+            val localized = ContextCompat.getContextForLanguage(context)
+            Toast.makeText(localized, R.string.backup_done_auto, Toast.LENGTH_SHORT).show()
         }
     }
 

@@ -1,5 +1,6 @@
 package com.elkrrai.feather.feature.settings
 
+import android.widget.Toast
 import androidx.compose.ui.text.style.TextAlign
 import com.elkrrai.feather.feature.rhythm.WeeklyFeatherView
 import com.elkrrai.feather.feature.rhythm.DebugFeather
@@ -162,11 +163,13 @@ fun SettingsScreen(
     LaunchedEffect(backupState.result) {
         backupState.result?.let { result ->
             val message = backupMessage(context, result)
+            if (result == BackupResult.Exported) Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             if (result == BackupResult.Exported || result == BackupResult.CsvExported) {
                 savedMessage = message
-            } else {
+            } else if (result != BackupResult.AutoBackedUp) {
+                // (a backup to the folder has already said so with its toast)
                 val kind = when (result) {
-                    is BackupResult.Imported, BackupResult.AutoBackedUp -> SnackKind.Cloud
+                    is BackupResult.Imported -> SnackKind.Cloud
                     else -> SnackKind.Alert
                 }
                 // its own coroutine: this effect restarts as soon as the result is cleared, which would end the message at once
