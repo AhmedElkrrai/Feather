@@ -1,5 +1,6 @@
 package com.elkrrai.feather.feature.habits
 
+import com.elkrrai.feather.domain.habit.usualAmounts
 import com.elkrrai.feather.ui.components.BackButton
 import java.time.format.TextStyle
 import com.elkrrai.feather.domain.habit.stagesDoneOn
@@ -62,6 +63,15 @@ import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 
+/** What filling in a day can change. */
+internal class DayActions(
+    val setAmount: (date: LocalDate, amount: Int) -> Unit = { _, _ -> },
+    val addLog: (date: LocalDate, amount: Int) -> Unit = { _, _ -> },
+    val changeLog: (logId: String, amount: Int) -> Unit = { _, _ -> },
+    val deleteLog: (logId: String) -> Unit = {},
+    val setStageDone: (date: LocalDate, stageId: String, done: Boolean) -> Unit = { _, _, _ -> },
+)
+
 /** One habit looked back on week by week: a page for each week, each a leaf of seven days. */
 @Composable
 fun HabitDetailScreen(
@@ -79,6 +89,7 @@ fun HabitDetailScreen(
         onCheckSwipeHint = viewModel::decideSwipeHint,
         onBack = onBack,
         modifier = modifier,
+        actions = DayActions(viewModel::setAmount, viewModel::addLog, viewModel::changeLog, viewModel::deleteLog, viewModel::setStageDone),
         menu = { state ->
             HabitPageMenu(
                 state = state,
@@ -106,6 +117,7 @@ internal fun HabitDetailContent(
     showSwipeHint: Boolean = false,
     onCheckSwipeHint: (hasEarlierWeek: Boolean, thisWeek: LocalDate) -> Unit = { _, _ -> },
     today: LocalDate = LocalDate.now(),
+    actions: DayActions = DayActions(),
     menu: @Composable (HabitState) -> Unit = {},
 ) {
     Scaffold(
@@ -130,6 +142,7 @@ internal fun HabitDetailContent(
             initialWeek = initialWeek,
             showSwipeHint = showSwipeHint,
             onCheckSwipeHint = onCheckSwipeHint,
+            actions = actions,
             modifier = Modifier.padding(padding),
         )
     }
@@ -142,6 +155,7 @@ private fun WeeksPager(
     initialWeek: LocalDate?,
     showSwipeHint: Boolean,
     onCheckSwipeHint: (hasEarlierWeek: Boolean, thisWeek: LocalDate) -> Unit,
+    actions: DayActions,
     modifier: Modifier = Modifier,
 ) {
     val locale = LocalConfiguration.current.locales[0]
@@ -162,6 +176,10 @@ private fun WeeksPager(
     val zone = remember { ZoneId.systemDefault() }
     // the day whose parts are open in a dialog
     var partsDay by remember { mutableStateOf<LocalDate?>(null) }
+    // On the first day of a week, the last day of the week before can still be filled in (see canLog).
+    val lateDay = today.minusDays(1).takeIf { today == currentStart }
+    // that day, while its dialog is open to be filled in
+    var filling by remember { mutableStateOf<LocalDate?>(null) }
 
     // A hint that there are earlier weeks to swipe to, now and then (see shouldShowSwipeHint).
     LaunchedEffect(pageCount > 1) { onCheckSwipeHint(pageCount > 1, currentStart) }
@@ -177,6 +195,7 @@ private fun WeeksPager(
         HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth().weight(1f)) { page ->
             val weekStart = firstStart.plusWeeks(page.toLong())
             val progress = shown.week(weekStart)
+            val openDay = lateDay?.takeIf { weekStartOf(it, firstDay) == weekStart }
             val range = DateUtils.formatDateRange(
                 context,
                 weekStart.atStartOfDay(zone).toInstant().toEpochMilli(),
@@ -194,7 +213,11 @@ private fun WeeksPager(
                 Spacer(Modifier.height(Space.x4))
                 Text(text = range, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
                 Text(
-                    text = if (weekStart == currentStart) stringResource(R.string.habit_this_week) else "",
+                    text = when {
+                        weekStart == currentStart -> stringResource(R.string.habit_this_week)
+                        openDay != null -> stringResource(R.string.habit_last_week)
+                        else -> ""
+                    },
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.height(20.dp),
@@ -207,7 +230,22 @@ private fun WeeksPager(
                     today = today,
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     style = leafStyleFor(habit.habit),
-                    onDayClick = if (habit.stagesFor(weekStart).isNotEmpty()) ({ date -> partsDay = date }) else null,
+                    openDay = openDay,
+                    onDayClick = if (habit.stagesFor(weekStart).isNotEmpty() || openDay != null) {
+                        { date ->
+                            val state = shown
+                            val daily = state.week(weekStart).goal?.dailyTarget ?: 1
+                            val amount = state.entries[date] ?: 0
+                            when {
+                                date != openDay -> if (state.stagesFor(weekStart).isNotEmpty()) partsDay = date
+                                state.stagesFor(weekStart).isNotEmpty() || state.habit.kind == HabitKind.AMOUNT -> filling = date
+                                daily <= 1 -> actions.setAmount(date, if (amount > 0) 0 else 1)
+                                else -> actions.setAmount(date, if (amount >= daily) 0 else amount + 1)
+                            }
+                        }
+                    } else {
+                        null
+                    },
                 )
                 Spacer(Modifier.height(Space.x2))
 
@@ -239,10 +277,48 @@ private fun WeeksPager(
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
+                if (openDay != null && progress.days.none { it.date == openDay && it.done }) {
+                    Text(
+                        text = stringResource(R.string.habit_day_still_open, openDay.dayOfWeek.getDisplayName(TextStyle.FULL, locale)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
         Box(Modifier.fillMaxWidth().navigationBarsPadding()) {
             if (showSwipeHint) SwipeHint(visible = !swiped)
+        }
+    }
+
+    filling?.let { date ->
+        val weekday = date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
+        val weekStart = weekStartOf(date, firstDay)
+        if (habit.stagesFor(weekStart).isNotEmpty()) {
+            StageChecklistDialog(
+                title = stringResource(R.string.habit_amount_title, habit.habit.name, weekday),
+                stages = habit.stagesFor(weekStart),
+                done = habit.stagesDoneOn(date),
+                onToggle = { stage, done -> actions.setStageDone(date, stage.id, done) },
+                onDismiss = { filling = null },
+            )
+        } else {
+            val progress = shown.week(weekStart)
+            HabitLogDialog(
+                title = habit.habit.name,
+                weekday = weekday,
+                isToday = false,
+                dayTotal = habit.entries[date] ?: 0,
+                weekTotal = progress.total,
+                weekTarget = progress.target,
+                logs = habit.logs[date].orEmpty(),
+                usual = habit.usualAmounts(),
+                onAdd = { actions.addLog(date, it) },
+                onChange = actions.changeLog,
+                onDelete = actions.deleteLog,
+                onDismiss = { filling = null },
+            )
         }
     }
 

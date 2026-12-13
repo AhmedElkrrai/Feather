@@ -1,5 +1,6 @@
 package com.elkrrai.feather.feature.habits
 
+import androidx.compose.ui.graphics.PathEffect
 import kotlin.math.abs
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -110,6 +111,8 @@ internal fun WeekLeaf(
     /** Makes the circles of the days up to today tappable; null leaves the leaf to be looked at only. */
     onDayClick: ((LocalDate) -> Unit)? = null,
     style: LeafStyle = LeafStyle.Smooth,
+    /** A day of an earlier week that can still be filled in: it is marked, so it is seen to be tappable. */
+    openDay: LocalDate? = null,
     /** A miniature for the overview: the leaf alone, with no circles, no day veins and no breathing. */
     preview: Boolean = false,
     /** How much thicker the outline, stem and main veins are drawn: a miniature is scaled down, and its thin lines would vanish. */
@@ -139,7 +142,7 @@ internal fun WeekLeaf(
     val breath = if (still || preview) 0.5f else rememberBreath()
 
     if (art != null) {
-        ArtLeaf(art, style, week, today, onDayClick, leaf, surface, breath, modifier, preview, lineBoost)
+        ArtLeaf(art, style, week, today, onDayClick, openDay, leaf, surface, breath, modifier, preview, lineBoost)
         return
     }
 
@@ -335,6 +338,7 @@ internal fun WeekLeaf(
                 done = day.done,
                 dimmed = day.date.isAfter(today),
                 onClick = onDayClick?.takeUnless { day.date.isAfter(today) }?.let { click -> { click(day.date) } },
+                open = day.date == openDay,
                 size = circle,
                 leaf = leaf,
                 surface = surface,
@@ -366,6 +370,7 @@ private fun ArtLeaf(
     week: WeekProgress,
     today: LocalDate,
     onDayClick: ((LocalDate) -> Unit)?,
+    openDay: LocalDate?,
     leaf: Color,
     surface: Color,
     breath: Float,
@@ -428,6 +433,7 @@ private fun ArtLeaf(
                 done = day.done,
                 dimmed = day.date.isAfter(today),
                 onClick = onDayClick?.takeUnless { day.date.isAfter(today) }?.let { click -> { click(day.date) } },
+                open = day.date == openDay,
                 size = circle,
                 leaf = leaf,
                 surface = surface,
@@ -446,6 +452,7 @@ private fun DayCircle(
     done: Boolean,
     dimmed: Boolean,
     onClick: (() -> Unit)?,
+    open: Boolean,
     size: Dp,
     leaf: Color,
     surface: Color,
@@ -476,7 +483,22 @@ private fun DayCircle(
                     }
                 }
                 .background(if (done) leaf else surface, CircleShape)
-                .border(BorderStroke(1.5.dp, if (done) leaf else leaf.copy(alpha = 0.55f)), CircleShape)
+                .then(
+                    if (open && !done) {
+                        Modifier.drawBehind {
+                            val width = 2.5.dp.toPx()
+                            // twelve dashes round the circle
+                            val dash = PI.toFloat() * (this.size.minDimension - width) / 12f
+                            drawCircle(
+                                leaf,
+                                radius = (this.size.minDimension - width) / 2f,
+                                style = Stroke(width = width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash * 0.6f, dash * 0.4f))),
+                            )
+                        }
+                    } else {
+                        Modifier.border(BorderStroke(1.5.dp, if (done) leaf else leaf.copy(alpha = 0.55f)), CircleShape)
+                    },
+                )
                 .then(if (onClick != null) Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onClick) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
@@ -487,12 +509,14 @@ private fun DayCircle(
                     color = if (done) onLeaf else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                 )
+            } else if (open) {
+                Text(text = "+", style = MaterialTheme.typography.titleMedium, color = leaf)
             }
         }
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (open) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             maxLines = 1,
             softWrap = false,

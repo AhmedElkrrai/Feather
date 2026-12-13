@@ -118,6 +118,9 @@ class HabitWeeksTest {
         assertTrue(canLog(today, week1, today))
         assertFalse(canLog(today.plusDays(1), week1, today))
         assertFalse(canLog(week1.minusDays(1), week1, today))
+        // on the first day of a week, the last day of the one before is still open, and nothing before it
+        assertTrue(canLog(week1.minusDays(1), week1, week1))
+        assertFalse(canLog(week1.minusDays(2), week1, week1))
     }
 
     @Test

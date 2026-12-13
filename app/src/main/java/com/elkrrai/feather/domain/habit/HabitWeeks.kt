@@ -84,9 +84,13 @@ fun HabitState.weeksMetInARow(currentWeekStart: LocalDate): Int {
     }
 }
 
-/** True when [date] is a day that can be logged: in the week that starts on [weekStart], and not after [today]. */
+/**
+ * True when [date] is a day that can be logged: in the week that starts on [weekStart] and not after [today], or
+ * yesterday. So the last day of a week can still be filled in on the day after it.
+ */
 fun canLog(date: LocalDate, weekStart: LocalDate, today: LocalDate): Boolean =
-    !date.isBefore(weekStart) && date.isBefore(weekStart.plusDays(DAYS_IN_WEEK.toLong())) && !date.isAfter(today)
+    !date.isAfter(today) &&
+        (date == today.minusDays(1) || !date.isBefore(weekStart) && date.isBefore(weekStart.plusDays(DAYS_IN_WEEK.toLong())))
 
 /** The first week the habit has anything in: its first goal or its first logged day, never after the current week. */
 fun HabitState.firstWeekStart(currentWeekStart: LocalDate, firstDay: DayOfWeek): LocalDate {

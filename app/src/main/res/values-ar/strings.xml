@@ -789,6 +789,8 @@
         <item quantity="other">تحقق الهدف في %1$d من آخر %2$d أسبوع</item>
     </plurals>
     <string name="habit_this_week">هذا الأسبوع</string>
+    <string name="habit_last_week">الأسبوع الماضي</string>
+    <string name="habit_day_still_open">%1$s متاح حتى منتصف الليل</string>
     <plurals name="habit_goal_days">
         <item quantity="zero">الهدف: %1$d أيام</item>
         <item quantity="one">الهدف: يوم واحد</item>

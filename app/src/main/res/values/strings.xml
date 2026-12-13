@@ -669,6 +669,8 @@
         <item quantity="other">Met %1$d of the last %2$d weeks</item>
     </plurals>
     <string name="habit_this_week">This week</string>
+    <string name="habit_last_week">Last week</string>
+    <string name="habit_day_still_open">%1$s is open until midnight</string>
     <plurals name="habit_goal_days">
         <item quantity="one">Goal: %1$d day</item>
         <item quantity="other">Goal: %1$d days</item>

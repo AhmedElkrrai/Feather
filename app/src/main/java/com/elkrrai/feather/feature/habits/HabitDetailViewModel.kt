@@ -57,6 +57,26 @@ class HabitDetailViewModel @Inject constructor(
         viewModelScope.launch { repository.delete(habitId) }
     }
 
+    fun setAmount(date: LocalDate, amount: Int) {
+        viewModelScope.launch { repository.setAmount(habitId, date, amount) }
+    }
+
+    fun addLog(date: LocalDate, amount: Int) {
+        viewModelScope.launch { repository.addLog(habitId, date, amount) }
+    }
+
+    fun changeLog(logId: String, amount: Int) {
+        viewModelScope.launch { repository.changeLog(habitId, logId, amount) }
+    }
+
+    fun deleteLog(logId: String) {
+        viewModelScope.launch { repository.deleteLog(habitId, logId) }
+    }
+
+    fun setStageDone(date: LocalDate, stageId: String, done: Boolean) {
+        viewModelScope.launch { repository.setStageDone(habitId, date, stageId, done) }
+    }
+
     private val _swipeHint = MutableStateFlow(false)
 
     /** True when this visit shows the "swipe to see earlier weeks" hint. */
