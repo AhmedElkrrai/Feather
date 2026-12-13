@@ -94,7 +94,6 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
@@ -449,12 +448,8 @@ private val SceneHeight = 110.dp
 private val BranchHeight = 75.dp
 private val BranchTop = 56.5.dp
 
-/** Where each egg's bottom sits (in the scene's 150 by 110 units): the branch's top edge is not level. */
-private val EggBaseY = floatArrayOf(95.5f, 98.5f, 100f, 100.5f, 100f)
-
 /**
- * The bird on a branch with a sun or a moon, and eggs on the branch when everything is done. The
- * picture is not mirrored in right-to-left languages (only where it sits is). Decoration only.
+ * The bird on a branch with a sun or a moon. The picture is not mirrored in right-to-left languages (only where it sits is). Decoration only.
  */
 @Composable
 private fun TodayScene(status: TodayStatus, phase: DayPhase, flightTrigger: Int, chick: ChickState, modifier: Modifier = Modifier) {
@@ -470,18 +465,6 @@ private fun TodayScene(status: TodayStatus, phase: DayPhase, flightTrigger: Int,
         animationSpec = if (rememberReduceMotion() || rememberLowEndMode()) snap() else tween(SKY_FADE_MILLIS, easing = Ease.InOut),
         label = "moonness",
     )
-    // Five eggs settle onto the branch, one after another, when the day is done. Already done when the
-    // screen opens: they are just there.
-    val reduceMotion = rememberReduceMotion()
-    val settle = remember { Animatable(if (status.allDone) 1f else 0f) }
-    LaunchedEffect(status.allDone, reduceMotion) {
-        if (status.allDone) {
-            if (settle.value < 1f) settle.animateTo(1f, tween(if (reduceMotion) Dur.Short2 else EGG_SETTLE_MILLIS, easing = LinearEasing))
-        } else {
-            settle.snapTo(0f)
-        }
-    }
-
     Box(
         modifier = modifier
             .size(SceneWidth, SceneHeight)
@@ -524,20 +507,6 @@ private fun TodayScene(status: TodayStatus, phase: DayPhase, flightTrigger: Int,
                     scale(size.width / 150f, pivot = Offset.Zero) {
                         // a leaf on the top twig
                         translateAndScale(126f, 63f, 16f) { drawLeaf(leaf, leafColor, filled = true) }
-                        // eggs on the branch, each settled onto its top edge
-                        val total = settle.value * EGG_SETTLE_MILLIS
-                        repeat(EGGS) { index ->
-                            val t = if (reduceMotion) settle.value else ((total - index * EGG_STAGGER_MILLIS) / EGG_POP_MILLIS).coerceIn(0f, 1f)
-                            if (t > 0f) {
-                                val x = 6f + index * 10.5f
-                                val pop = if (reduceMotion) 1f else EggPop.transform(t)
-                                translateAndScale(x + 5.5f, EggBaseY[index], 1f) {
-                                    scale(pop, pop, pivot = Offset.Zero) {
-                                        translate(left = -5.5f, top = -14f) { drawEgg(Offset.Zero, alpha = t) }
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
                 BirdIllustration(
@@ -549,7 +518,7 @@ private fun TodayScene(status: TodayStatus, phase: DayPhase, flightTrigger: Int,
                     mood = mood,
                     flightTrigger = flightTrigger,
                 )
-                // The chick for the habits stands on the branch at the owl's right, in front of the top twig: awake, or asleep with two small z.
+                // The chick for the habits stands on the branch at the owl's left: awake, or asleep with two small z.
                 if (chick != ChickState.NONE) {
                     // An awake chick rocks while a habit is open, more slowly than the owlet in the nest screen; an asleep one breathes slowly, as the sleeping
                     // owl does, and its z float up and fade. All still when bird animations are off or motion is reduced.
@@ -588,15 +557,15 @@ private fun TodayScene(status: TodayStatus, phase: DayPhase, flightTrigger: Int,
                             scale(size.width / 150f, pivot = Offset.Zero) {
                                 if (!moving) {
                                     // at rest: two small z, standing
-                                    drawZ(zColor.copy(alpha = 0.75f), x = 133f, y = 43f, side = 5f)
-                                    drawZ(zColor.copy(alpha = 0.75f), x = 139f, y = 36f, side = 3.6f)
+                                    drawZ(zColor.copy(alpha = 0.75f), x = 15f, y = 58f, side = 5f)
+                                    drawZ(zColor.copy(alpha = 0.75f), x = 10f, y = 51f, side = 3.6f)
                                 } else {
                                     // two z, half a round apart, each drifting up and to the right while it grows, and fading in and out
                                     for (index in 0..1) {
                                         val t = (phase.value + index * 0.5f) % 1f
                                         drawZ(
                                             color = zColor.copy(alpha = 0.8f * sin(PI.toFloat() * t)),
-                                            x = CHICK_Z_X + CHICK_Z_DRIFT * t,
+                                            x = CHICK_Z_X - CHICK_Z_DRIFT * t - (CHICK_Z_SIZE + CHICK_Z_GROWTH * t),
                                             y = CHICK_Z_Y - CHICK_Z_RISE * t,
                                             side = CHICK_Z_SIZE + CHICK_Z_GROWTH * t,
                                         )
@@ -626,17 +595,9 @@ private fun DrawScope.translateAndScale(x: Float, y: Float, size: Float, block: 
     }
 }
 
-private fun DrawScope.drawEgg(topLeft: Offset, alpha: Float = 1f) {
-    drawOval(Nest.Cream.copy(alpha = alpha), topLeft = topLeft, size = androidx.compose.ui.geometry.Size(11f, 14f))
-    drawCircle(Nest.Amber.copy(alpha = 0.5f * alpha), radius = 0.9f, center = Offset(topLeft.x + 4f, topLeft.y + 5f))
-    drawCircle(Nest.Coral.copy(alpha = 0.5f * alpha), radius = 0.8f, center = Offset(topLeft.x + 7f, topLeft.y + 9f))
-}
-
-private const val EGGS = 5
-
 /** The chick's place on the 150 by 110 board (its top left), and its size in dp. */
-private const val CHICK_X = 112f
-private const val CHICK_Y = 52f
+private const val CHICK_X = 15f
+private const val CHICK_Y = 67f
 private val ChickWidth = 26.dp
 private val ChickHeight = 33.dp
 
@@ -650,9 +611,9 @@ private const val CHICK_WIGGLE_STRETCH = 0.012f
 private const val CHICK_BREATH_X = 0.04f
 private const val CHICK_BREATH_Y = 0.09f
 private const val CHICK_NOD_DEGREES = 2f
-private const val CHICK_Z_X = 131f
+private const val CHICK_Z_X = 22f
 private const val CHICK_Z_DRIFT = 8f
-private const val CHICK_Z_Y = 46f
+private const val CHICK_Z_Y = 61f
 private const val CHICK_Z_RISE = 14f
 private const val CHICK_Z_SIZE = 3f
 private const val CHICK_Z_GROWTH = 3f
@@ -664,12 +625,6 @@ private const val SUN_UNITS = 40f
 
 /** The sky, the sun and the moon change over this long. */
 private const val SKY_FADE_MILLIS = 600
-private const val EGG_STAGGER_MILLIS = 60f
-private const val EGG_POP_MILLIS = 260f
-private const val EGG_SETTLE_MILLIS = 560
 
 /** The second tick of the celebration's haptics, this long after the first. */
 private const val LAST_TASK_TICK_MILLIS = 420L
-
-/** A little overshoot, so an egg pops into place. */
-private val EggPop = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)
