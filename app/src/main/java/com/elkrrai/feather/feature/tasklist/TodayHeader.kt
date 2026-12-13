@@ -1,5 +1,6 @@
 package com.elkrrai.feather.feature.tasklist
 
+import androidx.compose.ui.geometry.Size
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -520,37 +521,44 @@ private fun TodayScene(status: TodayStatus, phase: DayPhase, flightTrigger: Int,
                 )
                 // The chick for the habits stands on the branch at the owl's left: awake, or asleep with two small z.
                 if (chick != ChickState.NONE) {
-                    // An awake chick rocks while a habit is open, more slowly than the owlet in the nest screen; an asleep one breathes slowly, as the sleeping
-                    // owl does, and its z float up and fade. All still when bird animations are off or motion is reduced.
+                    // An awake chick blinks and, while a habit is open, hops, flutters and chirps (see rememberChickFrame); an asleep one
+                    // breathes slowly, as the sleeping owl does, and its z float up and fade. All still when bird animations are off or
+                    // motion is reduced.
                     val moving = rememberBirdMotionAllowed()
                     val asleep = chick == ChickState.ASLEEP
-                    val phase = rememberAmbientPhase(if (asleep) periodMillis(BirdMood.SLEEPING) else CHICK_WIGGLE_MILLIS, enabled = moving)
-                    Image(
-                        painter = painterResource(if (asleep) R.drawable.chick_sleep else R.drawable.chick_2),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
+                    val phase = rememberAmbientPhase(periodMillis(BirdMood.SLEEPING), enabled = moving && asleep)
+                    val frame by rememberChickFrame(active = moving && !asleep)
+                    val shown = frame.takeUnless { asleep }
+                    val painter = painterResource(shown ?: if (asleep) R.drawable.chick_sleep else R.drawable.chick_2)
+                    // the picture and how large it is drawn go into one draw, so a new picture never shows at the old size
+                    Canvas(
+                        Modifier
                             .size(ChickWidth, ChickHeight)
                             .offset(x = SceneWidth * CHICK_X / 150f, y = SceneWidth * CHICK_Y / 150f)
                             .graphicsLayer {
                                 transformOrigin = TransformOrigin(0.5f, 1f)
-                                if (!moving) return@graphicsLayer
-                                if (asleep) {
-                                    val breath = 0.5f - 0.5f * cos(2f * PI.toFloat() * phase.value)
-                                    scaleX = 1f + CHICK_BREATH_X * breath
-                                    scaleY = 1f + CHICK_BREATH_Y * breath
-                                    // a slow nod on the same breath: a chick this small shows life by turning more than by swelling
-                                    rotationZ = CHICK_NOD_DEGREES * sin(2f * PI.toFloat() * phase.value)
-                                } else {
-                                    val turn = 2f * PI.toFloat() * (phase.value + CHICK_WIGGLE_START)
-                                    rotationZ = CHICK_WIGGLE_DEGREES * sin(turn)
-                                    // it rises a touch as it rocks past upright, as the owlet in the nest does
-                                    val rise = sin(2f * turn)
-                                    scaleY = 1f + CHICK_WIGGLE_STRETCH * rise
-                                    scaleX = 1f - CHICK_WIGGLE_STRETCH * 0.5f * rise
-                                }
+                                if (!moving || !asleep) return@graphicsLayer
+                                val breath = 0.5f - 0.5f * cos(2f * PI.toFloat() * phase.value)
+                                scaleX = 1f + CHICK_BREATH_X * breath
+                                scaleY = 1f + CHICK_BREATH_Y * breath
+                                // a slow nod on the same breath: a chick this small shows life by turning more than by swelling
+                                rotationZ = CHICK_NOD_DEGREES * sin(2f * PI.toFloat() * phase.value)
                             },
-                    )
+                    ) {
+                        val natural = painter.intrinsicSize
+                        if (shown == null) {
+                            val fit = ContentScale.Fit.computeScaleFactor(natural, size)
+                            val drawn = Size(natural.width * fit.scaleX, natural.height * fit.scaleY)
+                            translate((size.width - drawn.width) / 2f, (size.height - drawn.height) / 2f) { with(painter) { draw(drawn) } }
+                        } else {
+                            // a frame of a move: a larger canvas round the same sitting place, its feet where the sitting chick's are
+                            val width = size.width * CHICK_FRAME_SCALE
+                            val drawn = Size(width, width * natural.height / natural.width)
+                            translate((size.width - drawn.width) / 2f, size.height - drawn.height * (1f - CHICK_FRAME_FOOT)) {
+                                with(painter) { draw(drawn) }
+                            }
+                        }
+                    }
                     if (asleep) {
                         val zColor = LocalContentColor.current
                         Canvas(Modifier.size(SceneWidth, SceneHeight)) {
@@ -600,12 +608,6 @@ private const val CHICK_X = 15f
 private const val CHICK_Y = 67f
 private val ChickWidth = 26.dp
 private val ChickHeight = 33.dp
-
-/** The rocking of an awake chick: the owlet in the nest screen swings every 2.1 seconds; this one is slower, every 3.2 seconds, 5 degrees to each side. */
-private const val CHICK_WIGGLE_MILLIS = 3_200
-private const val CHICK_WIGGLE_DEGREES = 5f
-private const val CHICK_WIGGLE_START = 0.3f
-private const val CHICK_WIGGLE_STRETCH = 0.012f
 
 /** The sleeping chick breathes on the sleeping owl's slow cycle, more deeply because it is so small, and its z float up from beside its head (units of the 150 by 110 board). */
 private const val CHICK_BREATH_X = 0.04f
