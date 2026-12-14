@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -154,9 +155,19 @@ internal fun HabitTreeContent(
     // by day, in the dark theme, the whole page is a sky with the ground under the tree
     val day = rememberDaySky(lightPage = scheme.background.luminance() > 0.5f)
     var pageTop by remember { mutableFloatStateOf(0f) }
-    var treeBase by remember { mutableFloatStateOf(Float.NaN) }
+    var treeTop by remember { mutableFloatStateOf(Float.NaN) }
+    var treeHeight by remember { mutableFloatStateOf(0f) }
+    // where the farthest finished tree stands, as a share of the picture's height
+    var farLine by remember { mutableFloatStateOf(Float.NaN) }
     Box(modifier.fillMaxSize().onGloballyPositioned { pageTop = it.positionInRoot().y }) {
-        if (day != null) DaySkyBackground(day, groundY = { treeBase - pageTop }, modifier = Modifier.matchParentSize())
+        if (day != null) {
+            DaySkyBackground(
+                day,
+                groundY = { treeTop + treeHeight * TREE_GROUND_LINE - pageTop },
+                farY = { treeTop + treeHeight * farLine - pageTop },
+                modifier = Modifier.matchParentSize(),
+            )
+        }
         Scaffold(
             containerColor = if (day != null) Color.Transparent else scheme.background,
             contentColor = scheme.onBackground,
@@ -192,6 +203,8 @@ internal fun HabitTreeContent(
             }
             // looking at the tree is seeing its growth: the card on Your rhythm stops saying it grew
             LaunchedEffect(all.weeksMet) { onSeen(all.weeksMet) }
+        val farthest = ForestSpots.take(min(progress.tree, FOREST_MAX_BEHIND)).minOfOrNull { it.ground } ?: Float.NaN
+        SideEffect { farLine = farthest }
 
             Column(
                 modifier = Modifier.fillMaxSize().padding(padding).navigationBarsPadding(),
@@ -203,7 +216,8 @@ internal fun HabitTreeContent(
                     description = met,
                     // the ground of the sky lies at the tree's own ground line, near the foot of its picture
                     modifier = Modifier.fillMaxWidth().weight(1f).onGloballyPositioned {
-                        treeBase = it.positionInRoot().y + it.size.height * TREE_GROUND_LINE
+                        treeTop = it.positionInRoot().y
+                    treeHeight = it.size.height.toFloat()
                     },
                     asleep = asleep,
                     day = day,
@@ -301,8 +315,6 @@ private fun Tree(
     // far trees fade toward this, the colour of the air
     val scheme = MaterialTheme.colorScheme
     val air = day?.bottom ?: lerp(scheme.background, scheme.onSurfaceVariant, 0.2f)
-    // the band the finished trees stand on
-    val farGround = day?.ground?.copy(alpha = 1f)
 
     // the tree that is growing, and the finished ones behind it, the latest nearest
     val shape = remember(habitSeed, progress.tree) { treeShape(treeSeed(habitSeed, progress.tree)) }
@@ -363,7 +375,7 @@ private fun Tree(
                     } else {
                         val picture = ImageBitmap(size.width.toInt(), size.height.toInt())
                         CanvasDrawScope().draw(this, LayoutDirection.Ltr, GraphicsCanvas(picture), size) {
-                            drawForest(behind, leaf, air, thin, snow, farGround)
+                            drawForest(behind, leaf, air, thin, snow, ground = day == null)
                         }
                         picture
                     }
@@ -459,18 +471,21 @@ private fun DrawScope.drawForest(
     air: Color,
     thin: Boolean,
     snow: Snow?,
-    farGround: Color? = null,
+    // off when the page's own sky has the ground under the trees
+    ground: Boolean = true,
 ) {
-    drawOval(
-        farGround?.copy(alpha = 0.55f) ?: air.copy(alpha = 0.27f),
-        topLeft = Offset(-size.width * 0.2f, size.height * 0.76f),
-        size = Size(size.width * 1.4f, size.height * 0.14f),
-    )
-    drawOval(
-        Trunk.copy(alpha = 0.235f),
-        topLeft = Offset(-size.width * 0.1f, size.height * 0.90f),
-        size = Size(size.width * 1.2f, size.height * 0.16f),
-    )
+    if (ground) {
+        drawOval(
+            air.copy(alpha = 0.27f),
+            topLeft = Offset(-size.width * 0.2f, size.height * 0.76f),
+            size = Size(size.width * 1.4f, size.height * 0.14f),
+        )
+        drawOval(
+            Trunk.copy(alpha = 0.235f),
+            topLeft = Offset(-size.width * 0.1f, size.height * 0.90f),
+            size = Size(size.width * 1.2f, size.height * 0.16f),
+        )
+    }
     for (k in trees.indices.reversed()) {
         val spot = ForestSpots[k]
         withTransform({

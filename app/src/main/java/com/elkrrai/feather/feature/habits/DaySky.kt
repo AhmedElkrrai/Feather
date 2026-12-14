@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Path
 import com.elkrrai.feather.ui.theme.DayPhase
 import com.elkrrai.feather.ui.theme.Season
@@ -61,11 +62,12 @@ internal fun rememberDaySky(lightPage: Boolean): DaySkyColors? {
 
 /**
  * The whole page by day: the sky, a small sun that stands where the summer's shaft of light comes from (right in the morning,
- * overhead at midday, left toward evening), two faint clouds, and the ground under the tree. [groundY] is the tree's ground
- * line, in this picture's pixels, or not a number before the tree is placed.
+ * overhead at midday, left toward evening), two faint clouds, and the ground. [groundY] is the growing tree's ground line and
+ * [farY] that of the farthest finished tree behind it, both in this picture's pixels; not a number before the tree is placed,
+ * and [farY] also when there is no finished tree. The ground is one piece from the farthest tree down, so no tree stands apart.
  */
 @Composable
-internal fun DaySkyBackground(sky: DaySkyColors, groundY: () -> Float, modifier: Modifier = Modifier) {
+internal fun DaySkyBackground(sky: DaySkyColors, groundY: () -> Float, farY: () -> Float, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         // the units of a 300 wide drawing, 540 high
         val u = size.width / 300f
@@ -82,6 +84,20 @@ internal fun DaySkyBackground(sky: DaySkyColors, groundY: () -> Float, modifier:
         puff(92f, 117f, 26f, 15f)
         puff(236f, 162f, 38f, 11f)
         puff(219f, 153f, 20f, 12f)
+
+        // the far ground, a little paler, its top above every far tree's feet; the near ground lies over its lower part
+        val far = farY()
+        if (!far.isNaN()) {
+            val rise = Path().apply {
+                moveTo(0f, far - 10f * u)
+                quadraticTo(75f * u, far - 26f * u, 150f * u, far - 9f * u)
+                quadraticTo(225f * u, far - 22f * u, size.width, far - 12f * u)
+                lineTo(size.width, size.height)
+                lineTo(0f, size.height)
+                close()
+            }
+            drawPath(rise, lerp(sky.ground, sky.bottom, 0.35f))
+        }
 
         val line = groundY()
         val g = if (line.isNaN()) size.height * 0.8f else line
