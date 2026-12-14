@@ -48,7 +48,7 @@ import kotlin.math.sin
  * while it floats on a gentle wave; then a burst, where it beats its wings fast, surges forward
  * and nose up and rides a bigger wave; then it settles back into the glide. The scene is one rounded picture of sky, [width] by
  * [height] (it can fill a screen: the board is 200 units wide and as tall as the shape needs), so
- * it follows the time of day: a blue sky and the sun by day, a dark one and the moon at night. With movement off, everything holds still with the owl in
+ * it follows the time of day: a blue sky and the sun by day, a dark one with the moon and sparkling stars at night. With movement off, everything holds still with the owl in
  * the middle, wings level.
  *
  * The sea lies under it (see [drawJourney]). Over a whole screen ([fullBleed], Zen mode) the journey over it gets under way,
@@ -92,7 +92,13 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
         Layer {
             clipPath(panel) {
                 drawRect(Brush.verticalGradient(listOf(skyTop, skyBottom), startY = 0f, endY = boardHeight))
-                if (night) drawMoon(p, Offset(146f * wideness, (skyBodyY - 14f).coerceAtLeast(36f)), 28f)
+                if (night) {
+                    val moon = Offset(146f * wideness, (skyBodyY - 14f).coerceAtLeast(36f))
+                    // down to the horizon, or all of a panel too short to have much sky over its sea
+                    val horizon = boardHeight - HORIZON_UP * SEA_UNITS
+                    drawNightStars(boardWidth, if (horizon > 40f) horizon else boardHeight, flight.elapsed, moon, 26f)
+                    drawMoon(p, moon, 28f)
+                }
             }
         }
         // the sun turns slowly: the bright one by day and dawn, the dark one at dusk
