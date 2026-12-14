@@ -30,6 +30,8 @@ import com.elkrrai.feather.feature.tasklist.DayCardsViewModel
 import com.elkrrai.feather.feature.tasklist.DrawerActions
 import com.elkrrai.feather.feature.tasklist.ICON_MENU_WIDTH
 import com.elkrrai.feather.feature.tasklist.TaskDrawerContent
+import com.elkrrai.feather.feature.tasklist.UnderMenuSky
+import com.elkrrai.feather.feature.tasklist.rememberMenuSky
 import com.elkrrai.feather.ui.DisplayPrefs
 import com.elkrrai.feather.feature.tasklist.TaskListViewModel
 import com.elkrrai.feather.feature.tip.TipSheet
@@ -82,15 +84,17 @@ internal fun TabletMenu(navController: NavController, listEntry: NavBackStackEnt
         modifier = modifier.width(if (DisplayPrefs.hideMenuTitles) ICON_MENU_WIDTH else MENU_WIDTH),
         color = DrawerDefaults.standardContainerColor,
     ) {
-        TaskDrawerContent(
-            state = state,
-            actions = actions,
-            nestDot = nestNews,
-            tipsVisible = tipOffers.isNotEmpty(),
-            highlightScope = onList,
-            habitsSelected = onHabits,
-            modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Bottom)),
-        )
+        UnderMenuSky(rememberMenuSky()) {
+            TaskDrawerContent(
+                state = state,
+                actions = actions,
+                nestDot = nestNews,
+                tipsVisible = tipOffers.isNotEmpty(),
+                highlightScope = onList,
+                habitsSelected = onHabits,
+                modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Bottom)),
+            )
+        }
     }
 
     if (showTips && tipOffers.isNotEmpty()) {

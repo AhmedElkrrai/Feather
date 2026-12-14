@@ -211,6 +211,7 @@ private fun MenuItem(
             selected = selected,
             onClick = onClick,
             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+            colors = NavigationDrawerItemDefaults.colors(unselectedContainerColor = Color.Transparent),
         )
         return
     }

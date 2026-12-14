@@ -44,7 +44,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -101,7 +100,7 @@ import com.elkrrai.feather.domain.view.TaskScope
 import com.elkrrai.feather.feature.tasklist.ConfirmDialog
 import com.elkrrai.feather.feature.tasklist.DrawerActions
 import com.elkrrai.feather.feature.tasklist.TaskDrawerContent
-import com.elkrrai.feather.feature.tasklist.menuWidth
+import com.elkrrai.feather.feature.tasklist.MenuSheet
 import com.elkrrai.feather.ui.LocalPermanentMenu
 import com.elkrrai.feather.feature.tasklist.TaskListUiState
 import com.elkrrai.feather.ui.brand.BirdMood
@@ -171,10 +170,11 @@ fun HabitsScreen(
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
-            ModalDrawerSheet(Modifier.menuWidth()) {
+            MenuSheet(drawerState) { clear ->
                 TaskDrawerContent(
                     state = listState,
                     actions = drawerActions,
+                    modifier = clear,
                     highlightScope = false,
                     habitsSelected = true,
                 )

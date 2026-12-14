@@ -27,7 +27,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -263,8 +262,8 @@ fun TaskListScreen(
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
-            ModalDrawerSheet(Modifier.menuWidth()) {
-                TaskDrawerContent(state = state, actions = drawerActions, nestDot = nestNews, tipsVisible = tipOffers.isNotEmpty())
+            MenuSheet(drawerState) { clear ->
+                TaskDrawerContent(state = state, actions = drawerActions, modifier = clear, nestDot = nestNews, tipsVisible = tipOffers.isNotEmpty())
             }
         },
         gesturesEnabled = !zen && !LocalPermanentMenu.current,
