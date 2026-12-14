@@ -119,7 +119,7 @@ internal fun rememberDebuggable(): Boolean {
 }
 
 /** The hour of the day, with the minutes as a fraction; a debug build can pick one in Settings. */
-private fun currentHour(): Float = DebugSeason.hour.value ?: LocalTime.now().let { it.hour + it.minute / 60f }
+internal fun currentHour(): Float = DebugSeason.hour.value ?: LocalTime.now().let { it.hour + it.minute / 60f }
 
 /** The hour the sky turns to night in autumn and winter, when it is dark early. */
 private const val EARLY_NIGHT_HOUR = 18

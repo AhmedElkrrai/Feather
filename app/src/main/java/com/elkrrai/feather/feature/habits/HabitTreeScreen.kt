@@ -94,6 +94,12 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 /**
  * The tree of one habit. It grows a stage for every week that met the goal, and grows from a seed up to its
@@ -144,77 +150,99 @@ internal fun HabitTreeContent(
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val firstDay = firstDayOfWeek(locale)
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text(habit?.habit?.name.orEmpty(), style = MaterialTheme.typography.headlineSmall, maxLines = 1) },
-                navigationIcon = {
-                    BackButton(onClick = onBack)
-                },
-                actions = { habit?.let { menu(it) } },
-            )
-        },
-    ) { padding ->
-        if (habit == null) {
-            Box(Modifier.fillMaxSize().padding(padding))
-            return@Scaffold
-        }
-        val all = remember(habit, today, firstDay) { habit.overview(weekStartOf(today, firstDay), firstDay) }
-        val progress = treeProgress(all.weeksMet)
-        // a paused habit's tree sleeps
-        val rest = habit.pauseOn(today)
-        val asleep = rest != null && !rest.completed
-        val completed = rest?.completed == true
-        val met = if (completed) {
-            pluralStringResource(R.plurals.habit_grown_over, all.weeksMet, all.weeksMet)
-        } else {
-            pluralStringResource(R.plurals.habit_tree_met, all.weeksMet, all.weeksMet)
-        }
-        // looking at the tree is seeing its growth: the card on Your rhythm stops saying it grew
-        LaunchedEffect(all.weeksMet) { onSeen(all.weeksMet) }
-
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).navigationBarsPadding(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Tree(
-                habitSeed = habit.habit.id.hashCode(),
-                progress = progress,
-                description = met,
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                asleep = asleep,
-            )
-            // Just "3 weeks met": that each week met grows the tree is seen by watching it grow. Two moments still get a line,
-            // as the tree cannot show them: the empty seed, and the full tree (a new one sprouts beside it).
-            val hint = when {
-                rest != null -> null
-                all.weeksMet == 0 -> stringResource(R.string.habit_tree_empty)
-                progress.stage == TREE_STAGES -> stringResource(R.string.habit_tree_full)
-                else -> null
-            }
-            Text(
-                text = met,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(bottom = if (hint == null) Space.x4 else 0.dp),
-            )
-            if (hint != null) {
-                Text(
-                    text = hint,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(start = Space.gutter, end = Space.gutter, top = Space.x1, bottom = Space.x2),
+    val scheme = MaterialTheme.colorScheme
+    // by day, in the dark theme, the whole page is a sky with the ground under the tree
+    val day = rememberDaySky(lightPage = scheme.background.luminance() > 0.5f)
+    var pageTop by remember { mutableFloatStateOf(0f) }
+    var treeBase by remember { mutableFloatStateOf(Float.NaN) }
+    Box(modifier.fillMaxSize().onGloballyPositioned { pageTop = it.positionInRoot().y }) {
+        if (day != null) DaySkyBackground(day, groundY = { treeBase - pageTop }, modifier = Modifier.matchParentSize())
+        Scaffold(
+            containerColor = if (day != null) Color.Transparent else scheme.background,
+            contentColor = scheme.onBackground,
+            topBar = {
+                TopAppBar(
+                    colors = if (day != null) {
+                        TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent)
+                    } else {
+                        TopAppBarDefaults.topAppBarColors()
+                    },
+                    title = { Text(habit?.habit?.name.orEmpty(), style = MaterialTheme.typography.headlineSmall, maxLines = 1) },
+                    navigationIcon = {
+                        BackButton(onClick = onBack)
+                    },
+                    actions = { habit?.let { menu(it) } },
                 )
+            },
+        ) { padding ->
+            if (habit == null) {
+                Box(Modifier.fillMaxSize().padding(padding))
+                return@Scaffold
             }
-            if (asleep) {
-                Button(onClick = onResume, modifier = Modifier.padding(bottom = Space.x4)) {
-                    Text(stringResource(R.string.habit_resume))
+            val all = remember(habit, today, firstDay) { habit.overview(weekStartOf(today, firstDay), firstDay) }
+            val progress = treeProgress(all.weeksMet)
+            // a paused habit's tree sleeps
+            val rest = habit.pauseOn(today)
+            val asleep = rest != null && !rest.completed
+            val completed = rest?.completed == true
+            val met = if (completed) {
+                pluralStringResource(R.plurals.habit_grown_over, all.weeksMet, all.weeksMet)
+            } else {
+                pluralStringResource(R.plurals.habit_tree_met, all.weeksMet, all.weeksMet)
+            }
+            // looking at the tree is seeing its growth: the card on Your rhythm stops saying it grew
+            LaunchedEffect(all.weeksMet) { onSeen(all.weeksMet) }
+
+            Column(
+                modifier = Modifier.fillMaxSize().padding(padding).navigationBarsPadding(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Tree(
+                    habitSeed = habit.habit.id.hashCode(),
+                    progress = progress,
+                    description = met,
+                    // the ground of the sky lies at the tree's own ground line, near the foot of its picture
+                    modifier = Modifier.fillMaxWidth().weight(1f).onGloballyPositioned {
+                        treeBase = it.positionInRoot().y + it.size.height * TREE_GROUND_LINE
+                    },
+                    asleep = asleep,
+                    day = day,
+                )
+                // Just "3 weeks met": that each week met grows the tree is seen by watching it grow. Two moments still get a line,
+                // as the tree cannot show them: the empty seed, and the full tree (a new one sprouts beside it).
+                val hint = when {
+                    rest != null -> null
+                    all.weeksMet == 0 -> stringResource(R.string.habit_tree_empty)
+                    progress.stage == TREE_STAGES -> stringResource(R.string.habit_tree_full)
+                    else -> null
+                }
+                Text(
+                    text = met,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (day != null) DayGroundInk else Color.Unspecified,
+                    modifier = Modifier.padding(bottom = if (hint == null) Space.x4 else 0.dp),
+                )
+                if (hint != null) {
+                    Text(
+                        text = hint,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (day != null) DayGroundInk.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(start = Space.gutter, end = Space.gutter, top = Space.x1, bottom = Space.x2),
+                    )
+                }
+                if (asleep) {
+                    Button(onClick = onResume, modifier = Modifier.padding(bottom = Space.x4)) {
+                        Text(stringResource(R.string.habit_resume))
+                    }
                 }
             }
         }
     }
 }
+
+/** Where the growing tree stands, as a share of its picture's height. */
+private const val TREE_GROUND_LINE = 0.97f
 
 /** How long the tree takes to grow from the seed to its stage, when the page opens. */
 private const val GROW_MILLIS = 2600
@@ -255,6 +283,7 @@ private fun Tree(
     description: String,
     modifier: Modifier = Modifier,
     asleep: Boolean = false,
+    day: DaySkyColors? = null,
 ) {
     val snow = rememberSnow()
     val season = rememberSeason()
@@ -271,7 +300,9 @@ private fun Tree(
     val thin = rememberLowEndMode()
     // far trees fade toward this, the colour of the air
     val scheme = MaterialTheme.colorScheme
-    val air = lerp(scheme.background, scheme.onSurfaceVariant, 0.2f)
+    val air = day?.bottom ?: lerp(scheme.background, scheme.onSurfaceVariant, 0.2f)
+    // the band the finished trees stand on
+    val farGround = day?.ground?.copy(alpha = 1f)
 
     // the tree that is growing, and the finished ones behind it, the latest nearest
     val shape = remember(habitSeed, progress.tree) { treeShape(treeSeed(habitSeed, progress.tree)) }
@@ -332,7 +363,7 @@ private fun Tree(
                     } else {
                         val picture = ImageBitmap(size.width.toInt(), size.height.toInt())
                         CanvasDrawScope().draw(this, LayoutDirection.Ltr, GraphicsCanvas(picture), size) {
-                            drawForest(behind, leaf, air, thin, snow)
+                            drawForest(behind, leaf, air, thin, snow, farGround)
                         }
                         picture
                     }
@@ -422,9 +453,16 @@ private fun Snowfall(snow: Snow, seed: Int, color: Color, modifier: Modifier = M
 }
 
 /** The finished trees: two bands of ground, then each tree full grown, the farthest first, smaller and paler. */
-private fun DrawScope.drawForest(trees: List<TreeShape>, leaf: Color, air: Color, thin: Boolean, snow: Snow?) {
+private fun DrawScope.drawForest(
+    trees: List<TreeShape>,
+    leaf: Color,
+    air: Color,
+    thin: Boolean,
+    snow: Snow?,
+    farGround: Color? = null,
+) {
     drawOval(
-        air.copy(alpha = 0.27f),
+        farGround?.copy(alpha = 0.55f) ?: air.copy(alpha = 0.27f),
         topLeft = Offset(-size.width * 0.2f, size.height * 0.76f),
         size = Size(size.width * 1.4f, size.height * 0.14f),
     )
@@ -480,7 +518,7 @@ private fun DrawScope.drawTree(
     // sizes below are in the units of a 250 wide drawing; this is one of them
     val u = size.width / 250f
     val centreX = size.width / 2f
-    val groundY = size.height * 0.97f
+    val groundY = size.height * TREE_GROUND_LINE
     val scale = min(size.height * 0.90f / TREE_HEIGHT_ROOM, size.width * 0.47f / shape.halfWidth) * look.size
     fun px(x: Float) = centreX + x * scale
     fun py(y: Float) = groundY - y * scale
