@@ -10,16 +10,16 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /*
- * The third stage of the Zen journey, the meadow: a coast slides in over the sea, stretches of meadow follow it, rabbits
- * sit and hop there and sparrows take off from the grass, and a far coast leaves it all behind. Times are in seconds since
+ * The third and fourth stages of the Zen journey, the meadow: a coast slides in over the sea, stretches of meadow follow it, rabbits
+ * sit and hop there and sparrows take off from the grass, trees follow (see [drawWoods]) and a far coast leaves it behind. Times are in seconds since
  * the second stage began, so that the coast can arrive while that stage ends. Places are on the 200 unit board, [across]
  * from its left and [down] under the horizon, as in the rest of the journey; nothing appears or vanishes in place,
  * everything comes in over the right edge and leaves over the left.
  */
 
 /** When the coast shows at the right edge, and how long the land then takes to go by, whatever the screen's width. */
-private const val LAND_ENTERS = 9f
-private const val LAND_SECONDS = 33.4f
+internal const val LAND_ENTERS = 9f
+private const val LAND_SECONDS = 44.65f
 
 /** When the open sea is all there is again, which ends the journey's round. */
 internal const val LAND_GONE = LAND_ENTERS + LAND_SECONDS + 0.1f
@@ -57,6 +57,7 @@ private val FLOCK = listOf(Sparrow(383f, 72f), Sparrow(401f, 92f), Sparrow(415f,
  */
 internal fun DrawScope.drawLand(
     art: JourneyArt,
+    time: Float,
     u: Float,
     size: Float,
     boardWidth: Float,
@@ -80,6 +81,7 @@ internal fun DrawScope.drawLand(
         }
     }
     drawRabbits(art.rabbit, u, size, edge, speed, at, shade)
+    drawWoods(art, time, u, size, edge, speed, horizon, at, shade)
     drawSparrows(art.sparrow, u, size, edge, speed, at, shade)
 }
 
@@ -164,5 +166,6 @@ private fun DrawScope.drawSparrows(
     }
 }
 
-/** How far down (0 to 1) the owl is toward its look at the rabbits, [u] seconds after the second stage began. */
-internal fun rabbitDip(u: Float): Float = smoothStep(18f, 19.2f, u) - smoothStep(21f, 22.4f, u)
+/** How far down (0 to 1) the owl is toward its look at the rabbits or the deer, [u] seconds after the second stage began. */
+internal fun landDip(u: Float): Float =
+    smoothStep(18f, 19.2f, u) - smoothStep(21f, 22.4f, u) + smoothStep(31.8f, 33f, u) - smoothStep(34.8f, 36.2f, u)

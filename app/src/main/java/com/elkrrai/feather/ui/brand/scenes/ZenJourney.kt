@@ -25,8 +25,9 @@ import kotlin.math.sin
 
 /*
  * The land and sea the owl flies over in Zen mode: a journey in stages, each [STAGE_SECONDS] long, that starts again when it
- * ends. So far it has three: the open sea, where dolphins leap and a whale surfaces; the sea off the coast, where
- * mountains come into sight, gulls sit on rocks and small boats sail by; and the meadow (see [drawLand]). Everything is measured on a board 200 units wide, from the middle and from the
+ * ends. So far it has four: the open sea, where dolphins leap and a whale surfaces; the sea off the coast, where
+ * mountains come into sight, gulls sit on rocks and small boats sail by; the meadow (see [drawLand]); and
+ * the meadow with a few trees (see [drawWoods]). Everything is measured on a board 200 units wide, from the middle and from the
  * horizon, so it stands the same on a wider screen and shrinks together on a short one.
  */
 
@@ -37,10 +38,10 @@ private const val JOURNEY_SECONDS = STAGE_SECONDS + LAND_GONE
 /** How much lower the owl flies, in units, while it looks down at something: only a little. */
 private const val OWL_DIP = 19f
 
-/** How far down (0 to 1) the owl is toward its look at the whale or the rabbits, [time] seconds into the journey. */
+/** How far down (0 to 1) the owl is toward its look at the whale, the rabbits or the deer, [time] seconds into the journey. */
 internal fun owlDip(time: Float): Float {
     val s = time % JOURNEY_SECONDS
-    return if (s >= STAGE_SECONDS) rabbitDip(s - STAGE_SECONDS) else smoothStep(7.1f, 8.3f, s) - smoothStep(9.9f, 11.3f, s)
+    return if (s >= STAGE_SECONDS) landDip(s - STAGE_SECONDS) else smoothStep(7.1f, 8.3f, s) - smoothStep(9.9f, 11.3f, s)
 }
 
 /** The same, in board units. */
@@ -57,6 +58,10 @@ internal class JourneyArt(
     val sailboat: List<ImageBitmap>,
     val fishingBoat: List<ImageBitmap>,
     val land: List<ImageBitmap>,
+    val trees: List<ImageBitmap>,
+    val doe: List<ImageBitmap>,
+    val fawn: List<ImageBitmap>,
+    val butterfly: List<ImageBitmap>,
     val rabbit: List<ImageBitmap>,
     val sparrow: List<ImageBitmap>,
 )
@@ -86,10 +91,26 @@ internal fun journeyArt(): JourneyArt = JourneyArt(
     ),
     sailboat = pictures(R.drawable.zen_sail_1, R.drawable.zen_sail_2, R.drawable.zen_sail_3, R.drawable.zen_sail_4),
     fishingBoat = pictures(R.drawable.zen_fish_1, R.drawable.zen_fish_2, R.drawable.zen_fish_3, R.drawable.zen_fish_4),
-    // in the order they go by: the coast, three stretches of meadow, the far coast
+    // in the order they go by: the coast, five stretches of meadow, the far coast
     land = pictures(
         R.drawable.zen_land_coast, R.drawable.zen_land_flowers, R.drawable.zen_land_stream,
-        R.drawable.zen_land_boulders, R.drawable.zen_land_leave,
+        R.drawable.zen_land_boulders, R.drawable.zen_land_plain, R.drawable.zen_land_back, R.drawable.zen_land_leave,
+    ),
+    // oak, birch, pine, blossom
+    trees = pictures(
+        R.drawable.zen_tree_oak, R.drawable.zen_tree_birch, R.drawable.zen_tree_pine, R.drawable.zen_tree_blossom,
+    ),
+    doe = pictures(
+        R.drawable.zen_doe_1, R.drawable.zen_doe_2, R.drawable.zen_doe_3, R.drawable.zen_doe_4,
+        R.drawable.zen_doe_5, R.drawable.zen_doe_6, R.drawable.zen_doe_7, R.drawable.zen_doe_8,
+    ),
+    fawn = pictures(
+        R.drawable.zen_fawn_1, R.drawable.zen_fawn_2, R.drawable.zen_fawn_3, R.drawable.zen_fawn_4,
+        R.drawable.zen_fawn_5, R.drawable.zen_fawn_6, R.drawable.zen_fawn_7, R.drawable.zen_fawn_8,
+    ),
+    butterfly = pictures(
+        R.drawable.zen_butterfly_1, R.drawable.zen_butterfly_2, R.drawable.zen_butterfly_3, R.drawable.zen_butterfly_4,
+        R.drawable.zen_butterfly_5, R.drawable.zen_butterfly_6, R.drawable.zen_butterfly_7, R.drawable.zen_butterfly_8,
     ),
     rabbit = pictures(
         R.drawable.zen_rabbit_1, R.drawable.zen_rabbit_2, R.drawable.zen_rabbit_3, R.drawable.zen_rabbit_4,
@@ -246,7 +267,7 @@ internal fun DrawScope.drawJourney(
     }
     val edge = 100f + boardWidth / (2f * size)
     if (u < ROCKS_GONE) drawRocksAndGulls(art, time, u, size, edge, ::at, shade, aloft = false)
-    drawLand(art, u, size, boardWidth, horizon, ::at, shade)
+    drawLand(art, time, u, size, boardWidth, horizon, ::at, shade)
     // a gull on the wing is over whatever comes after the rocks
     if (u < ROCKS_GONE) drawRocksAndGulls(art, time, u, size, edge, ::at, shade, aloft = true)
 }
