@@ -24,11 +24,11 @@ import kotlin.math.sin
 private const val VILLAGE_ENTERS = 90.72f
 
 /** Units for one pixel of the village's two drawings, and how far under the horizon they stand. */
-private const val VILLAGE_UNITS = 0.31f
-private const val VILLAGE_FOOT = 102f
+internal const val VILLAGE_UNITS = 0.31f
+internal const val VILLAGE_FOOT = 102f
 
 /** The height the drawings' pixels are counted in; what is above their rooftops has been cut away. */
-private const val VILLAGE_PIXELS = 640f
+internal const val VILLAGE_PIXELS = 640f
 
 /** How much of the way in lies under the huts: just enough for its fence to run into theirs. */
 private const val ENTRY_OVERLAP = 30f
@@ -38,6 +38,9 @@ private const val HILLS_UNITS = 0.2f
 private const val HILLS_FOOT = 6f
 private const val HILLS_ENTER = 86f
 private const val HILLS_PACE = 18f
+
+/** How many ranges of hills go by, every other one turned round. */
+private const val HILLS_RANGES = 5
 
 /** How many pixels of a range's end slope down to the ground, and so lie over the next one's. */
 private const val HILLS_SLOPE = 330f
@@ -216,11 +219,15 @@ internal fun DrawScope.addVillage(
         }
         stand(art.donkey[frame], DonkeyFeet, x, 84f, DONKEY_UNITS)
     }
+
+    // the lively village follows straight on
+    val on = well + (art.well.width - ENTRY_OVERLAP) * VILLAGE_UNITS
+    addTown(things, art, time, now, on, size, edge, speed, at, shade, night)
 }
 
 /**
- * The farm hills [u] seconds after the second stage began: far off, one range and then the same turned round, their slopes
- * lying over one another. They are drawn before the land, which hides their feet, so they stay behind it.
+ * The farm hills [u] seconds after the second stage began: far off, one range after another, every other one turned round,
+ * their slopes lying over one another. They are drawn before the land, which hides their feet, so they stay behind it.
  */
 internal fun DrawScope.drawFarmHills(
     drawing: ImageBitmap,
@@ -240,8 +247,10 @@ internal fun DrawScope.drawFarmHills(
         }
     }
 
-    range(first)
-    val next = first + (drawing.width - HILLS_SLOPE) * HILLS_UNITS
-    // turned about its own middle, so it covers the same ground and is culled by the same edges
-    scale(scaleX = -1f, scaleY = 1f, pivot = at(next + wide / 2f, HILLS_FOOT)) { range(next) }
+    repeat(HILLS_RANGES) { n ->
+        val x = first + n * (drawing.width - HILLS_SLOPE) * HILLS_UNITS
+        // turned about its own middle, so it covers the same ground and is culled by the same edges
+        val turn = if (n % 2 == 0) 1f else -1f
+        scale(scaleX = turn, scaleY = 1f, pivot = at(x + wide / 2f, HILLS_FOOT)) { range(x) }
+    }
 }
