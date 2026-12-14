@@ -12,14 +12,21 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import com.elkrrai.feather.R
 import com.elkrrai.feather.ui.theme.DayPhase
 import com.elkrrai.feather.ui.theme.Season
 import com.elkrrai.feather.ui.theme.rememberSeason
 import com.elkrrai.feather.ui.theme.rememberSnow
 import com.elkrrai.feather.ui.today.dayPhaseFor
 import java.time.LocalTime
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /** The colours of the tree page's sky by day: its top, down by the ground, and the ground itself. */
@@ -34,7 +41,9 @@ internal fun sunAcross(hour: Float): Float {
     return (100f - 70f * lean) / 200f
 }
 
-private val SunPale = Color(0xFFF4E3B4)
+/** How wide the sun is with its rays, in the units of the 300 wide drawing. */
+private const val SUN_ACROSS_UNITS = 120f
+
 private val SunGlow = Color(0xFFFFF0BD)
 
 /** Writing on the pale ground of a day sky. */
@@ -80,6 +89,9 @@ internal fun rememberDaySky(lightPage: Boolean): DaySkyColors? {
  */
 @Composable
 internal fun DaySkyBackground(sky: DaySkyColors, groundY: () -> Float, farY: () -> Float, modifier: Modifier = Modifier) {
+    // the app's one sun: its warm one by dawn and dusk
+    val low = dayPhaseFor(LocalTime.of(sky.hour.toInt().coerceIn(0, 23), 0)).let { it == DayPhase.Dawn || it == DayPhase.Dusk }
+    val picture = ImageBitmap.imageResource(if (low) R.drawable.sun_dusk else R.drawable.sun_day)
     Canvas(modifier) {
         // the units of a 300 wide drawing, 540 high
         val u = size.width / 300f
@@ -95,7 +107,13 @@ internal fun DaySkyBackground(sky: DaySkyColors, groundY: () -> Float, farY: () 
             radius = 80f * u,
         )
         drawCircle(glow, radius = 80f * u, center = sun)
-        drawCircle(SunPale, radius = 36f * u, center = sun)
+        val across = SUN_ACROSS_UNITS * u
+        drawImage(
+            picture,
+            dstOffset = IntOffset((sun.x - across / 2f).roundToInt(), (sun.y - across / 2f).roundToInt()),
+            dstSize = IntSize(across.roundToInt(), across.roundToInt()),
+            filterQuality = FilterQuality.High,
+        )
 
         val cloud = Color.White.copy(alpha = 0.2f)
         fun puff(x: Float, y: Float, rx: Float, ry: Float) =

@@ -8,14 +8,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.elkrrai.feather.ui.brand.BirdMood
@@ -34,6 +39,9 @@ internal val NothingDueBird = BirdPlacement(x = 52f, y = 36f, scale = 1f)
 internal val NoResultsBird = BirdPlacement(x = 14f, y = 94f, scale = 0.9f, tilt = -10f)
 internal val RemindersBlockedBird = BirdPlacement(x = 116f, y = 118f, scale = 0.6f)
 internal val TrashEmptyBird = BirdPlacement(x = 80f, y = 43f, scale = 0.8f)
+
+/** How wide the sunrise's sun is with its rays, in board units. */
+private const val FIRST_LAUNCH_SUN = 100
 
 private const val FIRST_LAUNCH_CHICK_HEIGHT = 64f
 
@@ -184,9 +192,12 @@ private fun RemindersBlockedScene(size: Dp, modifier: Modifier) = SceneFrame(siz
 @Composable
 private fun FirstLaunchScene(size: Dp, modifier: Modifier) = SceneFrame(size, modifier, risingSun = true) {
     val p = palette
+    val sun = ImageBitmap.imageResource(R.drawable.sun_day)
     Layer {
         // The sun starts low behind the horizon and climbs 24 units.
-        drawCircle(p.amber, radius = 30f, center = Offset(100f, 168f - sunRise()))
+        translate(left = 100f - FIRST_LAUNCH_SUN / 2f, top = 168f - sunRise() - FIRST_LAUNCH_SUN / 2f) {
+            drawImage(sun, dstSize = IntSize(FIRST_LAUNCH_SUN, FIRST_LAUNCH_SUN), filterQuality = FilterQuality.High)
+        }
         drawOval(p.dawnGround, topLeft = Offset(6f, 146f), size = Size(188f, 52f))
     }
     // a small chick peeking out of the shell, rocking now and then
