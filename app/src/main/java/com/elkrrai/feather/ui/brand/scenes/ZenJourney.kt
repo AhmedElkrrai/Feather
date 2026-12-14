@@ -26,7 +26,7 @@ import kotlin.math.sin
 /*
  * The land and sea the owl flies over in Zen mode: a journey in stages, each [STAGE_SECONDS] long, that starts again when it
  * ends. So far it has two: the open sea, where dolphins leap and a whale surfaces, and the sea off the coast, where
- * mountains come into sight and gulls sit on rocks. Everything is measured on a board 200 units wide, from the middle and from the
+ * mountains come into sight, gulls sit on rocks and small boats rock farther out. Everything is measured on a board 200 units wide, from the middle and from the
  * horizon, so it stands the same on a wider screen and shrinks together on a short one.
  */
 
@@ -53,6 +53,8 @@ internal class JourneyArt(
     val dolphins: List<ImageBitmap>,
     val rocks: List<ImageBitmap>,
     val gulls: List<ImageBitmap>,
+    val sailboat: List<ImageBitmap>,
+    val fishingBoat: List<ImageBitmap>,
 )
 
 @Composable
@@ -78,6 +80,8 @@ internal fun journeyArt(): JourneyArt = JourneyArt(
         R.drawable.zen_gull_1, R.drawable.zen_gull_2, R.drawable.zen_gull_3, R.drawable.zen_gull_4,
         R.drawable.zen_gull_5, R.drawable.zen_gull_6, R.drawable.zen_gull_7, R.drawable.zen_gull_8,
     ),
+    sailboat = pictures(R.drawable.zen_sail_1, R.drawable.zen_sail_2, R.drawable.zen_sail_3, R.drawable.zen_sail_4),
+    fishingBoat = pictures(R.drawable.zen_fish_1, R.drawable.zen_fish_2, R.drawable.zen_fish_3, R.drawable.zen_fish_4),
 )
 
 /** Units for one pixel of the sea drawings. */
@@ -121,6 +125,15 @@ private val PERCHES = listOf(GullPerch(10.6f, 7.6f), GullPerch(9.4f, 99f), GullP
 private const val GULL_UNITS = 0.1333f
 private val STANDING_FEET = Offset(190f, 352f)
 private val FLYING_BODY = listOf(Offset(190f, 244f), Offset(184f, 222f), Offset(198f, 177f), Offset(172f, 207f))
+
+/**
+ * A boat far out: how wide it is, how far under the horizon it floats, where it is at the sixth second of its stage and how
+ * far it drifts a second, when it has come out of the haze, and which of its four rocking drawings it starts on.
+ */
+private class Boat(val wide: Float, val deep: Float, val from: Float, val drift: Float, val appears: Float, val turn: Int)
+
+private val SAILBOAT = Boat(wide = 28f, deep = 10f, from = 104f, drift = 5f, appears = 5.5f, turn = 2)
+private val FISHING_BOAT = Boat(wide = 46f, deep = 32f, from = 170f, drift = 6f, appears = 6.5f, turn = 0)
 
 /** By night the one set of drawings is darkened toward the sky's blue. */
 private val NightShade = ColorFilter.tint(Color(0xFF55708F), BlendMode.Modulate)
@@ -195,6 +208,9 @@ internal fun DrawScope.drawJourney(
         drawDolphins(art, t, size, ::at, shade)
         drawWhale(art, t, size, ::at, shade)
     } else {
+        // farthest first, and all of them behind the rocks
+        drawBoat(art.sailboat, SAILBOAT, t, size, ::at, shade)
+        drawBoat(art.fishingBoat, FISHING_BOAT, t, size, ::at, shade)
         drawRocksAndGulls(art, time, t, size, ::at, shade)
     }
 }
@@ -283,6 +299,17 @@ private fun DrawScope.drawRocksAndGulls(art: JourneyArt, time: Float, t: Float, 
             picture(art.gulls[4 + beat], x - body.x * gull, y - body.y * gull, gull, shade, alpha = alpha)
         }
     }
+}
+
+/** A boat rocking where it floats, drifting back slowly, nobody aboard. It comes and goes with the haze, never cut by an edge. */
+private fun DrawScope.drawBoat(drawings: List<ImageBitmap>, boat: Boat, t: Float, size: Float, at: (Float, Float) -> Offset, shade: ColorFilter?) {
+    val alpha = smoothStep(boat.appears, boat.appears + 2f, t) * (1f - smoothStep(11.5f, 13f, t))
+    if (alpha <= 0f) return
+    val drawing = drawings[((t / 0.45f).toInt() + boat.turn) % drawings.size]
+    val units = boat.wide * size / drawing.width
+    val water = at(boat.from - (t - 6f) * boat.drift, boat.deep + 0.7f * sin(t * 2.6f + boat.turn))
+    // the foam at its waterline reaches a little under the water
+    picture(drawing, water.x - drawing.width * units / 2f, water.y - drawing.height * units + 1.6f * size, units, shade, alpha = alpha)
 }
 
 /** [drawing] with its top left at [x], [y], each of its pixels [units] wide. */
