@@ -117,9 +117,9 @@ private const val FULL_HEIGHT = 420f
 /** The sea's eight drawings in the order they are shown: calm most of the way, the high waves only as land comes near. */
 private val SEA_ORDER = intArrayOf(
     // the open sea
-    0, 3, 7, 0, 7, 3, 0, 3, 7, 0, 7, 3, 0, 1, 2, 3, 7, 1, 2, 4, 5, 6, 4, 5,
-    // off the coast
-    4, 1, 2, 3, 7, 0, 1, 2, 7, 0, 3, 1, 2, 7, 0, 3, 7, 1, 2, 3, 7, 0, 3, 7,
+    0, 3, 7, 0, 7, 3, 0, 3, 7, 0, 7, 3, 0, 1, 2, 3, 7, 1, 2, 4, 5, 6, 5, 4,
+    // off the coast: none with a crest over the horizon, which would show above the land
+    0, 1, 2, 3, 7, 0, 1, 2, 7, 0, 3, 1, 2, 7, 0, 3, 7, 1, 2, 3, 7, 0, 3, 7,
 )
 private const val SEA_STEP = 2 * STAGE_SECONDS / 48
 
