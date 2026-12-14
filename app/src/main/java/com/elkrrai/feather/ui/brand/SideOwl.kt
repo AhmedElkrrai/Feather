@@ -24,13 +24,13 @@ internal fun SideOwlFlight(beat: () -> Float, modifier: Modifier = Modifier) {
     Canvas(modifier.fillMaxSize()) {
         val phase = beat()
         translate(top = -size.height * SIDE_BOB * sin(2f * PI.toFloat() * phase)) {
-            with(drawings[drawingAt(phase)]) { draw(size) }
+            with(drawings[sideBeatAt(phase)]) { draw(size) }
         }
     }
 }
 
 /** The drawings in the order of a beat that starts at level wings, each with its share of it: quick going down, slower up. */
-private val BeatDrawings = listOf(
+internal val BeatDrawings = listOf(
     R.drawable.owl_side_beat_3 to 70,
     R.drawable.owl_side_beat_4 to 90,
     R.drawable.owl_side_beat_5 to 100,
@@ -42,7 +42,7 @@ private val BeatDrawings = listOf(
 private val BeatShares = BeatDrawings.sumOf { it.second }
 
 /** Which of [BeatDrawings] shows at [phase] of a beat. */
-private fun drawingAt(phase: Float): Int {
+internal fun sideBeatAt(phase: Float): Int {
     var passed = 0
     for (index in BeatDrawings.indices) {
         passed += BeatDrawings[index].second
@@ -52,4 +52,4 @@ private fun drawingAt(phase: Float): Int {
 }
 
 /** How far the owl rises and sinks with each beat, as a share of its height. */
-private const val SIDE_BOB = 0.02f
+internal const val SIDE_BOB = 0.02f

@@ -21,10 +21,10 @@ import kotlin.math.sin
 
 /** When the coast shows at the right edge, and how long the land then takes to go by, whatever the screen's width. */
 internal const val LAND_ENTERS = 9f
-private const val LAND_SECONDS = 179.58f
+private const val LAND_SECONDS = 190.82f
 
 /** When the open sea is all there is again, which ends the journey's round. */
-internal const val LAND_GONE = LAND_ENTERS + LAND_SECONDS + 0.1f
+internal const val LAND_GONE = LAND_ENTERS + LAND_SECONDS + HOME_LOST + HOME_TAIL + 0.1f
 
 /** The meadow's drawings have the horizon this many pixels down, and this many below it. */
 private const val LAND_HORIZON = 12f
@@ -34,6 +34,17 @@ private const val LAND_DEPTH = 648f
 /** How far each drawing lies over the end of the one before, in pixels; the far coast's sand ends this far across it. */
 private const val LAND_OVERLAP = 110f
 private const val COAST_ENDS = 0.865f
+
+private const val LAND_UNITS = HORIZON_UP * SEA_UNITS / LAND_DEPTH
+private const val LAND_STEP = (LAND_WIDE - LAND_OVERLAP) * LAND_UNITS
+
+/** How fast the land goes by on a screen whose half is [halfWidth] units: the last coast is off its far edge in time. */
+internal fun landSpeed(halfWidth: Float): Float =
+    (2f * halfWidth + LAND_STEP * (LAND_ORDER.size - 1) + LAND_WIDE * LAND_UNITS * COAST_ENDS) / LAND_SECONDS
+
+/** The land's time at which the far coast, the last stretch of it, has its left edge at [left] on the board. */
+internal fun lastStretchAt(left: Float, halfWidth: Float): Float =
+    LAND_ENTERS + (100f + halfWidth + LAND_STEP * (LAND_ORDER.size - 1) - left) / landSpeed(halfWidth)
 
 /** Units for one pixel of the rabbit and sparrow drawings, and where in them the animal's place is. */
 private const val RABBIT_UNITS = 0.157f
@@ -72,15 +83,15 @@ internal fun DrawScope.drawLand(
     // in the 200 unit board's terms: the right edge of the screen, however wide it is
     val halfWidth = boardWidth / (2f * size)
     val edge = 100f + halfWidth
-    val units = HORIZON_UP * SEA_UNITS / LAND_DEPTH
+    val units = LAND_UNITS
     val wide = LAND_WIDE * units
-    val step = (LAND_WIDE - LAND_OVERLAP) * units
+    val step = LAND_STEP
     // the last coast is off the far edge when the time is up, however much screen there is to cross
-    val speed = (2f * halfWidth + step * (art.land.size - 1) + wide * COAST_ENDS) / LAND_SECONDS
+    val speed = landSpeed(halfWidth)
     // a picture is asked for only while it shows
     repeat(art.land.size) { index ->
         val left = edge - speed * (u - LAND_ENTERS) + index * step
-        if (left < edge && left + wide > 100f - halfWidth) {
+        if (left < edge && left + wide > 100f - halfWidth - HOME_PAN) {
             picture(art.land[index], at(left, 0f).x, horizon - LAND_HORIZON * units * size, units * size, shade)
         }
     }

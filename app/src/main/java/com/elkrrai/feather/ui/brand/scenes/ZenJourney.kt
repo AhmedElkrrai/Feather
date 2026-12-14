@@ -21,10 +21,11 @@ import kotlin.math.sin
 
 /*
  * The land and sea the owl flies over in Zen mode: a journey in stages, each [STAGE_SECONDS] long, that starts again when it
- * ends. So far it has eight: the open sea, where a whale surfaces and dolphins leap; the sea off the coast, where
+ * ends. It has nine: the open sea, where a whale surfaces and dolphins leap; the sea off the coast, where
  * mountains come into sight, gulls sit on rocks and small boats sail by; the meadow (see [drawLand]); and
  * the meadow with a few trees (see [drawWoods]); a forest
- * (see [addForest]); a poor village (see [addVillage]); and a lively one (see [addTown]). Everything is measured on a board 200 units wide, from the middle and from the
+ * (see [addForest]); a poor village (see [addVillage]); a lively one (see [addTown]); old ruins and a castle (see
+ * [addCastle]); and the owl's home in a great tree by the sea (see [drawHome]). Everything is measured on a board 200 units wide, from the middle and from the
  * horizon, so it stands the same on a wider screen and shrinks together on a short one.
  */
 
@@ -61,6 +62,9 @@ internal const val HORIZON_UP = 158f
 
 /** A screen shorter than this many units shows everything on the sea smaller, to keep it well under the owl. */
 private const val FULL_HEIGHT = 420f
+
+/** How much smaller than usual everything on the sea is drawn on a board [boardHeight] units tall. */
+internal fun sceneSize(boardHeight: Float): Float = min(1f, boardHeight / FULL_HEIGHT)
 
 /** The sea's eight drawings in the order they are shown: calm most of the way and wherever there is land, high only far out. */
 private val SEA_ORDER = intArrayOf(
@@ -133,13 +137,14 @@ internal fun DrawScope.drawJourney(
     boardHeight: Float,
     night: Boolean,
     underWay: Boolean,
+    flyer: Flyer,
 ) {
     val shade = if (night) NightShade else null
     val s = if (underWay) time % JOURNEY_SECONDS else 0f
     // in the first stage, its own time; after it, the time since the second began
     val u = s - STAGE_SECONDS
     val t = if (u < 0f) s else u
-    val size = min(1f, boardHeight / FULL_HEIGHT)
+    val size = sceneSize(boardHeight)
     val seaUnits = SEA_UNITS * size
     val horizon = boardHeight - HORIZON_UP * seaUnits
 
@@ -148,6 +153,15 @@ internal fun DrawScope.drawJourney(
 
     // the right edge of the screen in the 200 unit board's terms
     val edge = 100f + boardWidth / (2f * size)
+
+    // at home the world stops for a while: the land goes by its own time, and the view climbs the tree
+    val begins = homeBegins(edge - 100f)
+    val ground = if (underWay && u >= 0f) landTime(u, begins) else u
+    val h = if (underWay) u - begins else -1f
+    val far = homeFarLift(h) * size
+    val pan = homePan(h)
+    // how long the world has stood still altogether, over every round
+    val stood = if (underWay) (time / JOURNEY_SECONDS).toInt() * HOME_LOST + if (u > 0f) u - ground else 0f else 0f
 
     // off the coast the mountains rise from behind the horizon, as land does to someone sailing toward it, and sink behind it
     // again when the journey turns to the open sea; the water, drawn after them, hides what is still below
@@ -164,12 +178,12 @@ internal fun DrawScope.drawJourney(
     val melt = ((step % 1f - 0.8f) / 0.2f).coerceIn(0f, 1f)
     val tile = art.sea[0].width * seaUnits
     val height = art.sea[0].height * seaUnits
-    val travelled = (travelling * SEA_SPEED * size) % tile
+    val travelled = ((travelling - stood).coerceAtLeast(0f) * SEA_SPEED * size) % tile
     fun sea(drawing: ImageBitmap, alpha: Float, blend: BlendMode) {
         // each drawing was made to run on into itself
         var x = -travelled
         while (x < boardWidth) {
-            picture(drawing, x, boardHeight - height, seaUnits, shade, alpha = alpha, blend = blend)
+            picture(drawing, x, boardHeight - height + far, seaUnits, shade, alpha = alpha, blend = blend)
             x += tile
         }
     }
@@ -178,7 +192,7 @@ internal fun DrawScope.drawJourney(
     } else {
         // the two are added together, so no sky shows through the water while one turns into the other
         drawIntoCanvas { canvas ->
-            canvas.saveLayer(Rect(0f, boardHeight - height, boardWidth, boardHeight), Paint())
+            canvas.saveLayer(Rect(0f, boardHeight - height + far, boardWidth, boardHeight + far), Paint())
             sea(art.sea[now], 1f - melt, BlendMode.SrcOver)
             sea(art.sea[next], melt, BlendMode.Plus)
             canvas.restore()
@@ -197,9 +211,12 @@ internal fun DrawScope.drawJourney(
         drawBoat(art.fishingBoat, FISHING_BOAT, u, size, boardWidth, ::at, shade)
     }
     if (u < ROCKS_GONE) drawRocksAndGulls(art, time, u, size, edge, ::at, shade, aloft = false)
-    drawLand(art, time, u, size, boardWidth, horizon, ::at, shade)
+    drawLand(art, time, ground, size, boardWidth, horizon + far, { across, down -> at(across + pan, down) + Offset(0f, far) }, shade)
     // a gull on the wing is over whatever comes after the rocks
     if (u < ROCKS_GONE) drawRocksAndGulls(art, time, u, size, edge, ::at, shade, aloft = true)
+    // home stands over the land, and has the owl while it is there
+    val way = landSpeed(edge - 100f) * (begins + HOME_STOPS - ground)
+    if (way < edge + HOME_REACH) drawHome(art, time, h, way, size, boardWidth, boardHeight, flyer, night, shade)
 }
 
 /**

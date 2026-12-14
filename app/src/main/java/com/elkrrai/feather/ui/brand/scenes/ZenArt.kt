@@ -6,6 +6,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.elkrrai.feather.R
+import com.elkrrai.feather.ui.brand.BeatDrawings
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -85,7 +86,7 @@ private val LAND_PICTURES = intArrayOf(
 )
 
 /** Which of [LAND_PICTURES] each stretch of the land is, in the order they go by. */
-private val LAND_ORDER = intArrayOf(0, 1, 2, 3, 4, 5, 4, 3, 1, 4, 5, 4, 5, 4, 3, 1, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 6)
+internal val LAND_ORDER = intArrayOf(0, 1, 2, 3, 4, 5, 4, 3, 1, 4, 5, 4, 5, 4, 3, 1, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 6)
 
 // oak, birch, pine, blossom
 private val TREE_PICTURES = intArrayOf(
@@ -145,6 +146,32 @@ private val FLAG_PICTURES = intArrayOf(
     R.drawable.zen_flag_5, R.drawable.zen_flag_6, R.drawable.zen_flag_7,
 )
 
+// home: the tree and its nest, then the owl there, sitting, facing us and flying
+private val HOME_PICTURES = intArrayOf(
+    R.drawable.zen_home_tree, R.drawable.zen_home_runes, R.drawable.zen_home_lamps,
+    R.drawable.zen_home_nest, R.drawable.zen_home_nest_front,
+)
+private val PERCHED = intArrayOf(
+    R.drawable.owl_body_back, R.drawable.owl_body, R.drawable.owl_wing, R.drawable.owl_chest, R.drawable.owl_head,
+)
+private val PREEN_PICTURES = intArrayOf(
+    R.drawable.owl_wing_preen_0, R.drawable.owl_wing_preen_1, R.drawable.owl_wing_preen_2,
+    R.drawable.owl_wing_preen_3, R.drawable.owl_wing_preen_4, R.drawable.owl_wing_preen_5,
+)
+private val YAWN_PICTURES = intArrayOf(R.drawable.owl_yawn_1, R.drawable.owl_yawn_2, R.drawable.owl_yawn_3)
+private val STRETCH_PICTURES = intArrayOf(R.drawable.owl_stretch_1, R.drawable.owl_stretch_2, R.drawable.owl_stretch_3)
+private val RESTING = intArrayOf(R.drawable.owl_eyes_open, R.drawable.owl_eyes_closed, R.drawable.owl_sleep_body)
+
+// each pair of wings, lowered, curled, fanned and raised, and what lies over them
+private val FACING_WINGS = listOf(
+    intArrayOf(R.drawable.owl_fly_wing_left_down, R.drawable.owl_fly_wing_right_down),
+    intArrayOf(R.drawable.owl_fly_wing_left_curl, R.drawable.owl_fly_wing_right_curl),
+    intArrayOf(R.drawable.owl_fly_wing_left_mid, R.drawable.owl_fly_wing_right_mid),
+    intArrayOf(R.drawable.owl_fly_wing_left_up, R.drawable.owl_fly_wing_right_up),
+)
+private val FACING_BODY = intArrayOf(R.drawable.owl_fly_body, R.drawable.owl_fly_head, R.drawable.owl_fly_eyes)
+private val SIDE_BEAT = BeatDrawings.map { it.first }.toIntArray()
+
 /** Pictures first drawn between [from] and [until] seconds after the second stage began (before it: below zero). */
 private class Needed(val from: Float, val pictures: IntArray, val until: Float = from)
 
@@ -156,7 +183,7 @@ private val NEEDED = listOf(
     Needed(0f, ids(R.drawable.zen_mountains)),
     Needed(LAND_ENTERS, ids(LAND_PICTURES[0])),
     Needed(16f, RABBIT + SPARROW, until = 22f),
-    Needed(LAND_ENTERS, LAND_PICTURES.copyOfRange(1, 6), until = 182f),
+    Needed(LAND_ENTERS, LAND_PICTURES.copyOfRange(1, 6), until = 236f),
     Needed(22f, TREE_PICTURES, until = 40f),
     Needed(28f, DOE + FAWN + BUTTERFLY, until = 40f),
     Needed(36f, ids(R.drawable.zen_forest, R.drawable.zen_clearing, R.drawable.zen_treeline) + STAG + SQUIRREL, until = 60f),
@@ -179,7 +206,13 @@ private val NEEDED = listOf(
     Needed(146f, ids(R.drawable.zen_ruins), until = 153f),
     Needed(153f, ids(R.drawable.zen_aqueduct), until = 158f),
     Needed(157f, ids(R.drawable.zen_castle, R.drawable.zen_glow_castle) + FLAG_PICTURES, until = 165f),
-    Needed(170f, ids(LAND_PICTURES[6]), until = 182f),
+    Needed(
+        180f,
+        HOME_PICTURES + PERCHED + PREEN_PICTURES + YAWN_PICTURES + STRETCH_PICTURES + RESTING +
+            FACING_WINGS.flatMap { it.asList() }.toIntArray() + FACING_BODY + SIDE_BEAT,
+        until = 236f,
+    ),
+    Needed(182f, ids(LAND_PICTURES[6]), until = 236f),
 )
 
 /** The drawings, each to hand when asked for (see [tend]). */
@@ -228,6 +261,21 @@ internal class JourneyArt(resources: Resources) {
     val castleGlow: ImageBitmap get() = store.get(R.drawable.zen_glow_castle)
     val aqueduct: ImageBitmap get() = store.get(R.drawable.zen_aqueduct)
     val flags = many(FLAG_PICTURES)
+    val homeTree: ImageBitmap get() = store.get(R.drawable.zen_home_tree)
+    val homeRunes: ImageBitmap get() = store.get(R.drawable.zen_home_runes)
+    val homeLamps: ImageBitmap get() = store.get(R.drawable.zen_home_lamps)
+    val homeNest: ImageBitmap get() = store.get(R.drawable.zen_home_nest)
+    val homeNestFront: ImageBitmap get() = store.get(R.drawable.zen_home_nest_front)
+    val perched = many(PERCHED)
+    val eyesOpen: ImageBitmap get() = store.get(R.drawable.owl_eyes_open)
+    val eyesShut: ImageBitmap get() = store.get(R.drawable.owl_eyes_closed)
+    val asleep: ImageBitmap get() = store.get(R.drawable.owl_sleep_body)
+    val preen = many(PREEN_PICTURES)
+    val yawn = many(YAWN_PICTURES)
+    val stretch = many(STRETCH_PICTURES)
+    val facingWings = FACING_WINGS.map { many(it) }
+    val facingBody = many(FACING_BODY)
+    val sideBeat = many(SIDE_BEAT)
     val rabbit = many(RABBIT)
     val sparrow = many(SPARROW)
 

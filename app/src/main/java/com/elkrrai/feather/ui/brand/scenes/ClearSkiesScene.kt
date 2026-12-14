@@ -133,7 +133,17 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
         }
         Layer {
             clipPath(panel) {
-                drawJourney(art, journey(), flight.elapsed, boardWidth, boardHeight, night, underWay = fullBleed)
+                // the owl as it is flying now, for home to take over and give back
+                val time = if (fullBleed) journey() else 0f
+                val flyer = Flyer(
+                    centre = Offset(
+                        owlX + (0.5f - OWL_ART_CENTRE_X) * OWL_SIDE + flight.surge,
+                        restY + (0.5f - OWL_ART_CENTRE_Y) * OWL_SIDE + flight.height + owlDipUnits(time),
+                    ),
+                    tilt = flight.pitch + 7f * owlDip(time),
+                    beat = flight.beat,
+                )
+                drawJourney(art, journey(), flight.elapsed, boardWidth, boardHeight, night, underWay = fullBleed, flyer = flyer)
             }
         }
         // The owl is boxed where it rests in the middle of the sky and moved from there by the
@@ -154,6 +164,8 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
                         val time = if (fullBleed) journey() else 0f
                         translationY = (flight.height + owlDipUnits(time)) * unitPx
                         rotationZ = flight.pitch + 7f * owlDip(time)
+                        // at home the owl is drawn among the tree's branches instead
+                        alpha = if (fullBleed && homeHasOwl(homeSeconds(time, boardWidth, boardHeight))) 0f else 1f
                     },
             )
         }
