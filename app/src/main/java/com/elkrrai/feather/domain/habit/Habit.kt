@@ -43,6 +43,8 @@ data class Habit(
     val keepAfterCounted: Boolean = false,
     /** Notify at its time (the start of each stage's time). */
     val remind: Boolean = false,
+    /** Notify this many minutes before a time window closes (each part's, for a habit with parts); null when off. */
+    val closeRemindMinutes: Int? = null,
     /** The look of its weekly leaf, a code from 0 to [LEAF_LOOKS] - 1 dealt when the habit was made; negative until it is dealt. */
     val leaf: Int = -1,
 )

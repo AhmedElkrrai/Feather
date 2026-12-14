@@ -105,7 +105,13 @@ class ReminderNotifier @Inject constructor(
                 context.getString(R.string.habit_notification_done),
                 habitDoneIntent(context, pending),
             )
-        if (time.isSet) builder.setContentText(timeText(context, time, locale))
+        val closes = pending.closesAtMinute
+        if (closes != null) {
+            val at = formatDueTime(LocalTime.of(closes / 60, closes % 60), locale)
+            builder.setContentText(context.resources.getQuantityString(R.plurals.habit_closes_in, pending.minutesLeft, pending.minutesLeft, at))
+        } else if (time.isSet) {
+            builder.setContentText(timeText(context, time, locale))
+        }
         manager.notify(habitTag(habit.id), NOTIFICATION_ID, builder.build())
     }
 

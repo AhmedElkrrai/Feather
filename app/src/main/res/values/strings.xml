@@ -953,6 +953,17 @@
     <string name="habit_starts_next_week">Starts next week.</string>
     <string name="habit_remind_no_time">Needs a time of day</string>
     <string name="habit_remind_each_part">When each part starts</string>
+    <string name="habit_remind_at_start">When it starts</string>
+    <string name="habit_close_label">Before it closes</string>
+    <string name="habit_close_label_parts">Before each part closes</string>
+    <string name="habit_close_no_window">Needs a time window</string>
+    <string name="habit_close_at">At %1$s</string>
+    <string name="habit_close_minutes">%1$d min</string>
+    <string name="habit_close_custom">Custom</string>
+    <plurals name="habit_closes_in">
+        <item quantity="one">%1$d min left, closes at %2$s</item>
+        <item quantity="other">%1$d min left, closes at %2$s</item>
+    </plurals>
     <string name="habit_step_less">%1$s, less</string>
     <string name="habit_step_more">%1$s, more</string>
     <string name="task_section_when">When</string>

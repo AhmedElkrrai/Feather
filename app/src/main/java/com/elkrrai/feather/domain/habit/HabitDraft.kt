@@ -29,6 +29,7 @@ data class HabitDraft(
     /** Keep it in Today after it counts (see [Habit.keepAfterCounted]). */
     val keepAfterCounted: Boolean = false,
     val remind: Boolean = false,
+    val closeRemindMinutes: Int? = null,
     val stages: List<StageDraft> = emptyList(),
 )
 
@@ -50,6 +51,7 @@ fun HabitState.toDraft(weekStart: LocalDate): HabitDraft {
         todayFromStart = habit.todayFromStart,
         keepAfterCounted = habit.keepAfterCounted,
         remind = habit.remind,
+        closeRemindMinutes = habit.closeRemindMinutes,
         stages = shown?.stageIds.orEmpty().mapNotNull { stages[it] }.map { StageDraft(it.id, it.name, it.time) },
     )
 }

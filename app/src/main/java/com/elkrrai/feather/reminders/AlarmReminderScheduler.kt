@@ -83,7 +83,9 @@ class AlarmReminderScheduler @Inject constructor(
     /** One notification for each habit, even if several of its stages are due together: the latest is the one shown. */
     private suspend fun showDueHabits(due: List<PendingHabitReminder>, today: LocalDate, skipped: Set<String>) {
         for ((_, group) in due.groupBy { it.habit.id }) {
-            if (group.first().habit.id !in skipped) notifier.showHabit(group.maxBy { it.trigger })
+            // the latest; of two at once, the one that says it is about to close
+            val latest = group.maxWith(compareBy<PendingHabitReminder>({ it.trigger }, { it.closesAtMinute != null }))
+            if (group.first().habit.id !in skipped) notifier.showHabit(latest)
             group.forEach { settings.markHabitReminderFired(it.key, today) }
         }
     }
@@ -92,7 +94,7 @@ class AlarmReminderScheduler @Inject constructor(
     private fun waitingHabits(states: List<HabitState>, now: Instant, zone: ZoneId): Set<String> {
         val today = now.atZone(zone).toLocalDate()
         val weekStart = weekStartOf(today, FIRST_DAY_OF_WEEK)
-        return states.filter { it.habit.remind && it.pauseOn(today) == null && !it.isDayDone(today, weekStart) }.map { it.habit.id }.toSet()
+        return states.filter { (it.habit.remind || it.habit.closeRemindMinutes != null) && it.pauseOn(today) == null && !it.isDayDone(today, weekStart) }.map { it.habit.id }.toSet()
     }
 
     /** One notification per task, even if several of its reminders are due together. */

@@ -142,6 +142,7 @@ class HabitRepositoryImpl @Inject constructor(
             todayFromStart = draft.todayFromStart,
             keepAfterCounted = draft.keepAfterCounted,
             remind = draft.remind,
+            closeRemindMinutes = draft.closeRemindMinutes,
             // a new habit is dealt a look; an edited one keeps its own (or none yet, which listing the habits deals)
             leaf = existing?.leaf ?: nextLeaf(dao.assignedLeaves()),
         )
@@ -345,6 +346,7 @@ private fun HabitEntity.toDomain() = Habit(
     todayFromStart = todayFromStart,
     keepAfterCounted = keepAfterCounted,
     remind = remind,
+    closeRemindMinutes = closeRemindMinutes,
     leaf = leaf,
 )
 

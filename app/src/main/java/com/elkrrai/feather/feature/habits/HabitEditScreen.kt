@@ -80,6 +80,14 @@ import com.elkrrai.feather.ui.components.rememberReminderHealth
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.FilterChip
+import androidx.compose.ui.platform.LocalConfiguration
+import com.elkrrai.feather.domain.reminders.closeReminderMinute
+import com.elkrrai.feather.ui.components.DurationDialog
+import com.elkrrai.feather.ui.format.formatDueTime
+import java.time.LocalTime
 
 /** What the habit form can change; the stateful screen supplies them. */
 internal class HabitEditActions(
@@ -103,6 +111,7 @@ internal class HabitEditActions(
     val onStageModeChange: (StageMode) -> Unit = {},
     val onTimeChange: (DayTime) -> Unit = {},
     val onRemindChange: (Boolean) -> Unit = {},
+    val onCloseRemindChange: (Int?) -> Unit = {},
     val onRequestNotificationPermission: () -> Unit = {},
     val onOpenReliability: () -> Unit = {},
 )
@@ -152,6 +161,7 @@ fun HabitEditScreen(
             onStageModeChange = viewModel::onStageModeChange,
             onTimeChange = viewModel::onTimeChange,
             onRemindChange = viewModel::onRemindChange,
+            onCloseRemindChange = viewModel::onCloseRemindChange,
             onRequestNotificationPermission = requestNotificationPermission,
             onOpenReliability = onOpenReliability,
         ),
@@ -226,6 +236,7 @@ internal fun HabitEditContent(
                     val note = when {
                         !state.canRemind -> stringResource(R.string.habit_remind_no_time)
                         state.remind && state.staged -> stringResource(R.string.habit_remind_each_part)
+                        state.remind -> stringResource(R.string.habit_remind_at_start)
                         else -> null
                     }
                     SwitchRow(
@@ -240,10 +251,73 @@ internal fun HabitEditContent(
                         hint = note,
                         modifier = CardRow,
                     )
+                    CardDivider()
+                    CloseReminderRows(state, actions)
                 }
-                if (state.remind && state.canRemind && !health.canDeliverOnTime) ReminderWarning(onFix = actions.onOpenReliability)
+                val reminding = (state.remind && state.canRemind) || (state.closeRemindMinutes != null && state.canRemindClose)
+                if (reminding && !health.canDeliverOnTime) ReminderWarning(onFix = actions.onOpenReliability)
             }
         }
+    }
+}
+
+/** The minutes offered for the reminder before a window closes; any other is typed. */
+private val CLOSE_CHOICES = listOf(5, 10, 15, 30)
+private const val DEFAULT_CLOSE_MINUTES = 10
+
+/** The switch for a reminder shortly before the window closes and, when it is on, how long before. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CloseReminderRows(state: HabitEditUiState, actions: HabitEditActions) {
+    val minutes = state.closeRemindMinutes
+    val locale = LocalConfiguration.current.locales[0]
+    var typing by rememberSaveable { mutableStateOf(false) }
+    // a habit with parts has a window for each, so there is no one time to name
+    val at = if (state.staged || minutes == null) null else closeReminderMinute(state.time, minutes)
+    val note = when {
+        !state.canRemindClose -> stringResource(R.string.habit_close_no_window)
+        at != null -> stringResource(R.string.habit_close_at, formatDueTime(LocalTime.of(at / 60, at % 60), locale))
+        else -> null
+    }
+    SwitchRow(
+        label = stringResource(if (state.staged) R.string.habit_close_label_parts else R.string.habit_close_label),
+        checked = minutes != null,
+        // one that is on can always be turned off, even when its window has since been taken away
+        enabled = state.canRemindClose || minutes != null,
+        onCheckedChange = { on ->
+            actions.onCloseRemindChange(if (on) DEFAULT_CLOSE_MINUTES else null)
+            if (on) actions.onRequestNotificationPermission()
+        },
+        hint = note,
+        modifier = CardRow,
+    )
+    if (minutes != null && state.canRemindClose) {
+        FlowRow(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CLOSE_CHOICES.forEach { choice ->
+                FilterChip(
+                    selected = minutes == choice,
+                    onClick = { actions.onCloseRemindChange(choice) },
+                    label = { Text(stringResource(R.string.habit_close_minutes, choice)) },
+                )
+            }
+            FilterChip(
+                selected = minutes !in CLOSE_CHOICES,
+                onClick = { typing = true },
+                label = { Text(stringResource(R.string.habit_close_custom)) },
+            )
+        }
+    }
+    if (typing) {
+        DurationDialog(
+            title = stringResource(R.string.reminder_custom_title),
+            confirmLabel = stringResource(R.string.action_add),
+            onConfirm = { typed ->
+                // a window lies within one day
+                actions.onCloseRemindChange(typed.coerceAtMost(24 * 60L - 1).toInt())
+                typing = false
+            },
+            onDismiss = { typing = false },
+        )
     }
 }
 

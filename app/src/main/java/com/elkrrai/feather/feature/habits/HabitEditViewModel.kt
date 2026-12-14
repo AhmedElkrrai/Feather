@@ -14,6 +14,7 @@ import com.elkrrai.feather.domain.habit.MAX_HABIT_TARGET
 import com.elkrrai.feather.domain.habit.MAX_STAGES
 import com.elkrrai.feather.domain.habit.StageDraft
 import com.elkrrai.feather.domain.habit.StageMode
+import com.elkrrai.feather.domain.habit.TimeMode
 import com.elkrrai.feather.domain.habit.toDraft
 import com.elkrrai.feather.domain.repository.HabitRepository
 import com.elkrrai.feather.domain.time.FIRST_DAY_OF_WEEK
@@ -64,6 +65,8 @@ data class HabitEditUiState(
     /** The habit's own time, for a habit without stages. */
     val time: DayTime = DayTime(),
     val remind: Boolean = false,
+    /** Minutes before a window closes to remind; null when off. */
+    val closeRemindMinutes: Int? = null,
     /** Set once the habit was saved (or turned out not to exist); the screen then goes back. */
     val finished: Boolean = false,
 ) {
@@ -81,6 +84,10 @@ data class HabitEditUiState(
     val canKeep: Boolean get() = if (staged) dailyTarget < stages.size else true
     /** A reminder comes at the start of a time, so there has to be one. */
     val canRemind: Boolean get() = kind == HabitKind.DAYS && hasTime
+    /** The reminder before the close needs a window to count back from. */
+    val canRemindClose: Boolean
+        get() = kind == HabitKind.DAYS &&
+            (if (staged) namedStages.map { it.time } else listOf(time)).any { it.normalized().mode == TimeMode.WINDOW }
     /** How many times a day counts: for a habit with stages, how many of them (all by default); else the typed number. */
     val dailyTarget: Int get() = if (staged) (needed ?: stages.size).coerceIn(1, stages.size.coerceAtLeast(1)) else dailyValue
 
@@ -156,6 +163,7 @@ class HabitEditViewModel @Inject constructor(
                     stageMode = draft.stageMode.takeIf { it != StageMode.NONE } ?: StageMode.ORDERED,
                     time = draft.time,
                     remind = draft.remind,
+                    closeRemindMinutes = draft.closeRemindMinutes,
                 )
                 val asOpened = opened.copy(
                     opened = OpenedGoal(draft.target, opened.partCount, opened.dailyTarget, opened.namedStages.map { it.id }),
@@ -255,6 +263,8 @@ class HabitEditViewModel @Inject constructor(
 
     fun onRemindChange(on: Boolean) = _uiState.update { it.copy(remind = on) }
 
+    fun onCloseRemindChange(minutes: Int?) = _uiState.update { it.copy(closeRemindMinutes = minutes) }
+
     fun save() {
         val state = _uiState.value
         val target = state.targetValue
@@ -273,6 +283,7 @@ class HabitEditViewModel @Inject constructor(
                 todayFromStart = state.todayFromStart,
                 keepAfterCounted = state.keepAfterCounted && state.canKeep,
                 remind = state.remind,
+                closeRemindMinutes = state.closeRemindMinutes,
                 stages = if (state.staged) state.namedStages.map { StageDraft(it.id, it.name, it.time) } else emptyList(),
             )
             repository.saveHabit(loaded?.habit?.id, draft, thisWeek())

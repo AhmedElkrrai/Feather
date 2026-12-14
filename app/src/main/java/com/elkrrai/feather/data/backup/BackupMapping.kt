@@ -103,12 +103,12 @@ fun CompletionRecord.toEntity() = CompletionEntity(id, taskId, completedAt, dueD
 
 fun HabitEntity.toRecord() = HabitRecord(
     id, name, kind, unit, sortOrder, createdAt, updatedAt, deletedAt,
-    showInToday, timeMode, startMinute, endMinute, stageMode, todayFromStart, remind, leaf, keepAfterCounted,
+    showInToday, timeMode, startMinute, endMinute, stageMode, todayFromStart, remind, leaf, keepAfterCounted, closeRemindMinutes,
 )
 
 fun HabitRecord.toEntity() = HabitEntity(
     id, name, kind, unit, sortOrder, createdAt, updatedAt, deletedAt,
-    showInToday, timeMode, startMinute, endMinute, stageMode, todayFromStart, remind, leaf, keepAfterCounted,
+    showInToday, timeMode, startMinute, endMinute, stageMode, todayFromStart, remind, leaf, keepAfterCounted, closeRemindMinutes,
 )
 
 fun HabitGoalEntity.toRecord() = HabitGoalRecord(habitId, effectiveFrom, target, dailyTarget, updatedAt)

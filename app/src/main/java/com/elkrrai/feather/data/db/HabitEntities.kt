@@ -32,6 +32,8 @@ data class HabitEntity(
     @ColumnInfo(defaultValue = "-1") val leaf: Int = -1,
     /** From version 5: keep the habit in Today after it counts (see `Habit.keepAfterCounted`). */
     @ColumnInfo(defaultValue = "0") val keepAfterCounted: Boolean = false,
+    /** From schema version 2: remind this many minutes before a window closes (see `Habit.closeRemindMinutes`); null when off. */
+    val closeRemindMinutes: Int? = null,
 )
 
 /** The goal of a habit from the week that starts on [effectiveFrom] (ISO date) on. */

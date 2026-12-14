@@ -1084,6 +1084,21 @@
     <string name="habit_starts_next_week">يبدأ الأسبوع القادم.</string>
     <string name="habit_remind_no_time">يحتاج إلى وقت في اليوم</string>
     <string name="habit_remind_each_part">عند بداية كل جزء</string>
+    <string name="habit_remind_at_start">عند البداية</string>
+    <string name="habit_close_label">قبل انتهاء وقتها</string>
+    <string name="habit_close_label_parts">قبل انتهاء كل جزء</string>
+    <string name="habit_close_no_window">يحتاج إلى فترة زمنية</string>
+    <string name="habit_close_at">في %1$s</string>
+    <string name="habit_close_minutes">%1$d د</string>
+    <string name="habit_close_custom">مخصص</string>
+    <plurals name="habit_closes_in">
+        <item quantity="zero">بقيت %1$d دقيقة، ينتهي الوقت في %2$s</item>
+        <item quantity="one">بقيت دقيقة واحدة، ينتهي الوقت في %2$s</item>
+        <item quantity="two">بقيت دقيقتان، ينتهي الوقت في %2$s</item>
+        <item quantity="few">بقيت %1$d دقائق، ينتهي الوقت في %2$s</item>
+        <item quantity="many">بقيت %1$d دقيقة، ينتهي الوقت في %2$s</item>
+        <item quantity="other">بقيت %1$d دقيقة، ينتهي الوقت في %2$s</item>
+    </plurals>
     <string name="habit_step_less">%1$s، أقل</string>
     <string name="habit_step_more">%1$s، أكثر</string>
     <string name="task_section_when">الموعد</string>

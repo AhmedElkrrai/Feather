@@ -139,6 +139,8 @@ data class HabitRecord(
     val leaf: Int = -1,
     /** Keep the habit in Today after it counts; off in a backup from before this existed. */
     val keepAfterCounted: Boolean = false,
+    /** Minutes before a window closes to remind; none in a backup from before this existed. */
+    val closeRemindMinutes: Int? = null,
 )
 
 @Serializable

@@ -1,5 +1,6 @@
 package com.elkrrai.feather.data.db
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 
@@ -28,7 +29,8 @@ import androidx.room.RoomDatabase
         HabitLogEntity::class,
         HabitPauseEntity::class,
     ],
-    version = 1,
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
     exportSchema = true,
 )
 abstract class FeatherDatabase : RoomDatabase() {
