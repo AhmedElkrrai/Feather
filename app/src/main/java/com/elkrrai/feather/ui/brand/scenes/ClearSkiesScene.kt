@@ -12,6 +12,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -76,9 +77,11 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
         val hazy = phase == DayPhase.Dawn || phase == DayPhase.Dusk
         // the sun or the moon sits up in the corner, and lower at the edges of the day
         // over a whole screen they stand higher, leaving the lower sky to the land and sea
-        val skyBodyY = ((if (hazy) 0.34f else 0.26f) * boardHeight).let {
+        val skyBodyY = if (fullBleed) {
             // kept clear of the top edge where the screen is wide and short
-            if (fullBleed) (it - ZEN_SUN_LIFT * boardHeight).coerceAtLeast(SUN_SIZE * 0.7f) else it
+            ((if (hazy) ZEN_LOW_SUN else ZEN_SUN) * boardHeight).coerceAtLeast(SUN_SIZE * 0.7f)
+        } else {
+            (if (hazy) 0.34f else 0.26f) * boardHeight
         }
         // clouds are white against a sunlit sky and a dim blue-grey against the night one
         val cloudColor = if (night) Color(0xFF3B5668) else Color.White.copy(alpha = 0.96f)
@@ -88,12 +91,17 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
         val restY = (if (fullBleed) REST_HEIGHT - ZEN_OWL_LIFT else REST_HEIGHT) * boardHeight
         val cloudSpan = boardWidth + 2f * CLOUD_MARGIN
         val art = if (fullBleed) journeyArt() else null
+        // the journey begins when the sky takes the whole screen, not while it was still a panel; read without
+        // watching it, or the scene would recompose every frame
+        val began = remember(fullBleed) { Snapshot.withoutReadObservation { flight.elapsed } }
+        val journey = { (flight.elapsed - began).coerceAtLeast(0f) }
         val owlX = boardWidth * if (fullBleed) ZEN_OWL_X else 0.5f
         // the near clouds: they pass in front of the hills, but behind the sea of the journey
         val nearClouds: DrawScope.() -> Unit = {
             val nearPhase = flight.distance * NEAR_CLOUD_SPEED / cloudSpan
             val low = if (fullBleed) 0.62f else 0.74f
-            val high = if (fullBleed) 0.17f else 0.14f
+            // below the sun over a whole screen, and below the sentence written on a tall panel
+            val high = if (fullBleed) 0.46f else if (boardHeight > 300f) 0.30f else 0.14f
             drawDriftingCloud(p, cloudColor, Offset(70f * wideness, low * boardHeight), 1.1f * cloudScale, nearPhase, cloudSpan)
             drawDriftingCloud(p, cloudColor, Offset(170f * wideness, high * boardHeight), cloudScale, nearPhase, cloudSpan)
         }
@@ -130,7 +138,7 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
         if (art != null) {
             Layer {
                 nearClouds()
-                drawJourney(art, flight.elapsed, boardWidth, boardHeight, night)
+                drawJourney(art, journey(), boardWidth, boardHeight, night)
             }
         } else {
             // two rows of hills, the far one higher up and slower; on the light sky they are paler
@@ -152,7 +160,7 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
                         val unitPx = size.width / OWL_SIDE
                         translationX = flight.surge * unitPx
                         // over the journey it drops a little to look at the whale, nose down
-                        val time = if (art != null) flight.elapsed else 0f
+                        val time = if (art != null) journey() else 0f
                         translationY = (flight.height + whaleDipUnits(time)) * unitPx
                         rotationZ = flight.pitch + 7f * whaleDip(time)
                     },
@@ -357,9 +365,11 @@ private const val FORWARD_REFERENCE = 340f
 /** How far down the sky the owl's middle is, as a share of its height. */
 private const val REST_HEIGHT = 0.48f
 
-/** How much higher, as a share of the height, the owl and the sun or moon stand over a whole screen. */
+/** How much higher, as a share of the height, the owl flies over a whole screen. */
 private const val ZEN_OWL_LIFT = 0.20f
-private const val ZEN_SUN_LIFT = 0.17f
+/** How far down a whole screen the sun or moon stands, by day and at dawn and dusk. */
+private const val ZEN_SUN = 0.09f
+private const val ZEN_LOW_SUN = 0.12f
 private const val ZEN_CLOUD_SCALE = 0.6f
 
 /** Over a whole screen the owl flies left of the middle, clear of the sun. */
