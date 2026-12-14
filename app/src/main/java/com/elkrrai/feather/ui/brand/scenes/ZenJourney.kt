@@ -127,13 +127,13 @@ private val STANDING_FEET = Offset(190f, 352f)
 private val FLYING_BODY = listOf(Offset(190f, 244f), Offset(184f, 222f), Offset(198f, 177f), Offset(172f, 207f))
 
 /**
- * A boat far out: how wide it is, how far under the horizon it floats, where it is at the sixth second of its stage and how
- * far it drifts a second, when it has come out of the haze, and which of its four rocking drawings it starts on.
+ * A boat far out: how wide it is, how far under the horizon it floats, when in the second stage its bow first shows at the
+ * right edge, how far it drifts a second, and which of its four rocking drawings it starts on.
  */
-private class Boat(val wide: Float, val deep: Float, val from: Float, val drift: Float, val appears: Float, val turn: Int)
+private class Boat(val wide: Float, val deep: Float, val enters: Float, val drift: Float, val turn: Int)
 
-private val SAILBOAT = Boat(wide = 28f, deep = 10f, from = 104f, drift = 5f, appears = 5.5f, turn = 2)
-private val FISHING_BOAT = Boat(wide = 46f, deep = 32f, from = 170f, drift = 6f, appears = 6.5f, turn = 0)
+private val SAILBOAT = Boat(wide = 28f, deep = 10f, enters = 3.5f, drift = 14f, turn = 2)
+private val FISHING_BOAT = Boat(wide = 46f, deep = 32f, enters = 5.5f, drift = 18f, turn = 0)
 
 /** By night the one set of drawings is darkened toward the sky's blue. */
 private val NightShade = ColorFilter.tint(Color(0xFF55708F), BlendMode.Modulate)
@@ -207,13 +207,16 @@ internal fun DrawScope.drawJourney(
     }
 
     if (!underWay) return
+    // the boats of the second stage go on into the first: farthest first, and behind everything that comes nearer
+    if (time >= STAGE_SECONDS) {
+        val since = (time - STAGE_SECONDS) % JOURNEY_SECONDS
+        drawBoat(art.sailboat, SAILBOAT, since, size, boardWidth, ::at, shade)
+        drawBoat(art.fishingBoat, FISHING_BOAT, since, size, boardWidth, ::at, shade)
+    }
     if (stage == 1) {
         drawDolphins(art, t, size, ::at, shade)
         drawWhale(art, t, size, ::at, shade)
     } else {
-        // farthest first, and all of them behind the rocks
-        drawBoat(art.sailboat, SAILBOAT, t, size, ::at, shade)
-        drawBoat(art.fishingBoat, FISHING_BOAT, t, size, ::at, shade)
         drawRocksAndGulls(art, time, t, size, ::at, shade)
     }
 }
@@ -304,15 +307,27 @@ private fun DrawScope.drawRocksAndGulls(art: JourneyArt, time: Float, t: Float, 
     }
 }
 
-/** A boat rocking where it floats, drifting back slowly, nobody aboard. It comes and goes with the haze, never cut by an edge. */
-private fun DrawScope.drawBoat(drawings: List<ImageBitmap>, boat: Boat, t: Float, size: Float, at: (Float, Float) -> Offset, shade: ColorFilter?) {
-    val alpha = smoothStep(boat.appears, boat.appears + 2f, t) * (1f - smoothStep(11.5f, 13f, t))
-    if (alpha <= 0f) return
-    val drawing = drawings[((t / 0.45f).toInt() + boat.turn) % drawings.size]
+/**
+ * A boat rocking as it goes by, nobody aboard: in over the right edge of the board and, unhurried, out over the left, into
+ * the next stage if need be. [since] is how long ago the second stage last began.
+ */
+private fun DrawScope.drawBoat(
+    drawings: List<ImageBitmap>,
+    boat: Boat,
+    since: Float,
+    size: Float,
+    boardWidth: Float,
+    at: (Float, Float) -> Offset,
+    shade: ColorFilter?,
+) {
+    if (since < boat.enters) return
+    val drawing = drawings[((since / 0.45f).toInt() + boat.turn) % drawings.size]
     val units = boat.wide * size / drawing.width
-    val water = at(boat.from - (t - 6f) * boat.drift, boat.deep + 0.7f * sin(t * 2.6f + boat.turn))
+    // just past the right edge of the screen, however wide it is, in the 200 unit board's terms
+    val edge = 100f + boardWidth / (2f * size) + boat.wide / 2f
+    val water = at(edge - (since - boat.enters) * boat.drift, boat.deep + 0.7f * sin(since * 2.6f + boat.turn))
     // the foam at its waterline reaches a little under the water
-    picture(drawing, water.x - drawing.width * units / 2f, water.y - drawing.height * units + 1.6f * size, units, shade, alpha = alpha)
+    picture(drawing, water.x - drawing.width * units / 2f, water.y - drawing.height * units + 1.6f * size, units, shade)
 }
 
 /** [drawing] with its top left at [x], [y], each of its pixels [units] wide. */
