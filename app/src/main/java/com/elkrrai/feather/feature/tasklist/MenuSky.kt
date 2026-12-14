@@ -59,7 +59,7 @@ private val Cream = Color(0xFFF6ECD8)
 private val StarLight = Color(0xFFEAF2FF)
 
 /** One round of the menu stars' sparkling. */
-private const val SPARKLE_MILLIS = 6_000
+private const val SPARKLE_MILLIS = 16_000
 
 /** The palest blue, in the morning, and the deepest the day gets before sunset, top and bottom. Dark writing reads on all of it. */
 private val MorningTop = Color(0xFFC9E7F6)
@@ -180,21 +180,21 @@ private fun DrawScope.drawStars(phase: Float) {
             x = size.width - 75.dp.toPx() + spare * 67.dp.toPx()
         }
         // whole turns a round, so that the loop joins up
-        val wave = 0.5f + 0.5f * sin(2f * PI.toFloat() * ((1 + star % 3) * phase + spare))
+        val wave = 0.5f + 0.5f * sin(2f * PI.toFloat() * ((1 + star % 2) * phase + spare))
         val at = Offset(x, y)
         if (star % 5 == 0) {
-            val flare = wave * wave * wave
-            val reach = (3f + 4.5f * flare) * 1.dp.toPx()
-            drawCircle(StarLight.copy(alpha = 0.05f + 0.2f * flare), reach * 0.9f, at)
+            val flare = wave * wave
+            val reach = (3.5f + 2f * flare) * 1.dp.toPx()
+            drawCircle(StarLight.copy(alpha = 0.06f + 0.1f * flare), reach * 0.9f, at)
             withTransform({
                 translate(x, y)
                 scale(reach, reach, pivot = Offset.Zero)
             }) {
-                drawPath(UnitSparkle, StarLight.copy(alpha = 0.35f + 0.65f * flare))
+                drawPath(UnitSparkle, StarLight.copy(alpha = 0.5f + 0.4f * flare))
             }
-            drawCircle(StarLight.copy(alpha = 0.6f + 0.4f * wave), radius, at)
+            drawCircle(StarLight.copy(alpha = 0.7f + 0.3f * wave), radius, at)
         } else {
-            val strength = alpha * (0.2f + 0.8f * wave) / 0.9f
+            val strength = alpha * (0.6f + 0.4f * wave)
             drawCircle(StarLight.copy(alpha = strength * 0.2f), radius * 2.4f, at)
             drawCircle(StarLight.copy(alpha = strength), radius, at)
         }
