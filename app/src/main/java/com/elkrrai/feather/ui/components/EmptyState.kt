@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.elkrrai.feather.ui.brand.BirdIllustration
 import com.elkrrai.feather.ui.brand.BirdMood
 import com.elkrrai.feather.ui.brand.scenes.ClearSkiesScene
+import com.elkrrai.feather.ui.brand.scenes.HUNGRY_OWL_SHAPE
 import com.elkrrai.feather.ui.brand.scenes.Illustration
 import com.elkrrai.feather.ui.brand.scenes.SceneKind
 import com.elkrrai.feather.ui.brand.scenes.sceneSizeDp
@@ -74,16 +75,25 @@ fun EmptyState(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .padding(if (scene == SceneKind.HungryChick) WIDE_SCENE_MARGIN else 32.dp),
+            .padding(
+                when (scene) {
+                    SceneKind.HungryChick -> WIDE_SCENE_MARGIN
+                    SceneKind.HungryOwl -> OWL_SCENE_MARGIN
+                    else -> 32.dp
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         val fontScale = LocalDensity.current.fontScale
         val fits = scene?.let { sceneSizeDp(maxHeight.value, fontScale) }
         // The nest of hungry chicks uses the whole width, as far as the height allows room for its words.
-        val sceneSize = if (scene == SceneKind.HungryChick && fits != null) {
-            minOf(maxWidth.value, maxHeight.value - WIDE_SCENE_WORDS_ROOM.value)
-        } else {
-            fits
+        // The hungry owl is as wide as its drawing was agreed, or as the screen and its words allow.
+        val sceneSize = when {
+            fits == null -> null
+            scene == SceneKind.HungryChick -> minOf(maxWidth.value, maxHeight.value - WIDE_SCENE_WORDS_ROOM.value)
+            scene == SceneKind.HungryOwl ->
+                minOf(OWL_SCENE_WIDE.value, maxWidth.value, (maxHeight.value - WIDE_SCENE_WORDS_ROOM.value) / HUNGRY_OWL_SHAPE)
+            else -> fits
         }
         Column(
             modifier = if (scene == SceneKind.EmptyList) Modifier.offset(y = (-50).dp) else Modifier,
@@ -129,3 +139,5 @@ private val SKY_MAX_WIDTH = 420.dp
 /** The nest of hungry chicks leaves this much at the sides, and keeps this much height for its words. */
 private val WIDE_SCENE_MARGIN = 2.dp
 private val WIDE_SCENE_WORDS_ROOM = 120.dp
+private val OWL_SCENE_MARGIN = 16.dp
+private val OWL_SCENE_WIDE = 300.dp

@@ -86,7 +86,7 @@ class SceneLayoutTest {
     }
 
     @Test
-    fun thereAreNineScenes() {
-        assertEquals(10, SceneKind.entries.size)
+    fun thereAreElevenScenes() {
+        assertEquals(11, SceneKind.entries.size)
     }
 }

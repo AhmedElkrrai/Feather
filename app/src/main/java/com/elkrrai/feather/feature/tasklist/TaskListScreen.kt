@@ -936,7 +936,7 @@ private fun TaskScope.emptyCopy(): EmptyCopy = when (this) {
     TaskScope.NoDate -> EmptyCopy(SceneKind.EmptyList, R.string.scene_empty_list, null)
     TaskScope.Upcoming -> EmptyCopy(SceneKind.HungryChick, R.string.scene_hungry_chick, R.string.empty_upcoming_body)
     TaskScope.Today -> EmptyCopy(SceneKind.NothingDue, R.string.scene_nothing_due, null)
-    TaskScope.Completed -> EmptyCopy(SceneKind.NothingDue, R.string.empty_view_title, R.string.empty_view_body)
+    TaskScope.Completed -> EmptyCopy(SceneKind.HungryOwl, R.string.empty_completed_title, R.string.empty_completed_body)
 }
 
 private fun TaskSort.labelRes(): Int = when (this) {

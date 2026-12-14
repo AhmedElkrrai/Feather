@@ -47,6 +47,8 @@ enum class SceneKind {
     TrashEmpty,
     /** The owl on its own, without the goal tree: for screens that are empty but have no goals to grow. */
     OwlAlone,
+    /** The owl dreaming of berries: nothing has been finished yet to feed it. */
+    HungryOwl,
 }
 
 /** What a scene's drawing needs: the scale, the colors and the two animated values. */

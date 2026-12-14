@@ -61,8 +61,8 @@
     <string name="action_open_menu">Open menu</string>
     <string name="action_close_menu">Close menu</string>
     <string name="trash">Trash</string>
-    <string name="empty_view_title">All clear</string>
-    <string name="empty_view_body">Your bird is napping. Nothing to do in this view.</string>
+    <string name="empty_completed_title">Someone’s hungry</string>
+    <string name="empty_completed_body">Finish a task to feed your owl.</string>
 
     <!-- Sorting -->
     <string name="sort_created">Sort by creation order</string>

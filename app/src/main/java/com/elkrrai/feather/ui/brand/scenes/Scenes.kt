@@ -62,6 +62,7 @@ fun Illustration(kind: SceneKind, modifier: Modifier = Modifier, size: Dp = 190.
         SceneKind.FirstLaunch -> FirstLaunchScene(size, modifier)
         SceneKind.TrashEmpty -> TrashEmptyScene(size, modifier)
         SceneKind.OwlAlone -> OwlAloneScene(size, modifier)
+        SceneKind.HungryOwl -> HungryOwlScene(size, modifier)
     }
 }
 
