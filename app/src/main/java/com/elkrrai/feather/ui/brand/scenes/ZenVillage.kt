@@ -7,19 +7,21 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
 /*
- * The sixth stage of the Zen journey, the poor village: patched huts with smoking chimneys and washing on a line, hens in the
- * path, and a well where a donkey looks up at the owl and walks on. At night the windows and the lantern are lit. Times are
- * in seconds since the second stage began, as for the meadow (see [drawLand]), and as there everything comes in over the
- * right edge and leaves over the left.
+ * The sixth stage of the Zen journey, the poor village: a track grows out of the meadow and runs fence to fence into the
+ * village, with patched huts, smoking chimneys and washing on a line, hens in the path, and a well where a donkey looks up
+ * at the owl and walks on; low farm hills stand behind. At night the windows and the lantern are lit. Times are in seconds
+ * since the second stage began, as for the meadow (see [drawLand]), and as there everything comes in over the right edge
+ * and leaves over the left.
  */
 
-/** When the village comes in over the right edge, three screens of empty meadow after the forest. */
-private const val VILLAGE_ENTERS = 79.47f
+/** When the huts come in over the right edge; the way in to them comes before, after the empty meadow that follows the forest. */
+private const val VILLAGE_ENTERS = 90.72f
 
 /** Units for one pixel of the village's two drawings, and how far under the horizon they stand. */
 private const val VILLAGE_UNITS = 0.31f
@@ -28,9 +30,17 @@ private const val VILLAGE_FOOT = 102f
 /** The height the drawings' pixels are counted in; what is above their rooftops has been cut away. */
 private const val VILLAGE_PIXELS = 640f
 
-private const val TREELINE_UNITS = 0.30f
-private const val TREELINE_FOOT = 14f
-private const val TREELINE_PACE = 24f
+/** How much of the way in lies under the huts: just enough for its fence to run into theirs. */
+private const val ENTRY_OVERLAP = 30f
+
+/** The farm hills: units for one pixel, their foot under the horizon, when they come in and how fast they go by. */
+private const val HILLS_UNITS = 0.2f
+private const val HILLS_FOOT = 6f
+private const val HILLS_ENTER = 86f
+private const val HILLS_PACE = 18f
+
+/** How many pixels of a range's end slope down to the ground, and so lie over the next one's. */
+private const val HILLS_SLOPE = 330f
 
 /** How much of the first drawing the second lies over. */
 private const val WELL_OVERLAP = 20f
@@ -68,12 +78,12 @@ private val PECKS = intArrayOf(0, 1, 1, 0, 2, 1)
 private class Hen(val atWell: Boolean, val x: Float, val down: Float, val runs: Float, val beat: Int)
 
 private val HENS = listOf(
-    Hen(false, 450f, 90f, 83.1f, 4),
-    Hen(false, 960f, 94f, 86.9f, 5),
-    Hen(true, 1030f, 92f, 103.9f, 0),
-    Hen(true, 1100f, 99f, 104.12f, 1),
-    Hen(true, 1180f, 88f, 104.34f, 2),
-    Hen(true, 1240f, 97f, 104.56f, 3),
+    Hen(false, 450f, 90f, 94.35f, 4),
+    Hen(false, 960f, 94f, 98.15f, 5),
+    Hen(true, 1030f, 92f, 115.15f, 0),
+    Hen(true, 1100f, 99f, 115.37f, 1),
+    Hen(true, 1180f, 88f, 115.59f, 2),
+    Hen(true, 1240f, 97f, 115.81f, 3),
 )
 
 /**
@@ -98,7 +108,9 @@ internal fun DrawScope.addVillage(
     val late = LAND_ENTERS + 36f * (VILLAGE_ENTERS - LAND_ENTERS) / speed - VILLAGE_ENTERS
     val now = u - late
     val since = now - VILLAGE_ENTERS
-    if (since < 0f) return
+    // how far ahead of the huts the way in to them starts
+    val ahead = (art.entry.width - ENTRY_OVERLAP) * VILLAGE_UNITS
+    if (since < -ahead / speed) return
 
     val leftEdge = 200f - edge
     val huts = edge - speed * since
@@ -121,8 +133,19 @@ internal fun DrawScope.addVillage(
         picture(drawing, place.x - feet.x * units * size, place.y - feet.y * units * size, units * size, shade)
     }
 
-    // trees far off behind the roofs
-    things += 8f to { band(art.treeline, edge - TREELINE_PACE * since, TREELINE_FOOT, TREELINE_UNITS) }
+    // farm hills far off, one range and then the same turned round, their slopes lying over one another
+    things += 8f to {
+        val first = edge - HILLS_PACE * (now - HILLS_ENTER)
+        val wide = art.hills.width * HILLS_UNITS
+        band(art.hills, first, HILLS_FOOT, HILLS_UNITS)
+        val next = first + (art.hills.width - HILLS_SLOPE) * HILLS_UNITS
+        scale(scaleX = -1f, scaleY = 1f, pivot = at(next + wide / 2f, HILLS_FOOT)) {
+            // drawn where it would stand unturned, so it is culled by the same edges
+            band(art.hills, next, HILLS_FOOT, HILLS_UNITS)
+        }
+    }
+
+    things += 70.9f to { band(art.entry, huts - ahead, VILLAGE_FOOT, VILLAGE_UNITS) }
 
     things += 71f to {
         band(art.huts, huts, VILLAGE_FOOT, VILLAGE_UNITS)
@@ -193,8 +216,8 @@ internal fun DrawScope.addVillage(
 
     // the donkey grazes by the well, raises its head, looks up at the owl, then walks on and is left behind
     things += 84f to {
-        val looks = 97.6f
-        val walks = 100.6f
+        val looks = 108.85f
+        val walks = 111.85f
         val x = well + 555f * VILLAGE_UNITS + 20f * (now - walks).coerceAtLeast(0f)
         val frame = when {
             now < looks -> 0

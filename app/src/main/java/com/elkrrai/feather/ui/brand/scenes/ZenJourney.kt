@@ -68,6 +68,8 @@ internal class JourneyArt(
     val treeline: ImageBitmap,
     val stag: List<ImageBitmap>,
     val squirrel: List<ImageBitmap>,
+    val entry: ImageBitmap,
+    val hills: ImageBitmap,
     val huts: ImageBitmap,
     val well: ImageBitmap,
     val cloths: List<ImageBitmap>,
@@ -103,11 +105,11 @@ internal fun journeyArt(): JourneyArt = JourneyArt(
     ),
     sailboat = pictures(R.drawable.zen_sail_1, R.drawable.zen_sail_2, R.drawable.zen_sail_3, R.drawable.zen_sail_4),
     fishingBoat = pictures(R.drawable.zen_fish_1, R.drawable.zen_fish_2, R.drawable.zen_fish_3, R.drawable.zen_fish_4),
-    // in the order they go by: the coast, sixteen stretches of meadow, each shown more than once, the far coast
+    // in the order they go by: the coast, eighteen stretches of meadow, each shown more than once, the far coast
     land = pictures(
         R.drawable.zen_land_coast, R.drawable.zen_land_flowers, R.drawable.zen_land_stream,
         R.drawable.zen_land_boulders, R.drawable.zen_land_plain, R.drawable.zen_land_back, R.drawable.zen_land_leave,
-    ).let { listOf(0, 1, 2, 3, 4, 5, 4, 3, 1, 4, 5, 4, 5, 4, 3, 1, 4, 6).map(it::get) },
+    ).let { listOf(0, 1, 2, 3, 4, 5, 4, 3, 1, 4, 5, 4, 5, 4, 3, 1, 4, 5, 4, 6).map(it::get) },
     forest = ImageBitmap.imageResource(R.drawable.zen_forest),
     clearing = ImageBitmap.imageResource(R.drawable.zen_clearing),
     treeline = ImageBitmap.imageResource(R.drawable.zen_treeline),
@@ -119,6 +121,8 @@ internal fun journeyArt(): JourneyArt = JourneyArt(
         R.drawable.zen_squirrel_1, R.drawable.zen_squirrel_2, R.drawable.zen_squirrel_3, R.drawable.zen_squirrel_4,
         R.drawable.zen_squirrel_5, R.drawable.zen_squirrel_6, R.drawable.zen_squirrel_7, R.drawable.zen_squirrel_8,
     ),
+    entry = ImageBitmap.imageResource(R.drawable.zen_village_entry),
+    hills = ImageBitmap.imageResource(R.drawable.zen_farm_hills),
     huts = ImageBitmap.imageResource(R.drawable.zen_village_huts),
     well = ImageBitmap.imageResource(R.drawable.zen_village_well),
     cloths = pictures(R.drawable.zen_cloth_1, R.drawable.zen_cloth_2, R.drawable.zen_cloth_3, R.drawable.zen_cloth_4),

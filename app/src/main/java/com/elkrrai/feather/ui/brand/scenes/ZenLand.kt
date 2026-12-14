@@ -20,7 +20,7 @@ import kotlin.math.sin
 
 /** When the coast shows at the right edge, and how long the land then takes to go by, whatever the screen's width. */
 internal const val LAND_ENTERS = 9f
-private const val LAND_SECONDS = 106.51f
+private const val LAND_SECONDS = 117.75f
 
 /** When the open sea is all there is again, which ends the journey's round. */
 internal const val LAND_GONE = LAND_ENTERS + LAND_SECONDS + 0.1f
@@ -171,4 +171,4 @@ private fun DrawScope.drawSparrows(
 internal fun landDip(u: Float): Float =
     smoothStep(18f, 19.2f, u) - smoothStep(21f, 22.4f, u) + smoothStep(31.8f, 33f, u) - smoothStep(34.8f, 36.2f, u) +
         smoothStep(56.4f, 57.6f, u) - smoothStep(59.2f, 60.6f, u) +
-        smoothStep(98.3f, 99.5f, u) - smoothStep(101.2f, 102.6f, u)
+        smoothStep(109.55f, 110.75f, u) - smoothStep(112.45f, 113.85f, u)
