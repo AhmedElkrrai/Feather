@@ -66,7 +66,7 @@ private val BUTTERFLIES = listOf(
 private const val TIMED_PACE = 36f
 
 /**
- * The trees, the deer, the butterflies and the forest after them [u] seconds after the second stage began, the land going by at [speed]; [time]
+ * The trees, the deer, the butterflies, and the forest and village after them [u] seconds after the second stage began, the land going by at [speed]; [time]
  * sways the trees. [edge] is the right edge of the screen in the 200 unit board's terms.
  */
 internal fun DrawScope.drawWoods(
@@ -162,6 +162,8 @@ internal fun DrawScope.drawWoods(
     }
 
     addForest(things, art, time, u, size, edge, speed, horizon, at, shade, night = shade != null)
+
+    addVillage(things, art, time, u, size, edge, speed, horizon, at, shade, night = shade != null)
 
     things.sortBy { it.first }
     things.forEach { it.second() }

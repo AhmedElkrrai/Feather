@@ -54,7 +54,7 @@ private class Near(val kind: Int, val enters: Float, val units: Float, val down:
 private val NEAR_TREES = listOf(
     Near(2, 39.5f, 0.17f, 128f),
     Near(0, 47.5f, 0.15f, 134f, turned = true),
-    Near(1, 62.5f, 0.18f, 128f),
+    Near(1, 56.5f, 0.18f, 128f),
 )
 
 /** What the near trees are darkened to, by day and under the night's own shade. */

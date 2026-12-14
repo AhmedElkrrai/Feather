@@ -25,10 +25,10 @@ import kotlin.math.sin
 
 /*
  * The land and sea the owl flies over in Zen mode: a journey in stages, each [STAGE_SECONDS] long, that starts again when it
- * ends. So far it has five: the open sea, where dolphins leap and a whale surfaces; the sea off the coast, where
+ * ends. So far it has six: the open sea, where dolphins leap and a whale surfaces; the sea off the coast, where
  * mountains come into sight, gulls sit on rocks and small boats sail by; the meadow (see [drawLand]); and
- * the meadow with a few trees (see [drawWoods]); and a forest
- * (see [addForest]). Everything is measured on a board 200 units wide, from the middle and from the
+ * the meadow with a few trees (see [drawWoods]); a forest
+ * (see [addForest]); and a poor village (see [addVillage]). Everything is measured on a board 200 units wide, from the middle and from the
  * horizon, so it stands the same on a wider screen and shrinks together on a short one.
  */
 
@@ -68,6 +68,12 @@ internal class JourneyArt(
     val treeline: ImageBitmap,
     val stag: List<ImageBitmap>,
     val squirrel: List<ImageBitmap>,
+    val huts: ImageBitmap,
+    val well: ImageBitmap,
+    val cloths: List<ImageBitmap>,
+    val glows: List<ImageBitmap>,
+    val donkey: List<ImageBitmap>,
+    val hen: List<ImageBitmap>,
     val rabbit: List<ImageBitmap>,
     val sparrow: List<ImageBitmap>,
 )
@@ -97,11 +103,11 @@ internal fun journeyArt(): JourneyArt = JourneyArt(
     ),
     sailboat = pictures(R.drawable.zen_sail_1, R.drawable.zen_sail_2, R.drawable.zen_sail_3, R.drawable.zen_sail_4),
     fishingBoat = pictures(R.drawable.zen_fish_1, R.drawable.zen_fish_2, R.drawable.zen_fish_3, R.drawable.zen_fish_4),
-    // in the order they go by: the coast, eight stretches of meadow, some of them twice, the far coast
+    // in the order they go by: the coast, sixteen stretches of meadow, each shown more than once, the far coast
     land = pictures(
         R.drawable.zen_land_coast, R.drawable.zen_land_flowers, R.drawable.zen_land_stream,
         R.drawable.zen_land_boulders, R.drawable.zen_land_plain, R.drawable.zen_land_back, R.drawable.zen_land_leave,
-    ).let { listOf(it[0], it[1], it[2], it[3], it[4], it[5], it[4], it[3], it[1], it[6]) },
+    ).let { listOf(0, 1, 2, 3, 4, 5, 4, 3, 1, 4, 5, 4, 5, 4, 3, 1, 4, 6).map(it::get) },
     forest = ImageBitmap.imageResource(R.drawable.zen_forest),
     clearing = ImageBitmap.imageResource(R.drawable.zen_clearing),
     treeline = ImageBitmap.imageResource(R.drawable.zen_treeline),
@@ -112,6 +118,20 @@ internal fun journeyArt(): JourneyArt = JourneyArt(
     squirrel = pictures(
         R.drawable.zen_squirrel_1, R.drawable.zen_squirrel_2, R.drawable.zen_squirrel_3, R.drawable.zen_squirrel_4,
         R.drawable.zen_squirrel_5, R.drawable.zen_squirrel_6, R.drawable.zen_squirrel_7, R.drawable.zen_squirrel_8,
+    ),
+    huts = ImageBitmap.imageResource(R.drawable.zen_village_huts),
+    well = ImageBitmap.imageResource(R.drawable.zen_village_well),
+    cloths = pictures(R.drawable.zen_cloth_1, R.drawable.zen_cloth_2, R.drawable.zen_cloth_3, R.drawable.zen_cloth_4),
+    glows = pictures(
+        R.drawable.zen_glow_1, R.drawable.zen_glow_2, R.drawable.zen_glow_3, R.drawable.zen_glow_4, R.drawable.zen_glow_5,
+    ),
+    donkey = pictures(
+        R.drawable.zen_donkey_1, R.drawable.zen_donkey_2, R.drawable.zen_donkey_3, R.drawable.zen_donkey_4,
+        R.drawable.zen_donkey_5, R.drawable.zen_donkey_6, R.drawable.zen_donkey_7, R.drawable.zen_donkey_8,
+    ),
+    hen = pictures(
+        R.drawable.zen_hen_1, R.drawable.zen_hen_2, R.drawable.zen_hen_3, R.drawable.zen_hen_4,
+        R.drawable.zen_hen_5, R.drawable.zen_hen_6, R.drawable.zen_hen_7, R.drawable.zen_hen_8,
     ),
     // oak, birch, pine, blossom
     trees = pictures(
