@@ -21,7 +21,7 @@ import kotlin.math.sin
 
 /*
  * The land and sea the owl flies over in Zen mode: a journey in stages, each [STAGE_SECONDS] long, that starts again when it
- * ends. So far it has seven: the open sea, where a whale surfaces and dolphins leap; the sea off the coast, where
+ * ends. So far it has eight: the open sea, where a whale surfaces and dolphins leap; the sea off the coast, where
  * mountains come into sight, gulls sit on rocks and small boats sail by; the meadow (see [drawLand]); and
  * the meadow with a few trees (see [drawWoods]); a forest
  * (see [addForest]); a poor village (see [addVillage]); and a lively one (see [addTown]). Everything is measured on a board 200 units wide, from the middle and from the
@@ -154,6 +154,7 @@ internal fun DrawScope.drawJourney(
     if (u >= 0f && u < MOUNTAINS_GONE) drawMountains(art.mountains, u, size, boardWidth, horizon, shade)
     // behind the sea and the land, as the mountains are
     drawFarmHills(art, u, size, edge, ::at, shade)
+    drawAqueduct(art, u, size, edge, ::at, shade)
 
     // the sea: each drawing holds, then melts into the next, while the whole of it travels past
     val step = (if (underWay) s else travelling) / SEA_STEP

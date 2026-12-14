@@ -85,7 +85,7 @@ private val LAND_PICTURES = intArrayOf(
 )
 
 /** Which of [LAND_PICTURES] each stretch of the land is, in the order they go by. */
-private val LAND_ORDER = intArrayOf(0, 1, 2, 3, 4, 5, 4, 3, 1, 4, 5, 4, 5, 4, 3, 1, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 6)
+private val LAND_ORDER = intArrayOf(0, 1, 2, 3, 4, 5, 4, 3, 1, 4, 5, 4, 5, 4, 3, 1, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 6)
 
 // oak, birch, pine, blossom
 private val TREE_PICTURES = intArrayOf(
@@ -140,6 +140,11 @@ private val DOG = intArrayOf(
     R.drawable.zen_dog_5, R.drawable.zen_dog_6, R.drawable.zen_dog_7, R.drawable.zen_dog_8,
 )
 
+private val FLAG_PICTURES = intArrayOf(
+    R.drawable.zen_flag_1, R.drawable.zen_flag_2, R.drawable.zen_flag_3, R.drawable.zen_flag_4,
+    R.drawable.zen_flag_5, R.drawable.zen_flag_6, R.drawable.zen_flag_7,
+)
+
 /** Pictures first drawn between [from] and [until] seconds after the second stage began (before it: below zero). */
 private class Needed(val from: Float, val pictures: IntArray, val until: Float = from)
 
@@ -151,7 +156,7 @@ private val NEEDED = listOf(
     Needed(0f, ids(R.drawable.zen_mountains)),
     Needed(LAND_ENTERS, ids(LAND_PICTURES[0])),
     Needed(16f, RABBIT + SPARROW, until = 22f),
-    Needed(LAND_ENTERS, LAND_PICTURES.copyOfRange(1, 6), until = 160f),
+    Needed(LAND_ENTERS, LAND_PICTURES.copyOfRange(1, 6), until = 182f),
     Needed(22f, TREE_PICTURES, until = 40f),
     Needed(28f, DOE + FAWN + BUTTERFLY, until = 40f),
     Needed(36f, ids(R.drawable.zen_forest, R.drawable.zen_clearing, R.drawable.zen_treeline) + STAG + SQUIRREL, until = 60f),
@@ -165,14 +170,16 @@ private val NEEDED = listOf(
     Needed(
         115f,
         ids(
-            R.drawable.zen_town_mill, R.drawable.zen_town_market, R.drawable.zen_town_market_end, R.drawable.zen_mill_wheel,
-            R.drawable.zen_glow_mill, R.drawable.zen_glow_market, R.drawable.zen_glow_market_end,
+            R.drawable.zen_town_mill, R.drawable.zen_town_market, R.drawable.zen_mill_wheel,
+            R.drawable.zen_glow_mill, R.drawable.zen_glow_market,
         ) + DUCK + DOG,
         until = 145f,
     ),
-    // the way into the village is the way out of the lively one too
-    Needed(140f, ids(R.drawable.zen_village_entry)),
-    Needed(150f, ids(LAND_PICTURES[6]), until = 158f),
+    Needed(135f, ids(R.drawable.zen_road, R.drawable.zen_glow_road), until = 142f),
+    Needed(146f, ids(R.drawable.zen_ruins), until = 153f),
+    Needed(153f, ids(R.drawable.zen_aqueduct), until = 158f),
+    Needed(157f, ids(R.drawable.zen_castle, R.drawable.zen_glow_castle) + FLAG_PICTURES, until = 165f),
+    Needed(170f, ids(LAND_PICTURES[6]), until = 182f),
 )
 
 /** The drawings, each to hand when asked for (see [tend]). */
@@ -209,13 +216,18 @@ internal class JourneyArt(resources: Resources) {
     val hen = many(HEN)
     val mill: ImageBitmap get() = store.get(R.drawable.zen_town_mill)
     val market: ImageBitmap get() = store.get(R.drawable.zen_town_market)
-    val marketEnd: ImageBitmap get() = store.get(R.drawable.zen_town_market_end)
     val millGlow: ImageBitmap get() = store.get(R.drawable.zen_glow_mill)
     val marketGlow: ImageBitmap get() = store.get(R.drawable.zen_glow_market)
-    val marketEndGlow: ImageBitmap get() = store.get(R.drawable.zen_glow_market_end)
     val wheel: ImageBitmap get() = store.get(R.drawable.zen_mill_wheel)
     val duck = many(DUCK)
     val dog = many(DOG)
+    val road: ImageBitmap get() = store.get(R.drawable.zen_road)
+    val ruins: ImageBitmap get() = store.get(R.drawable.zen_ruins)
+    val castle: ImageBitmap get() = store.get(R.drawable.zen_castle)
+    val roadGlow: ImageBitmap get() = store.get(R.drawable.zen_glow_road)
+    val castleGlow: ImageBitmap get() = store.get(R.drawable.zen_glow_castle)
+    val aqueduct: ImageBitmap get() = store.get(R.drawable.zen_aqueduct)
+    val flags = many(FLAG_PICTURES)
     val rabbit = many(RABBIT)
     val sparrow = many(SPARROW)
 

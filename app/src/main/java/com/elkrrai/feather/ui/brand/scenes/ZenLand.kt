@@ -12,7 +12,8 @@ import kotlin.math.sin
 /*
  * The third to seventh stages of the Zen journey, the meadow: a coast slides in over the sea, stretches of meadow follow it, rabbits
  * sit and hop there and sparrows take off from the grass, trees follow (see [drawWoods]), then a forest (see
- * [addForest]), then empty meadow again and a poor village (see [addVillage]) and a lively one (see [addTown]), and a far coast leaves it behind. Times are in seconds since
+ * [addForest]), then empty meadow again and a poor village (see [addVillage]), a lively one (see [addTown]) and a castle beyond
+ * old ruins (see [addCastle]), and a far coast leaves it behind. Times are in seconds since
  * the second stage began, so that the coast can arrive while that stage ends. Places are on the 200 unit board, [across]
  * from its left and [down] under the horizon, as in the rest of the journey; nothing appears or vanishes in place,
  * everything comes in over the right edge and leaves over the left.
@@ -20,7 +21,7 @@ import kotlin.math.sin
 
 /** When the coast shows at the right edge, and how long the land then takes to go by, whatever the screen's width. */
 internal const val LAND_ENTERS = 9f
-private const val LAND_SECONDS = 157.11f
+private const val LAND_SECONDS = 179.58f
 
 /** When the open sea is all there is again, which ends the journey's round. */
 internal const val LAND_GONE = LAND_ENTERS + LAND_SECONDS + 0.1f
@@ -174,4 +175,6 @@ internal fun landDip(u: Float): Float =
     smoothStep(18f, 19.2f, u) - smoothStep(21f, 22.4f, u) + smoothStep(31.8f, 33f, u) - smoothStep(34.8f, 36.2f, u) +
         smoothStep(56.4f, 57.6f, u) - smoothStep(59.2f, 60.6f, u) +
         smoothStep(109.55f, 110.75f, u) - smoothStep(112.45f, 113.85f, u) +
-        smoothStep(133.3f, 134.5f, u) - smoothStep(136.3f, 137.7f, u)
+        smoothStep(133.3f, 134.5f, u) - smoothStep(136.3f, 137.7f, u) +
+        smoothStep(157.4f, 158.6f, u) - smoothStep(161f, 162.4f, u) +
+        smoothStep(167f, 168.2f, u) - smoothStep(171f, 172.4f, u)

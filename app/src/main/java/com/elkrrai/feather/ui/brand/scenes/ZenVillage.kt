@@ -40,7 +40,8 @@ private const val HILLS_ENTER = 86f
 private const val HILLS_PACE = 18f
 
 /** How many ranges of hills go by, every other one turned round. */
-private const val HILLS_RANGES = 5
+private const val HILLS_RANGES = 4
+private const val HILLS_WIDE = 1493f
 
 /** How many pixels of a range's end slope down to the ground, and so lie over the next one's. */
 private const val HILLS_SLOPE = 330f
@@ -249,9 +250,11 @@ internal fun DrawScope.drawFarmHills(
     shade: ColorFilter?,
 ) {
     if (u < HILLS_ENTER) return
+    val first = edge - HILLS_PACE * (u - HILLS_ENTER)
+    // the last of them has left
+    if (first + (HILLS_RANGES * (HILLS_WIDE - HILLS_SLOPE) + HILLS_SLOPE) * HILLS_UNITS < 200f - edge) return
     val drawing = art.hills
     val wide = drawing.width * HILLS_UNITS
-    val first = edge - HILLS_PACE * (u - HILLS_ENTER)
 
     fun range(x: Float) {
         if (x < edge && x + wide > 200f - edge) {
