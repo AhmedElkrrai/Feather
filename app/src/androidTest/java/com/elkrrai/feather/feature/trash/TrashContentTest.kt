@@ -49,10 +49,11 @@ class TrashContentTest {
     }
 
     @Test
-    fun anEmptyTrashShowsItsMessage() {
+    fun anEmptyTrashIsDescribedAloud() {
         show(emptyList())
 
-        rule.onNodeWithText(string(R.string.scene_trash_empty)).assertIsDisplayed()
+        // the words are not written over the room; they are what the picture says to a screen reader
+        rule.onNodeWithContentDescription(string(R.string.scene_trash_empty), substring = true).assertIsDisplayed()
     }
 
     @Test
