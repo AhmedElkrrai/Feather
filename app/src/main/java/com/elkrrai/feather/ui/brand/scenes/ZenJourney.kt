@@ -80,8 +80,12 @@ internal fun journeyArt(): JourneyArt = JourneyArt(
     ),
 )
 
-/** Units for one pixel of the sea and mountain drawings. */
+/** Units for one pixel of the sea drawings. */
 private const val SEA_UNITS = 4.3f / 5.4f
+
+/** How wide the range is drawn on the 200 unit board, and how many units a second it drifts. */
+private const val MOUNTAINS_WIDE = 255f
+private const val MOUNTAINS_SPEED = 3.9f
 
 /** The sea's horizon is this many of its drawing's pixels above its foot. */
 private const val HORIZON_UP = 158f
@@ -149,14 +153,11 @@ internal fun DrawScope.drawJourney(
     // off the coast the mountains come out of the haze, and sink back into it when the journey turns to the open sea again
     val clear = if (stage == 1) 0f else smoothStep(0f, 2.5f, t) * (1f - smoothStep(11.5f, 13f, t))
     if (clear > 0f) {
-        val gone = t * 3.9f
-        val width = art.mountains.width * seaUnits
-        val top = horizon + 1.7f * size - art.mountains.height * seaUnits
-        var x = -gone * size
-        while (x < boardWidth) {
-            picture(art.mountains, x, top, seaUnits, shade, alpha = clear)
-            x += width
-        }
+        // one drawing, wide enough for the board and all it drifts in the stage, so it never has to repeat
+        val width = maxOf(MOUNTAINS_WIDE * size, boardWidth + (MOUNTAINS_WIDE - 200f) * size)
+        val units = width / art.mountains.width
+        val top = horizon + 1.7f * size - art.mountains.height * units
+        picture(art.mountains, -t * MOUNTAINS_SPEED * size, top, units, shade, alpha = clear)
     }
 
     // the sea: each drawing holds, then melts into the next, while the whole of it travels past
