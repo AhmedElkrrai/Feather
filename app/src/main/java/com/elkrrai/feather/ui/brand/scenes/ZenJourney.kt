@@ -106,7 +106,9 @@ internal const val SEA_UNITS = 4.3f / 5.4f
 
 /** How wide the range is drawn on the 200 unit board, and how many units a second it drifts. */
 private const val MOUNTAINS_WIDE = 255f
-private const val MOUNTAINS_SPEED = 1.2f
+// the range is the drawing three times over, their sloping ends lying over one another
+private const val MOUNTAINS = 3
+private const val MOUNTAINS_OVERLAP = 230f
 
 /** The sea's horizon is this many of its drawing's pixels above its foot. */
 internal const val HORIZON_UP = 158f
@@ -135,6 +137,10 @@ private fun drawingAt(s: Float): Int = if (s < STAGE_SECONDS) {
 /** The first drawings of the order are all calm: they are the sea before the journey is under way. */
 private const val CALM_DRAWINGS = 12
 private const val SEA_SPEED = 29f
+
+/** The rocks go by as fast as the land behind them, so it never reaches them; by this long all is past. */
+private const val ROCK_SPEED = 36f
+private const val ROCKS_GONE = 20f
 
 /** The land has covered the boats' water by now, this long after the second stage began. */
 private const val BOATS_GONE = 17f
@@ -196,16 +202,7 @@ internal fun DrawScope.drawJourney(
 
     // off the coast the mountains rise from behind the horizon, as land does to someone sailing toward it, and sink behind it
     // again when the journey turns to the open sea; the water, drawn after them, hides what is still below
-    val risen = if (u < 0f) 0f else smoothStep(0f, 8f, u) * (1f - smoothStep(LAND_GONE - 4f, LAND_GONE, u))
-    if (risen > 0f) {
-        // one drawing, wide enough for the board and all it drifts in the stage, so it never has to repeat
-        val width = maxOf(MOUNTAINS_WIDE * size, boardWidth + (MOUNTAINS_WIDE - 200f) * size)
-        val units = width / art.mountains.width
-        val tall = art.mountains.height * units
-        val top = horizon + 1.7f * size - tall + (1f - risen) * tall
-        // hazier while they are far
-        picture(art.mountains, -u * MOUNTAINS_SPEED * size, top, units, shade, alpha = 0.6f + 0.4f * risen)
-    }
+    if (u >= 0f) drawMountains(art.mountains, u, size, boardWidth, horizon, shade)
 
     // the sea: each drawing holds, then melts into the next, while the whole of it travels past
     val step = (if (underWay) s else travelling) / SEA_STEP
@@ -247,8 +244,35 @@ internal fun DrawScope.drawJourney(
         drawBoat(art.sailboat, SAILBOAT, u, size, boardWidth, ::at, shade)
         drawBoat(art.fishingBoat, FISHING_BOAT, u, size, boardWidth, ::at, shade)
     }
-    if (u < STAGE_SECONDS) drawRocksAndGulls(art, time, u, size, ::at, shade)
+    val edge = 100f + boardWidth / (2f * size)
+    if (u < ROCKS_GONE) drawRocksAndGulls(art, time, u, size, edge, ::at, shade, aloft = false)
     drawLand(art, u, size, boardWidth, horizon, ::at, shade)
+    // a gull on the wing is over whatever comes after the rocks
+    if (u < ROCKS_GONE) drawRocksAndGulls(art, time, u, size, edge, ::at, shade, aloft = true)
+}
+
+/**
+ * The range [since] seconds after the second stage began: it comes in over the right edge, crosses the screen, far
+ * slower than the land before it, and its end is off the left edge as the land ends.
+ */
+private fun DrawScope.drawMountains(
+    drawing: ImageBitmap,
+    since: Float,
+    size: Float,
+    boardWidth: Float,
+    horizon: Float,
+    shade: ColorFilter?,
+) {
+    val units = MOUNTAINS_WIDE * size / drawing.width
+    val wide = drawing.width * units
+    val step = (drawing.width - MOUNTAINS_OVERLAP) * units
+    val span = wide + step * (MOUNTAINS - 1)
+    val left = boardWidth - (boardWidth + span) * since / LAND_GONE
+    val top = horizon + 1.7f * size - drawing.height * units
+    repeat(MOUNTAINS) { index ->
+        val x = left + index * step
+        if (x < boardWidth && x + wide > 0f) picture(drawing, x, top, units, shade)
+    }
 }
 
 private fun DrawScope.drawDolphins(art: JourneyArt, t: Float, size: Float, at: (Float, Float) -> Offset, shade: ColorFilter?) {
@@ -289,26 +313,33 @@ private fun DrawScope.visitor(drawing: ImageBitmap, water: Offset, foot: Float, 
     }
 }
 
-private fun DrawScope.drawRocksAndGulls(art: JourneyArt, time: Float, t: Float, size: Float, at: (Float, Float) -> Offset, shade: ColorFilter?) {
-    val alpha = smoothStep(3f, 4f, t) * (1f - smoothStep(11.5f, 13f, t))
-    if (alpha <= 0f) return
+private fun DrawScope.drawRocksAndGulls(
+    art: JourneyArt,
+    time: Float,
+    t: Float,
+    size: Float,
+    edge: Float,
+    at: (Float, Float) -> Offset,
+    shade: ColorFilter?,
+    aloft: Boolean,
+) {
     val units = ROCK_UNITS * size
     val feet = ROCKS.map { rock ->
-        at(244.4f - (t - 3.5f) * 25.6f + rock.behind, rock.deep)
+        at(edge + 44.4f - (t - 3.5f) * ROCK_SPEED + rock.behind, rock.deep)
     }
     // the farther rocks first
-    ROCKS.indices.sortedBy { ROCKS[it].deep }.forEach { i ->
+    if (!aloft) ROCKS.indices.sortedBy { ROCKS[it].deep }.forEach { i ->
         val rock = ROCKS[i]
         val drawing = art.rocks[i]
         val water = feet[i]
-        picture(drawing, water.x - drawing.width * units / 2f, water.y - rock.foot * units, units, shade, alpha = alpha)
+        picture(drawing, water.x - drawing.width * units / 2f, water.y - rock.foot * units, units, shade)
         // water breaking round its foot
         val half = drawing.width * units * 0.40f
         listOf(1f to 0.78f, 1.3f to 0.47f).forEachIndexed { ring, (wide, strength) ->
             val g = wide + 0.08f * sin(time * 3.4f + i + ring * 2)
             val topLeft = Offset(water.x - half * g, water.y - 3.9f * size * g)
             val box = Size(2f * half * g, 7.8f * size * g)
-            val colour = Foam.copy(alpha = strength * alpha)
+            val colour = Foam.copy(alpha = strength)
             drawArc(colour, 5f, 65f, useCenter = false, topLeft = topLeft, size = box, style = Stroke(1.1f * size))
             drawArc(colour, 95f, 80f, useCenter = false, topLeft = topLeft, size = box, style = Stroke(1.1f * size))
         }
@@ -317,7 +348,7 @@ private fun DrawScope.drawRocksAndGulls(art: JourneyArt, time: Float, t: Float, 
     PERCHES.forEachIndexed { i, perch ->
         val rock = ROCKS[i]
         val perched = Offset(feet[i].x, feet[i].y - (rock.foot - rock.top) * units + 2.2f * size)
-        if (t < perch.leaves) {
+        if (!aloft && t < perch.leaves) {
             val frame = when {
                 t >= perch.leaves - 0.6f -> 3
                 t < perch.calls -> 0
@@ -325,14 +356,14 @@ private fun DrawScope.drawRocksAndGulls(art: JourneyArt, time: Float, t: Float, 
                 t < perch.calls + 1.3f -> 2
                 else -> 0
             }
-            picture(art.gulls[frame], perched.x - STANDING_FEET.x * gull, perched.y - STANDING_FEET.y * gull, gull, shade, alpha = alpha)
-        } else {
+            picture(art.gulls[frame], perched.x - STANDING_FEET.x * gull, perched.y - STANDING_FEET.y * gull, gull, shade)
+        } else if (aloft && t >= perch.leaves) {
             val gone = t - perch.leaves
             val beat = (gone / 0.13f).toInt() % 4
             val x = perched.x + (34f * gone + 10f) / 1.8f * size
             val y = perched.y + (-22f - 62f * min(gone, 1.2f) + 4f * sin(gone * 5f)) / 1.8f * size
             val body = FLYING_BODY[beat]
-            picture(art.gulls[4 + beat], x - body.x * gull, y - body.y * gull, gull, shade, alpha = alpha)
+            picture(art.gulls[4 + beat], x - body.x * gull, y - body.y * gull, gull, shade)
         }
     }
 }

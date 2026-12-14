@@ -13,8 +13,8 @@ import kotlin.math.sin
  * The third stage of the Zen journey, the meadow: a coast slides in over the sea, stretches of meadow follow it, rabbits
  * sit and hop there and sparrows take off from the grass, and a far coast leaves it all behind. Times are in seconds since
  * the second stage began, so that the coast can arrive while that stage ends. Places are on the 200 unit board, [across]
- * from its left and [down] under the horizon, as in the rest of the journey; nothing appears in place, everything comes in
- * over the right edge.
+ * from its left and [down] under the horizon, as in the rest of the journey; nothing appears or vanishes in place,
+ * everything comes in over the right edge and leaves over the left.
  */
 
 /** When the coast shows at the right edge, and how long the land then takes to go by, whatever the screen's width. */
@@ -41,10 +41,15 @@ private val SparrowPlace = Offset(91f, 118f)
 /** How long one hop takes. */
 private const val HOP_SECONDS = 0.55f
 
-/** A sparrow in the flock: where it enters in the ground's terms, how deep in the meadow it feeds. */
-private class Sparrow(val enters: Float, val deep: Float)
+/*
+ * Animals keep to places in the meadow, so that none ever stands or hops on the stream: a place is how far past the right
+ * edge it was when the coast came in, and it goes by with the ground from there. The stream lies from about 460 to 550.
+ */
 
-private val FLOCK = listOf(Sparrow(19.3f, 72f), Sparrow(19.8f, 92f), Sparrow(20.2f, 60f), Sparrow(20.7f, 100f), Sparrow(21.2f, 80f))
+/** A sparrow in the flock: its place in the meadow, and how deep in it it feeds. */
+private class Sparrow(val place: Float, val deep: Float)
+
+private val FLOCK = listOf(Sparrow(383f, 72f), Sparrow(401f, 92f), Sparrow(415f, 60f), Sparrow(434f, 100f), Sparrow(450f, 80f))
 
 /**
  * The meadow [u] seconds after the second stage began, the horizon [horizon] units down a board [boardWidth] wide, its
@@ -100,19 +105,29 @@ private fun DrawScope.drawRabbits(
         val lift = 9f * sin(PI.toFloat() * ((p - 0.2f) / 0.75f).coerceIn(0f, 1f))
         rabbit(frame, across, down - lift)
     }
-    // a small one far off, hopping along
-    if (u >= 17f) hop(u - 17f, edge + 12f - 14f * (u - 17f), 36f)
+    fun ground(place: Float) = edge + place - speed * (u - LAND_ENTERS)
+    // each hops a little way on, then settles and is left behind
+    // a small one far off
+    if (u >= 17f) {
+        val across = ground(310f) + 22f * (min(u, 21f) - 17f)
+        if (u < 21f) hop(u - 17f, across, 36f) else rabbit(4, across, 36f)
+    }
     // one among the flowers sits up, looks at the owl and goes
-    val a = edge + 12f - speed * (u - 16.5f)
+    val a = ground(282f)
     when {
         u < 18.2f -> rabbit(4, a, 62f)
         u < 18.8f -> rabbit(5, a, 62f)
         u < 19.2f -> rabbit(7, a, 62f)
-        else -> hop(u - 19.2f, a + 28f * (u - 19.2f), 62f)
+        u < 22.2f -> hop(u - 19.2f, a + 28f * (u - 19.2f), 62f)
+        else -> rabbit(4, a + 28f * 3f, 62f)
     }
     // one in front bounds off ahead
-    val c = edge + 12f - speed * (u - 18.5f)
-    if (u < 19.4f) rabbit(4, c, 96f) else if (u < 27f) hop(u - 19.4f, c + 50f * (u - 19.4f), 96f)
+    val c = ground(354f)
+    when {
+        u < 19.4f -> rabbit(4, c, 96f)
+        u < 20.9f -> hop(u - 19.4f, c + 50f * (u - 19.4f), 96f)
+        else -> rabbit(4, c + 50f * 1.5f, 96f)
+    }
 }
 
 private fun DrawScope.drawSparrows(
@@ -132,15 +147,17 @@ private fun DrawScope.drawSparrows(
     }
     FLOCK.forEachIndexed { i, bird ->
         val rises = 22f + 0.18f * i
+        fun ground(time: Float) = edge + bird.place - speed * (time - LAND_ENTERS)
         // feeding in the grass it goes by with the ground: frames 0 to 3, standing, pecking, head up, crouched
         if (u < rises) {
             val frame = if (u > rises - 0.25f) 3 else intArrayOf(0, 1, 1, 2, 0)[(u * 3.3f + i * 1.7f).toInt() % 5]
-            sparrow(frame, edge + 12f - speed * (u - bird.enters), bird.deep)
+            sparrow(frame, ground(u), bird.deep)
         } else {
-            // then up and on ahead of the owl: frames 4 to 7 are a wing beat
+            // then up and away: frames 4 to 7 are a wing beat
             val gone = u - rises
             val climbing = min(gone, 3.9f)
-            val across = edge + 12f - speed * (rises - bird.enters) + (20f + 4f * i) * gone
+            // slower than the ground goes by, so it is left behind
+            val across = ground(rises) - (24f - 2f * i) * gone
             val down = bird.deep - 14f - (55f * climbing - 7f * climbing * climbing)
             sparrow(4 + (gone / 0.09f + i).toInt() % 4, across, down)
         }
