@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import com.elkrrai.feather.R
@@ -38,6 +39,7 @@ import com.elkrrai.feather.ui.theme.DayPhase
 import com.elkrrai.feather.ui.today.dayPhaseFor
 import com.elkrrai.feather.ui.today.showsMoon
 import java.time.LocalTime
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -80,11 +82,19 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
         }
         val flight = rememberFlight(moving)
         val restY = (if (fullBleed) ZEN_REST_HEIGHT else REST_HEIGHT) * boardHeight
-        val art = journeyArt()
+        val resources = LocalContext.current.resources
+        val art = remember(resources) { JourneyArt(resources) }
         // the journey begins when the sky takes the whole screen, not while it was still a panel; read without
         // watching it, or the scene would recompose every frame
         val began = remember(fullBleed) { Snapshot.withoutReadObservation { flight.elapsed } }
         val journey = { (flight.elapsed - began).coerceAtLeast(0f) }
+        // each stretch of the journey has its pictures made ready shortly before it
+        LaunchedEffect(art, fullBleed) {
+            while (fullBleed) {
+                art.tend(journey(), flight.elapsed)
+                delay(TEND_MILLIS)
+            }
+        }
         val owlX = boardWidth * OWL_X
         val panel = Path().apply {
             addRoundRect(RoundRect(0f, 0f, boardWidth, boardHeight, CornerRadius(radius)))
@@ -304,6 +314,9 @@ private const val OWL_ART_CENTRE_Y = 0.5f
 /** How much clear sky the stars leave over the land and sea, and round the moon's middle. */
 private const val STARS_OFF_LAND = 45f
 private const val MOON_CLEAR = 52f
+
+/** How often the journey's pictures are seen to. */
+private const val TEND_MILLIS = 1000L
 
 private const val SUN_X = 156f
 private const val SUN_SIZE = 44f

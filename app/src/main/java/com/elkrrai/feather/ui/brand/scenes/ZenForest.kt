@@ -21,8 +21,9 @@ import kotlin.random.Random
  * began, as for the meadow (see [drawLand]), and as there everything comes in over the right edge and leaves over the left.
  */
 
-/** When the forest comes in over the right edge. */
+/** When the forest comes in over the right edge, and by when it has all gone by. */
 private const val FOREST_ENTERS = 36f
+private const val FOREST_GONE = 85f
 
 /** Units for one pixel of the forest's drawings and of the far treeline's. */
 private const val FOREST_UNITS = 0.33f
@@ -85,7 +86,7 @@ internal fun DrawScope.addForest(
     val late = LAND_ENTERS + 36f * (FOREST_ENTERS - LAND_ENTERS) / speed - FOREST_ENTERS
     val now = u - late
     val since = now - FOREST_ENTERS
-    if (since < 0f) return
+    if (since < 0f || now > FOREST_GONE) return
 
     val leftEdge = 200f - edge
     val wide = art.forest.width * FOREST_UNITS

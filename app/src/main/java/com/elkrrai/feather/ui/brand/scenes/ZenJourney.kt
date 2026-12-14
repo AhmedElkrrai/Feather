@@ -1,7 +1,5 @@
 package com.elkrrai.feather.ui.brand.scenes
 
-import androidx.annotation.DrawableRes
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -16,9 +14,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntSize
-import com.elkrrai.feather.R
 import com.elkrrai.feather.ui.brand.smoothStep
 import kotlin.math.min
 import kotlin.math.sin
@@ -34,7 +30,7 @@ import kotlin.math.sin
 
 internal const val STAGE_SECONDS = 13f
 // the meadow is left behind for the open sea again, until there are stages to go on to
-private const val JOURNEY_SECONDS = STAGE_SECONDS + LAND_GONE
+internal const val JOURNEY_SECONDS = STAGE_SECONDS + LAND_GONE
 
 /** How much lower the owl flies, in units, while it looks down at something: only a little. */
 private const val OWL_DIP = 19f
@@ -47,145 +43,6 @@ internal fun owlDip(time: Float): Float {
 
 /** The same, in board units. */
 internal fun owlDipUnits(time: Float): Float = OWL_DIP * owlDip(time)
-
-/** The drawings, loaded once. */
-internal class JourneyArt(
-    val sea: List<ImageBitmap>,
-    val mountains: ImageBitmap,
-    val whale: List<ImageBitmap>,
-    val dolphins: List<ImageBitmap>,
-    val rocks: List<ImageBitmap>,
-    val gulls: List<ImageBitmap>,
-    val sailboat: List<ImageBitmap>,
-    val fishingBoat: List<ImageBitmap>,
-    val land: List<ImageBitmap>,
-    val trees: List<ImageBitmap>,
-    val doe: List<ImageBitmap>,
-    val fawn: List<ImageBitmap>,
-    val butterfly: List<ImageBitmap>,
-    val forest: ImageBitmap,
-    val clearing: ImageBitmap,
-    val treeline: ImageBitmap,
-    val stag: List<ImageBitmap>,
-    val squirrel: List<ImageBitmap>,
-    val entry: ImageBitmap,
-    val hills: ImageBitmap,
-    val huts: ImageBitmap,
-    val well: ImageBitmap,
-    val cloths: List<ImageBitmap>,
-    val glows: List<ImageBitmap>,
-    val donkey: List<ImageBitmap>,
-    val hen: List<ImageBitmap>,
-    val mill: ImageBitmap,
-    val market: ImageBitmap,
-    val marketEnd: ImageBitmap,
-    val millGlow: ImageBitmap,
-    val marketGlow: ImageBitmap,
-    val marketEndGlow: ImageBitmap,
-    val wheel: ImageBitmap,
-    val duck: List<ImageBitmap>,
-    val dog: List<ImageBitmap>,
-    val rabbit: List<ImageBitmap>,
-    val sparrow: List<ImageBitmap>,
-)
-
-@Composable
-private fun pictures(@DrawableRes vararg ids: Int): List<ImageBitmap> = ids.map { ImageBitmap.imageResource(it) }
-
-@Composable
-internal fun journeyArt(): JourneyArt = JourneyArt(
-    sea = pictures(
-        R.drawable.zen_sea_1, R.drawable.zen_sea_2, R.drawable.zen_sea_3, R.drawable.zen_sea_4,
-        R.drawable.zen_sea_5, R.drawable.zen_sea_6, R.drawable.zen_sea_7, R.drawable.zen_sea_8,
-    ),
-    mountains = ImageBitmap.imageResource(R.drawable.zen_mountains),
-    whale = pictures(
-        R.drawable.zen_whale_1, R.drawable.zen_whale_2, R.drawable.zen_whale_3, R.drawable.zen_whale_4,
-        R.drawable.zen_whale_5, R.drawable.zen_whale_6, R.drawable.zen_whale_7, R.drawable.zen_whale_8,
-    ),
-    dolphins = pictures(
-        R.drawable.zen_dolphin_1, R.drawable.zen_dolphin_2, R.drawable.zen_dolphin_3,
-        R.drawable.zen_dolphin_4, R.drawable.zen_dolphin_5, R.drawable.zen_dolphin_6,
-    ),
-    rocks = pictures(R.drawable.zen_rock_1, R.drawable.zen_rock_2, R.drawable.zen_rock_3),
-    gulls = pictures(
-        R.drawable.zen_gull_1, R.drawable.zen_gull_2, R.drawable.zen_gull_3, R.drawable.zen_gull_4,
-        R.drawable.zen_gull_5, R.drawable.zen_gull_6, R.drawable.zen_gull_7, R.drawable.zen_gull_8,
-    ),
-    sailboat = pictures(R.drawable.zen_sail_1, R.drawable.zen_sail_2, R.drawable.zen_sail_3, R.drawable.zen_sail_4),
-    fishingBoat = pictures(R.drawable.zen_fish_1, R.drawable.zen_fish_2, R.drawable.zen_fish_3, R.drawable.zen_fish_4),
-    // in the order they go by: the coast, twenty five stretches of meadow, each shown more than once, the far coast
-    land = pictures(
-        R.drawable.zen_land_coast, R.drawable.zen_land_flowers, R.drawable.zen_land_stream,
-        R.drawable.zen_land_boulders, R.drawable.zen_land_plain, R.drawable.zen_land_back, R.drawable.zen_land_leave,
-    ).let { listOf(0, 1, 2, 3, 4, 5, 4, 3, 1, 4, 5, 4, 5, 4, 3, 1, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 6).map(it::get) },
-    forest = ImageBitmap.imageResource(R.drawable.zen_forest),
-    clearing = ImageBitmap.imageResource(R.drawable.zen_clearing),
-    treeline = ImageBitmap.imageResource(R.drawable.zen_treeline),
-    stag = pictures(
-        R.drawable.zen_stag_1, R.drawable.zen_stag_2, R.drawable.zen_stag_3, R.drawable.zen_stag_4,
-        R.drawable.zen_stag_5, R.drawable.zen_stag_6, R.drawable.zen_stag_7, R.drawable.zen_stag_8,
-    ),
-    squirrel = pictures(
-        R.drawable.zen_squirrel_1, R.drawable.zen_squirrel_2, R.drawable.zen_squirrel_3, R.drawable.zen_squirrel_4,
-        R.drawable.zen_squirrel_5, R.drawable.zen_squirrel_6, R.drawable.zen_squirrel_7, R.drawable.zen_squirrel_8,
-    ),
-    entry = ImageBitmap.imageResource(R.drawable.zen_village_entry),
-    hills = ImageBitmap.imageResource(R.drawable.zen_farm_hills),
-    huts = ImageBitmap.imageResource(R.drawable.zen_village_huts),
-    well = ImageBitmap.imageResource(R.drawable.zen_village_well),
-    cloths = pictures(R.drawable.zen_cloth_1, R.drawable.zen_cloth_2, R.drawable.zen_cloth_3, R.drawable.zen_cloth_4),
-    glows = pictures(
-        R.drawable.zen_glow_1, R.drawable.zen_glow_2, R.drawable.zen_glow_3, R.drawable.zen_glow_4, R.drawable.zen_glow_5,
-    ),
-    donkey = pictures(
-        R.drawable.zen_donkey_1, R.drawable.zen_donkey_2, R.drawable.zen_donkey_3, R.drawable.zen_donkey_4,
-        R.drawable.zen_donkey_5, R.drawable.zen_donkey_6, R.drawable.zen_donkey_7, R.drawable.zen_donkey_8,
-    ),
-    hen = pictures(
-        R.drawable.zen_hen_1, R.drawable.zen_hen_2, R.drawable.zen_hen_3, R.drawable.zen_hen_4,
-        R.drawable.zen_hen_5, R.drawable.zen_hen_6, R.drawable.zen_hen_7, R.drawable.zen_hen_8,
-    ),
-    mill = ImageBitmap.imageResource(R.drawable.zen_town_mill),
-    market = ImageBitmap.imageResource(R.drawable.zen_town_market),
-    marketEnd = ImageBitmap.imageResource(R.drawable.zen_town_market_end),
-    millGlow = ImageBitmap.imageResource(R.drawable.zen_glow_mill),
-    marketGlow = ImageBitmap.imageResource(R.drawable.zen_glow_market),
-    marketEndGlow = ImageBitmap.imageResource(R.drawable.zen_glow_market_end),
-    wheel = ImageBitmap.imageResource(R.drawable.zen_mill_wheel),
-    duck = pictures(
-        R.drawable.zen_duck_1, R.drawable.zen_duck_2, R.drawable.zen_duck_3, R.drawable.zen_duck_4,
-        R.drawable.zen_duck_5, R.drawable.zen_duck_6, R.drawable.zen_duck_7, R.drawable.zen_duck_8,
-    ),
-    dog = pictures(
-        R.drawable.zen_dog_1, R.drawable.zen_dog_2, R.drawable.zen_dog_3, R.drawable.zen_dog_4,
-        R.drawable.zen_dog_5, R.drawable.zen_dog_6, R.drawable.zen_dog_7, R.drawable.zen_dog_8,
-    ),
-    // oak, birch, pine, blossom
-    trees = pictures(
-        R.drawable.zen_tree_oak, R.drawable.zen_tree_birch, R.drawable.zen_tree_pine, R.drawable.zen_tree_blossom,
-    ),
-    doe = pictures(
-        R.drawable.zen_doe_1, R.drawable.zen_doe_2, R.drawable.zen_doe_3, R.drawable.zen_doe_4,
-        R.drawable.zen_doe_5, R.drawable.zen_doe_6, R.drawable.zen_doe_7, R.drawable.zen_doe_8,
-    ),
-    fawn = pictures(
-        R.drawable.zen_fawn_1, R.drawable.zen_fawn_2, R.drawable.zen_fawn_3, R.drawable.zen_fawn_4,
-        R.drawable.zen_fawn_5, R.drawable.zen_fawn_6, R.drawable.zen_fawn_7, R.drawable.zen_fawn_8,
-    ),
-    butterfly = pictures(
-        R.drawable.zen_butterfly_1, R.drawable.zen_butterfly_2, R.drawable.zen_butterfly_3, R.drawable.zen_butterfly_4,
-        R.drawable.zen_butterfly_5, R.drawable.zen_butterfly_6, R.drawable.zen_butterfly_7, R.drawable.zen_butterfly_8,
-    ),
-    rabbit = pictures(
-        R.drawable.zen_rabbit_1, R.drawable.zen_rabbit_2, R.drawable.zen_rabbit_3, R.drawable.zen_rabbit_4,
-        R.drawable.zen_rabbit_5, R.drawable.zen_rabbit_6, R.drawable.zen_rabbit_7, R.drawable.zen_rabbit_8,
-    ),
-    sparrow = pictures(
-        R.drawable.zen_sparrow_1, R.drawable.zen_sparrow_2, R.drawable.zen_sparrow_3, R.drawable.zen_sparrow_4,
-        R.drawable.zen_sparrow_5, R.drawable.zen_sparrow_6, R.drawable.zen_sparrow_7, R.drawable.zen_sparrow_8,
-    ),
-)
 
 /** Units for one pixel of the sea drawings. */
 internal const val SEA_UNITS = 4.3f / 5.4f
@@ -294,9 +151,9 @@ internal fun DrawScope.drawJourney(
 
     // off the coast the mountains rise from behind the horizon, as land does to someone sailing toward it, and sink behind it
     // again when the journey turns to the open sea; the water, drawn after them, hides what is still below
-    if (u >= 0f) drawMountains(art.mountains, u, size, boardWidth, horizon, shade)
+    if (u >= 0f && u < MOUNTAINS_GONE) drawMountains(art.mountains, u, size, boardWidth, horizon, shade)
     // behind the sea and the land, as the mountains are
-    if (u >= 0f) drawFarmHills(art.hills, u, size, edge, ::at, shade)
+    drawFarmHills(art, u, size, edge, ::at, shade)
 
     // the sea: each drawing holds, then melts into the next, while the whole of it travels past
     val step = (if (underWay) s else travelling) / SEA_STEP

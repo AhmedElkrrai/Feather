@@ -45,6 +45,13 @@ private const val HILLS_RANGES = 5
 /** How many pixels of a range's end slope down to the ground, and so lie over the next one's. */
 private const val HILLS_SLOPE = 330f
 
+/** The huts', the well's and the way in's width in pixels, known without asking for the drawings. */
+private const val VILLAGE_WIDE = 1493f
+
+/** How long before the huts the way in can show, and by when the whole poor village has gone by. */
+private const val AHEAD_SECONDS = 16f
+private const val VILLAGE_GONE = 132f
+
 /** How much of the first drawing the second lies over. */
 private const val WELL_OVERLAP = 20f
 
@@ -112,12 +119,12 @@ internal fun DrawScope.addVillage(
     val now = u - late
     val since = now - VILLAGE_ENTERS
     // how far ahead of the huts the way in to them starts
-    val ahead = (art.entry.width - ENTRY_OVERLAP) * VILLAGE_UNITS
-    if (since < -ahead / speed) return
+    val ahead = (VILLAGE_WIDE - ENTRY_OVERLAP) * VILLAGE_UNITS
+    if (since < -AHEAD_SECONDS) return
 
     val leftEdge = 200f - edge
     val huts = edge - speed * since
-    val well = huts + art.huts.width * VILLAGE_UNITS - WELL_OVERLAP
+    val well = huts + VILLAGE_WIDE * VILLAGE_UNITS - WELL_OVERLAP
 
     /** Where a pixel of the huts' drawing or the well's falls. */
     fun spot(atWell: Boolean, x: Float, y: Float) =
@@ -135,6 +142,12 @@ internal fun DrawScope.addVillage(
         val place = at(x, down)
         picture(drawing, place.x - feet.x * units * size, place.y - feet.y * units * size, units * size, shade)
     }
+
+    // the lively village follows straight on
+    val on = well + (VILLAGE_WIDE - ENTRY_OVERLAP) * VILLAGE_UNITS
+    addTown(things, art, time, now, on, size, edge, speed, at, shade, night)
+
+    if (now > VILLAGE_GONE) return
 
     things += 70.9f to { band(art.entry, huts - ahead, VILLAGE_FOOT, VILLAGE_UNITS) }
 
@@ -221,8 +234,6 @@ internal fun DrawScope.addVillage(
     }
 
     // the lively village follows straight on
-    val on = well + (art.well.width - ENTRY_OVERLAP) * VILLAGE_UNITS
-    addTown(things, art, time, now, on, size, edge, speed, at, shade, night)
 }
 
 /**
@@ -230,13 +241,15 @@ internal fun DrawScope.addVillage(
  * their slopes lying over one another. They are drawn before the land, which hides their feet, so they stay behind it.
  */
 internal fun DrawScope.drawFarmHills(
-    drawing: ImageBitmap,
+    art: JourneyArt,
     u: Float,
     size: Float,
     edge: Float,
     at: (Float, Float) -> Offset,
     shade: ColorFilter?,
 ) {
+    if (u < HILLS_ENTER) return
+    val drawing = art.hills
     val wide = drawing.width * HILLS_UNITS
     val first = edge - HILLS_PACE * (u - HILLS_ENTER)
 

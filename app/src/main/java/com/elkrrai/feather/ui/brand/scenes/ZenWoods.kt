@@ -62,6 +62,9 @@ private val BUTTERFLIES = listOf(
     Butterfly(96f, 30f), Butterfly(82f, -6f), Butterfly(90f, 40f),
 )
 
+/** By this long after the second stage began, the few trees and their animals have all gone by. */
+private const val WOODS_GONE = 65f
+
 /** The pace over the ground that the stage is timed by; a wider screen passes by faster and is timed to match. */
 private const val TIMED_PACE = 36f
 
@@ -98,7 +101,7 @@ internal fun DrawScope.drawWoods(
     // (how deep, how to draw it), the farthest drawn first
     val things = ArrayList<Pair<Float, () -> Unit>>(TREES.size + BUTTERFLIES.size + 2)
 
-    TREES.forEachIndexed { i, tree ->
+    if (u < WOODS_GONE) TREES.forEachIndexed { i, tree ->
         val x = across(tree)
         val drawing = art.trees[tree.kind]
         val feet = TreeFeet[tree.kind]

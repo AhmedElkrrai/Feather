@@ -18,6 +18,12 @@ import kotlin.math.sin
  * poor village (see [addVillage]) and goes by its times.
  */
 
+/** The drawings' widths in pixels, known without asking for them. */
+private const val MILL_WIDE = 1493f
+private const val MARKET_WIDE = 1258f
+private const val END_WIDE = 308f
+private const val WAY_WIDE = 1493f
+
 /** How much of each drawing lies over the one before it. */
 private const val MARKET_OVERLAP = 120f
 private const val END_OVERLAP = 6f
@@ -59,15 +65,20 @@ internal fun DrawScope.addTown(
     shade: ColorFilter?,
     night: Boolean,
 ) {
+    // nothing of it shows yet
+    if (from >= edge) return
+
     val leftEdge = 200f - edge
     val milled = from
-    val squared = milled + (art.mill.width - MARKET_OVERLAP) * VILLAGE_UNITS
-    val ended = squared + (art.market.width - END_OVERLAP) * VILLAGE_UNITS
-    val out = ended + (art.marketEnd.width - WAY_OUT_OVERLAP) * VILLAGE_UNITS
+    val squared = milled + (MILL_WIDE - MARKET_OVERLAP) * VILLAGE_UNITS
+    val ended = squared + (MARKET_WIDE - END_OVERLAP) * VILLAGE_UNITS
+    val out = ended + (END_WIDE - WAY_OUT_OVERLAP) * VILLAGE_UNITS
+
+    /** Whether a drawing [wide] pixels, standing from [x], shows: only then is it asked for. */
+    fun shows(wide: Float, x: Float) = x < edge && x + wide * VILLAGE_UNITS > leftEdge
 
     /** A drawing standing on the ground from [x], and, at night, its lights, painted half its size. */
     fun band(drawing: ImageBitmap, x: Float, glow: ImageBitmap? = null) {
-        if (x >= edge || x + drawing.width * VILLAGE_UNITS <= leftEdge) return
         val place = at(x, VILLAGE_FOOT)
         picture(drawing, place.x, place.y - drawing.height * VILLAGE_UNITS * size, VILLAGE_UNITS * size, shade)
         if (night && glow != null) {
@@ -87,11 +98,13 @@ internal fun DrawScope.addTown(
 
     // the way back out to the meadow is the way in, turned round
     things += 70.6f to {
-        val middle = out + art.entry.width * VILLAGE_UNITS / 2f
-        scale(scaleX = -1f, scaleY = 1f, pivot = at(middle, VILLAGE_FOOT)) { band(art.entry, out) }
+        if (shows(WAY_WIDE, out)) {
+            val middle = out + WAY_WIDE * VILLAGE_UNITS / 2f
+            scale(scaleX = -1f, scaleY = 1f, pivot = at(middle, VILLAGE_FOOT)) { band(art.entry, out) }
+        }
     }
-    things += 70.7f to { band(art.marketEnd, ended, art.marketEndGlow) }
-    things += 70.8f to { band(art.mill, milled, art.millGlow) }
+    things += 70.7f to { if (shows(END_WIDE, ended)) band(art.marketEnd, ended, art.marketEndGlow) }
+    things += 70.8f to { if (shows(MILL_WIDE, milled)) band(art.mill, milled, art.millGlow) }
 
     // the wheel, turning, the stream taking its foot
     things += 70.82f to {
@@ -120,7 +133,7 @@ internal fun DrawScope.addTown(
                 }
             }
         }
-        DUCKS.forEachIndexed { k, duck ->
+        if (shows(MILL_WIDE, milled)) DUCKS.forEachIndexed { k, duck ->
             val x = milled + (duck.x + 24f * sin(now * 0.5f + k * 2f)) * VILLAGE_UNITS
             val down = low(duck.y + 3f * sin(now * 2.4f + k))
             val beat = (now * 0.45f + k * 0.37f) % 3f
@@ -133,7 +146,7 @@ internal fun DrawScope.addTown(
         }
     }
 
-    things += 70.86f to { band(art.market, squared, art.marketGlow) }
+    things += 70.86f to { if (shows(MARKET_WIDE, squared)) band(art.market, squared, art.marketGlow) }
 
     // the dog sits in the square, looks up, barks, runs along below the owl, then stops and is left behind
     things += 96f to {
@@ -150,6 +163,6 @@ internal fun DrawScope.addTown(
             now < stops + 1.2f -> 4
             else -> 7
         }
-        stand(art.dog[frame], DogFeet, x, 92f, DOG_UNITS)
+        if (x < edge + 30f && x > leftEdge - 30f) stand(art.dog[frame], DogFeet, x, 92f, DOG_UNITS)
     }
 }

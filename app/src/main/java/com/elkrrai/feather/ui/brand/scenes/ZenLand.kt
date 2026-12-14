@@ -27,6 +27,7 @@ internal const val LAND_GONE = LAND_ENTERS + LAND_SECONDS + 0.1f
 
 /** The meadow's drawings have the horizon this many pixels down, and this many below it. */
 private const val LAND_HORIZON = 12f
+private const val LAND_WIDE = 1152f
 private const val LAND_DEPTH = 648f
 
 /** How far each drawing lies over the end of the one before, in pixels; the far coast's sand ends this far across it. */
@@ -71,14 +72,15 @@ internal fun DrawScope.drawLand(
     val halfWidth = boardWidth / (2f * size)
     val edge = 100f + halfWidth
     val units = HORIZON_UP * SEA_UNITS / LAND_DEPTH
-    val wide = art.land[0].width * units
-    val step = (art.land[0].width - LAND_OVERLAP) * units
+    val wide = LAND_WIDE * units
+    val step = (LAND_WIDE - LAND_OVERLAP) * units
     // the last coast is off the far edge when the time is up, however much screen there is to cross
     val speed = (2f * halfWidth + step * (art.land.size - 1) + wide * COAST_ENDS) / LAND_SECONDS
-    art.land.forEachIndexed { index, piece ->
+    // a picture is asked for only while it shows
+    repeat(art.land.size) { index ->
         val left = edge - speed * (u - LAND_ENTERS) + index * step
         if (left < edge && left + wide > 100f - halfWidth) {
-            picture(piece, at(left, 0f).x, horizon - LAND_HORIZON * units * size, units * size, shade)
+            picture(art.land[index], at(left, 0f).x, horizon - LAND_HORIZON * units * size, units * size, shade)
         }
     }
     drawRabbits(art.rabbit, u, size, edge, speed, at, shade)
