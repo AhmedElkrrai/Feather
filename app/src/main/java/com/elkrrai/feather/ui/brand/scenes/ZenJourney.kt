@@ -38,7 +38,7 @@ private const val OWL_DIP = 19f
 /** How far down (0 to 1) the owl is toward its look at the whale, the rabbits or the deer, [time] seconds into the journey. */
 internal fun owlDip(time: Float): Float {
     val s = time % JOURNEY_SECONDS
-    return if (s >= STAGE_SECONDS) landDip(s - STAGE_SECONDS) else smoothStep(7.1f, 8.3f, s) - smoothStep(9.9f, 11.3f, s)
+    return if (s >= STAGE_SECONDS) landDip(s - STAGE_SECONDS) else smoothStep(1.9f, 3.1f, s) - smoothStep(4.7f, 6.1f, s)
 }
 
 /** The same, in board units. */
@@ -226,23 +226,23 @@ private fun DrawScope.drawMountains(
 }
 
 private fun DrawScope.drawDolphins(art: JourneyArt, t: Float, size: Float, at: (Float, Float) -> Offset, shade: ColorFilter?) {
-    if (t < 1.2f || t >= 3.6f) return
-    val drawing = art.dolphins[((t - 1.2f) / 0.4f).toInt().coerceAtMost(art.dolphins.lastIndex)]
-    val sunk = 16.7f * (1f - smoothStep(1.2f, 1.45f, t)) + 25f * smoothStep(3.3f, 3.6f, t)
-    val water = at(132f - (t - 1.2f) * 14f, 77.8f)
+    if (t < 7.6f || t >= 10f) return
+    val drawing = art.dolphins[((t - 7.6f) / 0.4f).toInt().coerceAtMost(art.dolphins.lastIndex)]
+    val sunk = 16.7f * (1f - smoothStep(7.6f, 7.85f, t)) + 25f * smoothStep(9.7f, 10f, t)
+    val water = at(132f - (t - 7.6f) * 14f, 77.8f)
     visitor(drawing, water, foot = 296f, units = 0.3056f * size, sunk = sunk * size, shade = shade)
 }
 
 private fun DrawScope.drawWhale(art: JourneyArt, t: Float, size: Float, at: (Float, Float) -> Offset, shade: ColorFilter?) {
-    if (t < 6.4f || t >= 11.2f) return
-    var into = t - 6.4f
+    if (t < 1.2f || t >= 6f) return
+    var into = t - 1.2f
     var frame = 0
     while (frame < WHALE_SECONDS.lastIndex && into >= WHALE_SECONDS[frame]) {
         into -= WHALE_SECONDS[frame]
         frame++
     }
-    val sunk = 16.7f * (1f - smoothStep(6.4f, 6.8f, t)) + 72.2f * smoothStep(10.8f, 11.2f, t)
-    val water = at(128f - (t - 6.4f) * 12f, 83.3f)
+    val sunk = 16.7f * (1f - smoothStep(1.2f, 1.6f, t)) + 72.2f * smoothStep(5.6f, 6f, t)
+    val water = at(128f - (t - 1.2f) * 12f, 83.3f)
     visitor(art.whale[frame], water, foot = 268f, units = 0.5185f * size, sunk = sunk * size, shade = shade)
 }
 
