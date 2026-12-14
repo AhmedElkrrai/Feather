@@ -73,11 +73,14 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
         val hazy = phase == DayPhase.Dawn || phase == DayPhase.Dusk
         // the sun or the moon sits up in the corner, and lower at the edges of the day
         // over a whole screen they stand higher, leaving the lower sky to the land and sea
-        val skyBodyY = (if (hazy) 0.34f else 0.26f).let { if (fullBleed) it - ZEN_LIFT else it } * boardHeight
+        val skyBodyY = ((if (hazy) 0.34f else 0.26f) * boardHeight).let {
+            // kept clear of the top edge where the screen is wide and short
+            if (fullBleed) (it - ZEN_SUN_LIFT * boardHeight).coerceAtLeast(SUN_SIZE * 0.7f) else it
+        }
         // clouds are white against a sunlit sky and a dim blue-grey against the night one
         val cloudColor = if (night) Color(0xFF3B5668) else Color.White.copy(alpha = 0.96f)
         val flight = rememberFlight(moving)
-        val restY = (if (fullBleed) REST_HEIGHT - ZEN_LIFT else REST_HEIGHT) * boardHeight
+        val restY = (if (fullBleed) REST_HEIGHT - ZEN_OWL_LIFT else REST_HEIGHT) * boardHeight
         val cloudSpan = boardWidth + 2f * CLOUD_MARGIN
 
         val panel = Path().apply {
@@ -86,7 +89,7 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
         Layer {
             clipPath(panel) {
                 drawRect(Brush.verticalGradient(listOf(skyTop, skyBottom), startY = 0f, endY = boardHeight))
-                if (night) drawMoon(p, Offset(146f * wideness, skyBodyY - 14f), 28f)
+                if (night) drawMoon(p, Offset(146f * wideness, (skyBodyY - 14f).coerceAtLeast(36f)), 28f)
             }
         }
         // the sun turns slowly behind the clouds: the bright one by day and dawn, the dark one at dusk
@@ -327,8 +330,9 @@ private const val FORWARD_REFERENCE = 340f
 /** How far down the sky the owl's middle is, as a share of its height. */
 private const val REST_HEIGHT = 0.48f
 
-/** How much higher, as a share of the height, the owl and the sun stand over a whole screen. */
-private const val ZEN_LIFT = 0.12f
+/** How much higher, as a share of the height, the owl and the sun or moon stand over a whole screen. */
+private const val ZEN_OWL_LIFT = 0.20f
+private const val ZEN_SUN_LIFT = 0.17f
 
 // The owl's picture is boxed 109 board units across; its body is centred a little left of and
 // above the middle of that box.
