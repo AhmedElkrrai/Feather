@@ -13,8 +13,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -58,7 +62,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -68,6 +74,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.elkrrai.feather.R
 import com.elkrrai.feather.domain.habit.HabitKind
@@ -79,6 +86,7 @@ import com.elkrrai.feather.ui.components.ReminderBell
 import com.elkrrai.feather.ui.format.formatDueTime
 import com.elkrrai.feather.ui.rememberHaptics
 import com.elkrrai.feather.ui.rememberReduceMotion
+import com.elkrrai.feather.ui.theme.Dur
 import com.elkrrai.feather.ui.theme.Pebble
 import com.elkrrai.feather.ui.theme.Space
 import com.elkrrai.feather.ui.theme.featherColors
@@ -92,6 +100,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlinx.coroutines.CoroutineStart
 
 /** How long a card is held to finish the day. */
 private const val HOLD_MILLIS = 700
@@ -112,6 +122,8 @@ fun TodayHabitsBlock(
     onChangeLog: (TodayHabit, logId: String, Int) -> Unit,
     onDeleteLog: (TodayHabit, logId: String) -> Unit,
     modifier: Modifier = Modifier,
+    /** A card was swiped away: the habit is not wanted in Today for the rest of the day. */
+    onSkip: (TodayHabit) -> Unit = {},
     /** A day was finished (by holding, by the last tick, or by an amount that reaches the goal): where on the screen the ring is. */
     onCelebrate: (origin: Offset) -> Unit = {},
     today: LocalDate = LocalDate.now(),
@@ -147,14 +159,18 @@ fun TodayHabitsBlock(
         visible.forEachIndexed { index, row ->
             // each row keeps its own hold and bloom when the rows change places
             key(row.id) {
-                HabitTodayRow(
-                    row = row,
-                    showHint = ui.showHoldHint && index == 0,
-                    onFinish = { onFinish(row) },
-                    onToggleStage = { onToggleStage(row, it) },
-                    onPickAmount = { amountFor = row.id },
-                    onCelebrate = onCelebrate,
-                )
+                // a row that is done is leaving by itself; there is nothing to put away
+                SwipeNotToday(enabled = !row.doneToday || row.keepOpen, onSkip = { onSkip(row) }) {
+                    HabitTodayRow(
+                        row = row,
+                        showHint = ui.showHoldHint && index == 0,
+                        onFinish = { onFinish(row) },
+                        onSkip = { onSkip(row) },
+                        onToggleStage = { onToggleStage(row, it) },
+                        onPickAmount = { amountFor = row.id },
+                        onCelebrate = onCelebrate,
+                    )
+                }
                 Spacer(Modifier.height(Space.x2))
             }
         }
@@ -183,6 +199,7 @@ private fun HabitTodayRow(
     row: TodayHabit,
     showHint: Boolean,
     onFinish: () -> Unit,
+    onSkip: () -> Unit,
     onToggleStage: (stageId: String) -> Unit,
     onPickAmount: () -> Unit,
     onCelebrate: (Offset) -> Unit,
@@ -234,6 +251,7 @@ private fun HabitTodayRow(
     // the hold runs in a gesture that outlives recompositions: it must call the latest finish, with the row as it is now
     val finish by rememberUpdatedState(onFinish)
     val markDone = stringResource(R.string.habit_today_mark_done)
+    val notToday = stringResource(R.string.habit_not_today)
     val gesture = if (amountHabit) {
         Modifier.clickable(role = Role.Button, onClick = onPickAmount)
     } else {
@@ -287,7 +305,10 @@ private fun HabitTodayRow(
                 .alpha(if (done) 0.82f else 1f)
                 .semantics {
                     contentDescription = if (amountHabit || done) title else holdDescription
-                    if (!amountHabit && !done) customActions = listOf(CustomAccessibilityAction(markDone) { onFinish(); true })
+                    customActions = buildList {
+                        if (!amountHabit && !done) add(CustomAccessibilityAction(markDone) { onFinish(); true })
+                        if (!done || row.keepOpen) add(CustomAccessibilityAction(notToday) { onSkip(); true })
+                    }
                 }
                 .then(gesture),
         ) {
@@ -400,6 +421,73 @@ private fun HabitTodayRow(
         }
     }
 }
+
+/**
+ * A habit card that can be swiped toward the end of the line to put it away for the day. As with deleting a task, it takes a
+ * deliberate swipe: the card has to be dragged past [SWIPE_SKIP_FRACTION] of its width and let go, however fast the finger moved.
+ */
+@Composable
+private fun SwipeNotToday(enabled: Boolean, onSkip: () -> Unit, content: @Composable () -> Unit) {
+    val offset = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val haptics = rememberHaptics()
+    var widthPx by remember { mutableFloatStateOf(0f) }
+    // the end of the line is to the right, and to the left in a right-to-left language
+    val toEnd = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
+    val skip by rememberUpdatedState(onSkip)
+
+    val progress = if (widthPx > 0f) (abs(offset.value) / (widthPx * SWIPE_SKIP_FRACTION)).coerceIn(0f, 1f) else 0f
+    val armed = progress >= 1f
+    LaunchedEffect(armed) { if (armed) haptics.tick() }
+
+    Box(
+        Modifier
+            .onSizeChanged { widthPx = it.width.toFloat() }
+            .draggable(
+                orientation = Orientation.Horizontal,
+                enabled = enabled,
+                state = rememberDraggableState { delta ->
+                    scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                        offset.snapTo(((offset.value + delta) * toEnd).coerceAtLeast(0f) * toEnd)
+                    }
+                },
+                onDragStopped = {
+                    if (widthPx > 0f && abs(offset.value) >= widthPx * SWIPE_SKIP_FRACTION) {
+                        offset.animateTo(widthPx * toEnd, tween(Dur.Short1))
+                        // it stays off to the side until the row is gone, so the card does not flash back
+                        skip()
+                    } else {
+                        offset.animateTo(0f, tween(Dur.Short2))
+                    }
+                },
+            ),
+    ) {
+        val moved = offset.value != 0f
+        if (moved) {
+            Row(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(20.dp))
+                    .padding(horizontal = 20.dp)
+                    .alpha(0.4f + 0.6f * progress),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.x2),
+            ) {
+                androidx.compose.material3.Icon(painterResource(R.drawable.ic_moon), contentDescription = null, modifier = Modifier.size(20.dp))
+                Text(stringResource(R.string.habit_not_today), style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        // the card is see-through: while it moves it takes the page's own colour with it, so the label stays behind it
+        Box(
+            Modifier
+                .graphicsLayer { translationX = offset.value }
+                .then(if (moved) Modifier.background(MaterialTheme.colorScheme.background, RoundedCornerShape(20.dp)) else Modifier),
+        ) { content() }
+    }
+}
+
+/** How far across the card a swipe must go, as a share of its width, before letting go puts the habit away. */
+private const val SWIPE_SKIP_FRACTION = 0.45f
 
 /** The ring around the leaf: its track says "this can be filled", the arc is the hold, and the leaf blooms when the day is done. */
 @Composable

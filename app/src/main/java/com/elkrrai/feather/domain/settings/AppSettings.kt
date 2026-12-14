@@ -88,6 +88,8 @@ data class AppSettings(
     val habitHoldLearned: Boolean = false,
     /** Keys of the habit reminders already shown (habit|stage|day), so each is shown once; only the last few days are kept. Stays on this phone. */
     val habitRemindersFired: Set<String> = emptySet(),
+    /** The habits put away from Today for one day ("not today"), as habit|day keys; only the last few days are kept. Stays on this phone. */
+    val habitsSkipped: Set<String> = emptySet(),
     /** The day each card was last put away, so it shows once a day. */
     val morningCardDismissedOn: LocalDate? = null,
     val eveningCardDismissedOn: LocalDate? = null,
@@ -194,7 +196,14 @@ interface SettingsRepository : BackupPreferences {
     /** Remembers that the habit reminder with [key] was shown, and forgets the ones of days before [today] minus a few. */
     suspend fun markHabitReminderFired(key: String, today: LocalDate)
 
+    /** Puts the habit away from Today for [date] only, or (with [skipped] false) brings it back. */
+    suspend fun setHabitSkipped(habitId: String, date: LocalDate, skipped: Boolean)
+
     suspend fun setMorningCardDismissedOn(date: LocalDate?)
 
     suspend fun setEveningCardDismissedOn(date: LocalDate?)
 }
+
+/** The habits put away from Today for [date]: they stay off the list and are not reminded of until the next day. */
+fun AppSettings.habitsSkippedOn(date: LocalDate): Set<String> =
+    habitsSkipped.filter { it.substringAfterLast('|') == date.toString() }.map { it.substringBeforeLast('|') }.toSet()

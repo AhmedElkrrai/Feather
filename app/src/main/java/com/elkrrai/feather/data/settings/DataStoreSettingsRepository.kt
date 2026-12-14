@@ -79,6 +79,7 @@ class DataStoreSettingsRepository @Inject constructor(
         val habitHoldHintShown = intPreferencesKey("habit_hold_hint_shown")
         val habitHoldLearned = booleanPreferencesKey("habit_hold_learned")
         val habitRemindersFired = stringSetPreferencesKey("habit_reminders_fired")
+        val habitsSkipped = stringSetPreferencesKey("habits_skipped")
         val morningCardDismissedOn = stringPreferencesKey("morning_card_dismissed_on")
         val eveningCardDismissedOn = stringPreferencesKey("evening_card_dismissed_on")
     }
@@ -140,6 +141,7 @@ class DataStoreSettingsRepository @Inject constructor(
             habitHoldHintShown = prefs[Keys.habitHoldHintShown] ?: defaults.habitHoldHintShown,
             habitHoldLearned = prefs[Keys.habitHoldLearned] ?: defaults.habitHoldLearned,
             habitRemindersFired = prefs[Keys.habitRemindersFired].orEmpty(),
+            habitsSkipped = prefs[Keys.habitsSkipped].orEmpty(),
             morningCardDismissedOn = prefs[Keys.morningCardDismissedOn]?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
             eveningCardDismissedOn = prefs[Keys.eveningCardDismissedOn]?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
             rhythmPausedDays = prefs[Keys.rhythmPausedDays].orEmpty().mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.toSet(),
@@ -321,6 +323,15 @@ class DataStoreSettingsRepository @Inject constructor(
         }
     }
 
+    override suspend fun setHabitSkipped(habitId: String, date: LocalDate, skipped: Boolean) {
+        dataStore.edit { prefs ->
+            val oldest = date.minusDays(3).toString()
+            val kept = prefs[Keys.habitsSkipped].orEmpty().filter { it.substringAfterLast('|') >= oldest }.toSet()
+            val key = "$habitId|$date"
+            prefs[Keys.habitsSkipped] = if (skipped) kept + key else kept - key
+        }
+    }
+
     override suspend fun setMorningCardDismissedOn(date: LocalDate?) {
         dataStore.edit { if (date == null) it.remove(Keys.morningCardDismissedOn) else it[Keys.morningCardDismissedOn] = date.toString() }
     }
@@ -389,6 +400,7 @@ class DataStoreSettingsRepository @Inject constructor(
         private val deviceOnly = listOf<Preferences.Key<*>>(
             Keys.autoBackupEnabled, Keys.backupFolder, Keys.lastBackupAt, Keys.appLock,
             Keys.morningCardDismissedOn, Keys.eveningCardDismissedOn, Keys.habitRemindersFired,
+            Keys.habitsSkipped,
         )
 
         internal fun backedUpNames(): Set<String> =

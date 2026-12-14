@@ -562,6 +562,8 @@
     <string name="habit_own_time">Time of day</string>
     <string name="habit_today_hold_hint">Hold the card to finish today</string>
     <string name="habit_today_hold_tip">Hold to finish</string>
+    <string name="habit_not_today">Not today</string>
+    <string name="habit_skipped_today">%1$s: not today</string>
     <string name="habit_today_done">Done for today</string>
     <string name="habit_today_finished">%1$s done for today</string>
     <string name="habit_today_mark_done">Mark done for today</string>

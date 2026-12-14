@@ -638,6 +638,8 @@
     <string name="habit_own_time">وقت اليوم</string>
     <string name="habit_today_hold_hint">اضغط مطولًا على البطاقة لإنهاء عادة اليوم</string>
     <string name="habit_today_hold_tip">اضغط مطولًا للإنهاء</string>
+    <string name="habit_not_today">ليس اليوم</string>
+    <string name="habit_skipped_today">%1$s: ليس اليوم</string>
     <string name="habit_today_done">تمّت لليوم</string>
     <string name="habit_today_finished">تمّت «%1$s» لليوم</string>
     <string name="habit_today_mark_done">أنهِ عادة اليوم</string>

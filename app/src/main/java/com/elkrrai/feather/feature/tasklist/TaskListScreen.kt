@@ -353,6 +353,20 @@ fun TaskListScreen(
                         onAddLog = todayHabits::addLog,
                         onChangeLog = todayHabits::changeLog,
                         onDeleteLog = todayHabits::deleteLog,
+                        onSkip = { row ->
+                            todayHabits.skipToday(row) { undo ->
+                                coroutineScope.launch {
+                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                    val result = snackbarHostState.showFeather(
+                                        kind = SnackKind.NotToday,
+                                        message = resources.getString(R.string.habit_skipped_today, row.name),
+                                        actionLabel = undoLabel,
+                                        duration = SnackbarDuration.Long,
+                                    )
+                                    if (result == SnackbarResult.ActionPerformed) undo()
+                                }
+                            }
+                        },
                         onCelebrate = { origin ->
                             confetti.celebrate(origin, 1f)
                             celebration++

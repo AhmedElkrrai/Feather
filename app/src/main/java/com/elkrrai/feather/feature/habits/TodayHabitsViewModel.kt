@@ -10,6 +10,7 @@ import com.elkrrai.feather.domain.habit.todayHabits
 import com.elkrrai.feather.domain.habit.weekStartOf
 import com.elkrrai.feather.domain.repository.HabitRepository
 import com.elkrrai.feather.domain.settings.SettingsRepository
+import com.elkrrai.feather.domain.settings.habitsSkippedOn
 import com.elkrrai.feather.domain.time.FIRST_DAY_OF_WEEK
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
@@ -63,7 +64,9 @@ class TodayHabitsViewModel @Inject constructor(
         if (!saved.habitsInToday) return@combine TodayHabitsUi()
         val day = at.toLocalDate()
         val weekStart = weekStartOf(day, FIRST_DAY_OF_WEEK)
-        val rows = todayHabits(all, day, at.toLocalTime(), weekStart)
+        // one put away for the day is gone from the list, and the chick does not wait for it
+        val skipped = saved.habitsSkippedOn(day)
+        val rows = todayHabits(all, day, at.toLocalTime(), weekStart).filterNot { it.id in skipped }
         if (hintForThisVisit == null && rows.isNotEmpty()) {
             hintForThisVisit = !saved.habitHoldLearned && saved.habitHoldHintShown < HOLD_HINT_TIMES
             if (hintForThisVisit == true) viewModelScope.launch { settings.setHabitHoldHintShown(saved.habitHoldHintShown + 1) }
@@ -92,6 +95,15 @@ class TodayHabitsViewModel @Inject constructor(
                 onDone { viewModelScope.launch { habits.setAmount(row.id, day, before) } }
             }
             settings.setHabitHoldLearned(true)
+        }
+    }
+
+    /** Puts [row] away from Today until tomorrow; nothing is ticked. [onDone] gets what brings it back, for an Undo. */
+    fun skipToday(row: TodayHabit, onDone: (undo: () -> Unit) -> Unit) {
+        viewModelScope.launch {
+            val day = today()
+            settings.setHabitSkipped(row.id, day, true)
+            onDone { viewModelScope.launch { settings.setHabitSkipped(row.id, day, false) } }
         }
     }
 

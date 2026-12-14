@@ -46,6 +46,8 @@ enum class SnackKind(@DrawableRes val icon: Int, val warm: Boolean = false, val 
     /** A habit finished by holding its card: that already celebrated, so the message is smaller. */
     Habit(R.drawable.ic_feather, compact = true),
     Cloud(R.drawable.ic_cloud_upload),
+    /** A habit put away from Today until tomorrow. */
+    NotToday(R.drawable.ic_moon),
     Alert(R.drawable.ic_alert, warm = true),
     /** A habit was paused: always shown, as it carries the Undo. */
     Paused(R.drawable.ic_pause),

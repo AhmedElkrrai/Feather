@@ -20,6 +20,7 @@ import com.elkrrai.feather.domain.repository.ReminderRepository
 import com.elkrrai.feather.domain.repository.TaskRepository
 import com.elkrrai.feather.domain.settings.AppSettings
 import com.elkrrai.feather.domain.settings.SettingsRepository
+import com.elkrrai.feather.domain.settings.habitsSkippedOn
 import com.elkrrai.feather.domain.view.TaskScope
 import com.elkrrai.feather.domain.view.openCountIn
 import com.elkrrai.feather.domain.time.FIRST_DAY_OF_WEEK
@@ -67,19 +68,22 @@ class AlarmReminderScheduler @Inject constructor(
         // Habits ride on the same alarm: it is armed for whichever comes first, a task's reminder or a habit's.
         val habitStates = habits.observeHabits().first()
         val habitPlan = planHabitReminders(habitStates, now, zone, appSettings.habitRemindersFired)
-        showDueHabits(habitPlan.due, LocalDate.now(clock.withZone(zone)))
+        // one put away from Today is not reminded of until the next day
+        val today = LocalDate.now(clock.withZone(zone))
+        val skipped = appSettings.habitsSkippedOn(today)
+        showDueHabits(habitPlan.due, today, skipped)
         armAlarm(listOfNotNull(plan.next, habitPlan.next).minOrNull())
         armSummaryAlarm(appSettings, now)
 
         // Notifications of tasks that were finished or deleted in the meantime go away.
         notifier.cancelStale(active.filter { !it.isCompleted }.map { it.id }.toSet())
-        notifier.cancelStaleHabits(waitingHabits(habitStates, now, zone))
+        notifier.cancelStaleHabits(waitingHabits(habitStates, now, zone) - skipped)
     }
 
     /** One notification for each habit, even if several of its stages are due together: the latest is the one shown. */
-    private suspend fun showDueHabits(due: List<PendingHabitReminder>, today: LocalDate) {
+    private suspend fun showDueHabits(due: List<PendingHabitReminder>, today: LocalDate, skipped: Set<String>) {
         for ((_, group) in due.groupBy { it.habit.id }) {
-            notifier.showHabit(group.maxBy { it.trigger })
+            if (group.first().habit.id !in skipped) notifier.showHabit(group.maxBy { it.trigger })
             group.forEach { settings.markHabitReminderFired(it.key, today) }
         }
     }
