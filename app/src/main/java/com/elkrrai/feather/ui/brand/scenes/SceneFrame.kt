@@ -18,6 +18,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
@@ -120,6 +121,9 @@ internal fun SceneFrame(
             .size(width = size, height = height)
             .graphicsLayer {
                 alpha = entrance.value
+                // fade each drawing rather than the frame as a whole: a fading frame is clipped to its own size,
+                // and the goal tree is drawn wider than that, so its sides would appear only when the fade ends
+                compositingStrategy = CompositingStrategy.ModulateAlpha
                 translationY = (1f - entrance.value) * ENTRANCE_RISE.toPx()
             }
             .clearAndSetSemantics { },
