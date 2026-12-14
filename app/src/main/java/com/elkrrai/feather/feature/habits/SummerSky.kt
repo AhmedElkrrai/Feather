@@ -253,13 +253,20 @@ internal fun SpringBackdrop(sky: SpringSky, modifier: Modifier = Modifier) {
 
 /** What is behind the tree: the rainbow and the one big sun shaft by day, the shooting star by night. */
 @Composable
-internal fun SummerBackdrop(sky: SummerSky, seed: Int, lightPage: Boolean, modifier: Modifier = Modifier) {
+internal fun SummerBackdrop(
+    sky: SummerSky,
+    seed: Int,
+    lightPage: Boolean,
+    modifier: Modifier = Modifier,
+    /** Where the page's sun is, down from the top of this picture (above it, so less than 0); null when the page draws no sun. */
+    sunY: (() -> Float)? = null,
+) {
     Canvas(modifier.graphicsLayer()) {
         val p = sky.phase.value
         if (!sky.night) {
             val rain = envelope(sky.shower.value, SHOWER_MILLIS.toFloat(), SHOWER_RISE, SHOWER_HOLD, SHOWER_FALL)
             drawRainbow(envelope(sky.rainbow.value, RAINBOW_MILLIS.toFloat(), RAINBOW_RISE, RAINBOW_HOLD, RAINBOW_FALL))
-            drawShaft(p, rain, lightPage, sky.hour)
+            drawShaft(p, rain, lightPage, sky.hour, sunY?.invoke())
         } else if (!lightPage) {
             // white would not show on a light page
             drawShootingStar(sky.starSeed, sky.star.value)
@@ -319,9 +326,10 @@ private fun DrawScope.drawRainbow(level: Float) {
 /**
  * One big soft shaft of sun, a wide faint layer round a brighter core, breathing slowly, dimmer in rain. It follows the sun:
  * in the morning (from 5) it comes from the top right and leans down to the left, at midday it comes straight down from the
- * top, and toward the evening (to 20) it comes from the top left and leans down to the right.
+ * top, and toward the evening (to 20) it comes from the top left and leans down to the right. Where the page draws its sun
+ * ([sunY]), the shaft starts at the sun, as narrow as it, and fades on its way down.
  */
-private fun DrawScope.drawShaft(p: Float, rain: Float, lightPage: Boolean, hour: Float) {
+private fun DrawScope.drawShaft(p: Float, rain: Float, lightPage: Boolean, hour: Float, sunY: Float?) {
     val strength = (if (lightPage) 0.22f else 0.17f) * (1f - 0.4f * rain) * (0.8f + 0.2f * sin(TAU * 3f * p))
     val color = if (lightPage) ShaftLight else ShaftDark
     val sx = size.width / 200f
@@ -336,6 +344,26 @@ private fun DrawScope.drawShaft(p: Float, rain: Float, lightPage: Boolean, hour:
         lineTo((bottom + bottomHalf) * sx, 285f * sy)
         lineTo((bottom - bottomHalf) * sx, 285f * sy)
         close()
+    }
+    if (sunY != null) {
+        // not yet known on the first frame
+        if (sunY.isNaN()) return
+        val sunX = sunAcross(hour) * size.width
+        fun cone(sunHalf: Float, groundHalf: Float) = Path().apply {
+            moveTo(sunX - sunHalf * sx, sunY)
+            lineTo(sunX + sunHalf * sx, sunY)
+            lineTo((bottom + groundHalf) * sx, 285f * sy)
+            lineTo((bottom - groundHalf) * sx, 285f * sy)
+            close()
+        }
+        fun fading(alpha: Float) = Brush.verticalGradient(
+            listOf(color.copy(alpha = alpha * 1.6f), color.copy(alpha = alpha * 0.35f)),
+            startY = sunY,
+            endY = 285f * sy,
+        )
+        drawPath(cone(22f, 85f), fading(strength * 0.55f))
+        drawPath(cone(15f, 52f), fading(strength))
+        return
     }
     drawPath(shaft(74f, 85f), color.copy(alpha = strength * 0.55f))
     drawPath(shaft(49f, 52f), color.copy(alpha = strength))

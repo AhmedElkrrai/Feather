@@ -25,6 +25,18 @@ import kotlinx.coroutines.delay
 /** The colours of the tree page's sky by day: its top, down by the ground, and the ground itself. */
 internal data class DaySkyColors(val top: Color, val bottom: Color, val ground: Color, val hour: Float)
 
+/** How far down the page the sun stands, as a share of the page's height. */
+internal const val SUN_DOWN = 100f / 540f
+
+/** How far across the sun stands, as a share of the width: to the right in the morning, overhead at midday, left toward evening. */
+internal fun sunAcross(hour: Float): Float {
+    val lean = ((hour - 5f) / 15f).coerceIn(0f, 1f) * 2f - 1f
+    return (100f - 70f * lean) / 200f
+}
+
+private val SunPale = Color(0xFFF4E3B4)
+private val SunGlow = Color(0xFFFFF0BD)
+
 /** Writing on the pale ground of a day sky. */
 internal val DayGroundInk = Color(0xFF14303D)
 
@@ -61,8 +73,8 @@ internal fun rememberDaySky(lightPage: Boolean): DaySkyColors? {
 }
 
 /**
- * The whole page by day: the sky, a small sun that stands where the summer's shaft of light comes from (right in the morning,
- * overhead at midday, left toward evening), two faint clouds, and the ground. [groundY] is the growing tree's ground line and
+ * The whole page by day: the sky, a big soft sun (the summer's shaft of light comes from it, see [sunAcross]), two faint
+ * clouds, and the ground. [groundY] is the growing tree's ground line and
  * [farY] that of the farthest finished tree behind it, both in this picture's pixels; not a number before the tree is placed,
  * and [farY] also when there is no finished tree. The ground is one piece from the farthest tree down, so no tree stands apart.
  */
@@ -74,8 +86,16 @@ internal fun DaySkyBackground(sky: DaySkyColors, groundY: () -> Float, farY: () 
         val v = size.height / 540f
         drawRect(Brush.verticalGradient(listOf(sky.top, sky.bottom)))
 
-        val lean = ((sky.hour - 5f) / 15f).coerceIn(0f, 1f) * 2f - 1f
-        drawCircle(Color(0xFFF4E3B4), radius = 14f * u, center = Offset((100f - 70f * lean) / 200f * size.width, 92f * v))
+        val sun = Offset(sunAcross(sky.hour) * size.width, SUN_DOWN * size.height)
+        val glow = Brush.radialGradient(
+            0f to SunGlow.copy(alpha = 0.55f),
+            0.45f to SunGlow.copy(alpha = 0.45f),
+            1f to SunGlow.copy(alpha = 0f),
+            center = sun,
+            radius = 80f * u,
+        )
+        drawCircle(glow, radius = 80f * u, center = sun)
+        drawCircle(SunPale, radius = 36f * u, center = sun)
 
         val cloud = Color.White.copy(alpha = 0.2f)
         fun puff(x: Float, y: Float, rx: Float, ry: Float) =
