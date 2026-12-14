@@ -395,7 +395,7 @@ private fun DrawScope.drawRain(drops: List<Drop>, seconds: Float, level: Float, 
 }
 
 /** A four-ray sparkle, 1 from its middle to a tip: thin rays that curve in toward the middle. */
-private val UnitSparkle: Path = Path().apply {
+internal val UnitSparkle: Path = Path().apply {
     moveTo(0f, -1f)
     quadraticTo(0.07f, -0.07f, 1f, 0f)
     quadraticTo(0.07f, 0.07f, 0f, 1f)
