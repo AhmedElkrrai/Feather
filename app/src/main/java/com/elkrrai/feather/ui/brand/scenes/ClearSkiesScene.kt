@@ -94,10 +94,12 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
                 drawRect(Brush.verticalGradient(listOf(skyTop, skyBottom), startY = 0f, endY = boardHeight))
                 if (night) {
                     val moon = Offset(146f * wideness, (skyBodyY - 14f).coerceAtLeast(36f))
-                    // in the upper sky only; a panel too short to have much sky over its sea goes by its own height
+                    // all over the sky, stopping short of the land and sea; a panel too short to have much sky over
+                    // its sea goes by its own height
                     val horizon = boardHeight - HORIZON_UP * SEA_UNITS
                     val sky = if (horizon > 40f) horizon else boardHeight
-                    drawNightStars(boardWidth, sky * STARS_DOWN, flight.elapsed, moon, MOON_CLEAR)
+                    val starry = (sky - STARS_OFF_LAND).coerceAtLeast(sky * 0.6f)
+                    drawNightStars(boardWidth, starry, flight.elapsed, moon, MOON_CLEAR)
                     // and more of them in the middle of the sky
                     drawNightStars(
                         boardWidth * 0.8f, sky * 0.34f, flight.elapsed, moon, MOON_CLEAR,
@@ -299,8 +301,8 @@ private const val OWL_SIDE = 87f
 private const val OWL_ART_CENTRE_X = 0.44f
 private const val OWL_ART_CENTRE_Y = 0.5f
 
-/** How far down the sky the stars come, and how much room round the moon's middle they leave it. */
-private const val STARS_DOWN = 0.6f
+/** How much clear sky the stars leave over the land and sea, and round the moon's middle. */
+private const val STARS_OFF_LAND = 45f
 private const val MOON_CLEAR = 52f
 
 private const val SUN_X = 156f
