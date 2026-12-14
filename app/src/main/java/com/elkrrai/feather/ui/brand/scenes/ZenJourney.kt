@@ -25,9 +25,10 @@ import kotlin.math.sin
 
 /*
  * The land and sea the owl flies over in Zen mode: a journey in stages, each [STAGE_SECONDS] long, that starts again when it
- * ends. So far it has four: the open sea, where dolphins leap and a whale surfaces; the sea off the coast, where
+ * ends. So far it has five: the open sea, where dolphins leap and a whale surfaces; the sea off the coast, where
  * mountains come into sight, gulls sit on rocks and small boats sail by; the meadow (see [drawLand]); and
- * the meadow with a few trees (see [drawWoods]). Everything is measured on a board 200 units wide, from the middle and from the
+ * the meadow with a few trees (see [drawWoods]); and a forest
+ * (see [addForest]). Everything is measured on a board 200 units wide, from the middle and from the
  * horizon, so it stands the same on a wider screen and shrinks together on a short one.
  */
 
@@ -62,6 +63,11 @@ internal class JourneyArt(
     val doe: List<ImageBitmap>,
     val fawn: List<ImageBitmap>,
     val butterfly: List<ImageBitmap>,
+    val forest: ImageBitmap,
+    val clearing: ImageBitmap,
+    val treeline: ImageBitmap,
+    val stag: List<ImageBitmap>,
+    val squirrel: List<ImageBitmap>,
     val rabbit: List<ImageBitmap>,
     val sparrow: List<ImageBitmap>,
 )
@@ -91,10 +97,21 @@ internal fun journeyArt(): JourneyArt = JourneyArt(
     ),
     sailboat = pictures(R.drawable.zen_sail_1, R.drawable.zen_sail_2, R.drawable.zen_sail_3, R.drawable.zen_sail_4),
     fishingBoat = pictures(R.drawable.zen_fish_1, R.drawable.zen_fish_2, R.drawable.zen_fish_3, R.drawable.zen_fish_4),
-    // in the order they go by: the coast, five stretches of meadow, the far coast
+    // in the order they go by: the coast, eight stretches of meadow, some of them twice, the far coast
     land = pictures(
         R.drawable.zen_land_coast, R.drawable.zen_land_flowers, R.drawable.zen_land_stream,
         R.drawable.zen_land_boulders, R.drawable.zen_land_plain, R.drawable.zen_land_back, R.drawable.zen_land_leave,
+    ).let { listOf(it[0], it[1], it[2], it[3], it[4], it[5], it[4], it[3], it[1], it[6]) },
+    forest = ImageBitmap.imageResource(R.drawable.zen_forest),
+    clearing = ImageBitmap.imageResource(R.drawable.zen_clearing),
+    treeline = ImageBitmap.imageResource(R.drawable.zen_treeline),
+    stag = pictures(
+        R.drawable.zen_stag_1, R.drawable.zen_stag_2, R.drawable.zen_stag_3, R.drawable.zen_stag_4,
+        R.drawable.zen_stag_5, R.drawable.zen_stag_6, R.drawable.zen_stag_7, R.drawable.zen_stag_8,
+    ),
+    squirrel = pictures(
+        R.drawable.zen_squirrel_1, R.drawable.zen_squirrel_2, R.drawable.zen_squirrel_3, R.drawable.zen_squirrel_4,
+        R.drawable.zen_squirrel_5, R.drawable.zen_squirrel_6, R.drawable.zen_squirrel_7, R.drawable.zen_squirrel_8,
     ),
     // oak, birch, pine, blossom
     trees = pictures(

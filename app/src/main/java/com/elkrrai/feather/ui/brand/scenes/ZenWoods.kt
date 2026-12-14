@@ -40,7 +40,7 @@ private const val DEER_TREE = 2
 private const val BUTTERFLY_TREE = 5
 
 /** Where the foot of each tree is in its drawing: oak, birch, pine, blossom. */
-private val TreeFeet = listOf(Offset(315f, 953f), Offset(274f, 960f), Offset(238f, 973f), Offset(312f, 954f))
+internal val TreeFeet = listOf(Offset(315f, 953f), Offset(274f, 960f), Offset(238f, 973f), Offset(312f, 954f))
 
 /** Units for one pixel of a tree standing at the very front; farther ones are smaller. */
 private const val TREE_UNITS = 0.18f / 0.8f
@@ -66,7 +66,7 @@ private val BUTTERFLIES = listOf(
 private const val TIMED_PACE = 36f
 
 /**
- * The trees, the deer and the butterflies [u] seconds after the second stage began, the land going by at [speed]; [time]
+ * The trees, the deer, the butterflies and the forest after them [u] seconds after the second stage began, the land going by at [speed]; [time]
  * sways the trees. [edge] is the right edge of the screen in the 200 unit board's terms.
  */
 internal fun DrawScope.drawWoods(
@@ -160,6 +160,8 @@ internal fun DrawScope.drawWoods(
             things += butterfly.deep to { stand(art.butterfly[frame + 4 * (k % 2)], ButterflyPlace, x, down, BUTTERFLY_UNITS) }
         }
     }
+
+    addForest(things, art, time, u, size, edge, speed, horizon, at, shade, night = shade != null)
 
     things.sortBy { it.first }
     things.forEach { it.second() }
