@@ -155,11 +155,17 @@ internal fun HabitTreeContent(
     // by day, in the dark theme, the whole page is a sky with the ground under the tree
     val day = rememberDaySky(lightPage = scheme.background.luminance() > 0.5f)
     var pageTop by remember { mutableFloatStateOf(0f) }
+    var pageHeight by remember { mutableFloatStateOf(0f) }
     var treeTop by remember { mutableFloatStateOf(Float.NaN) }
     var treeHeight by remember { mutableFloatStateOf(0f) }
     // where the farthest finished tree stands, as a share of the picture's height
     var farLine by remember { mutableFloatStateOf(Float.NaN) }
-    Box(modifier.fillMaxSize().onGloballyPositioned { pageTop = it.positionInRoot().y }) {
+    Box(
+        modifier.fillMaxSize().onGloballyPositioned {
+            pageTop = it.positionInRoot().y
+            pageHeight = it.size.height.toFloat()
+        },
+    ) {
         if (day != null) {
             DaySkyBackground(
                 day,
@@ -217,10 +223,16 @@ internal fun HabitTreeContent(
                     // the ground of the sky lies at the tree's own ground line, near the foot of its picture
                     modifier = Modifier.fillMaxWidth().weight(1f).onGloballyPositioned {
                         treeTop = it.positionInRoot().y
-                    treeHeight = it.size.height.toFloat()
+                        treeHeight = it.size.height.toFloat()
                     },
                     asleep = asleep,
                     day = day,
+                    // the sun is the page's, above the tree's own picture
+                    sunY = if (day != null) {
+                        { pageHeight * SUN_DOWN - (treeTop - pageTop) }
+                    } else {
+                        null
+                    },
                 )
                 // Just "3 weeks met": that each week met grows the tree is seen by watching it grow. Two moments still get a line,
                 // as the tree cannot show them: the empty seed, and the full tree (a new one sprouts beside it).
@@ -298,6 +310,7 @@ private fun Tree(
     modifier: Modifier = Modifier,
     asleep: Boolean = false,
     day: DaySkyColors? = null,
+    sunY: (() -> Float)? = null,
 ) {
     val snow = rememberSnow()
     val season = rememberSeason()
@@ -363,7 +376,7 @@ private fun Tree(
             moving = !asleep,
             modifier = Modifier.fillMaxSize(),
         )
-        if (summer && !asleep) SummerBackdrop(summerSky, habitSeed, lightPage, Modifier.fillMaxSize())
+        if (summer && !asleep) SummerBackdrop(summerSky, habitSeed, lightPage, Modifier.fillMaxSize(), sunY)
         if (spring && !asleep && !night) SpringBackdrop(springSky, Modifier.fillMaxSize())
         Box(
             Modifier
