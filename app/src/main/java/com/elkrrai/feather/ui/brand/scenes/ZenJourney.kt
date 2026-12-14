@@ -25,25 +25,26 @@ import kotlin.math.sin
 
 /*
  * The land and sea the owl flies over in Zen mode: a journey in stages, each [STAGE_SECONDS] long, that starts again when it
- * ends. So far it has two: the open sea, where dolphins leap and a whale surfaces, and the sea off the coast, where
- * mountains come into sight, gulls sit on rocks and small boats rock farther out. Everything is measured on a board 200 units wide, from the middle and from the
+ * ends. So far it has three: the open sea, where dolphins leap and a whale surfaces; the sea off the coast, where
+ * mountains come into sight, gulls sit on rocks and small boats sail by; and the meadow (see [drawLand]). Everything is measured on a board 200 units wide, from the middle and from the
  * horizon, so it stands the same on a wider screen and shrinks together on a short one.
  */
 
 internal const val STAGE_SECONDS = 13f
-private const val JOURNEY_SECONDS = 2 * STAGE_SECONDS
+// the meadow is left behind for the open sea again, until there are stages to go on to
+private const val JOURNEY_SECONDS = STAGE_SECONDS + LAND_GONE
 
-/** How much lower the owl flies, in units, while it looks down at the whale: only a little. */
+/** How much lower the owl flies, in units, while it looks down at something: only a little. */
 private const val OWL_DIP = 19f
 
-/** How far down (0 to 1) the owl is toward its look at the whale, [time] seconds into the journey. */
-internal fun whaleDip(time: Float): Float {
+/** How far down (0 to 1) the owl is toward its look at the whale or the rabbits, [time] seconds into the journey. */
+internal fun owlDip(time: Float): Float {
     val s = time % JOURNEY_SECONDS
-    return if (s >= STAGE_SECONDS) 0f else smoothStep(7.1f, 8.3f, s) - smoothStep(9.9f, 11.3f, s)
+    return if (s >= STAGE_SECONDS) rabbitDip(s - STAGE_SECONDS) else smoothStep(7.1f, 8.3f, s) - smoothStep(9.9f, 11.3f, s)
 }
 
 /** The same, in board units. */
-internal fun whaleDipUnits(time: Float): Float = OWL_DIP * whaleDip(time)
+internal fun owlDipUnits(time: Float): Float = OWL_DIP * owlDip(time)
 
 /** The drawings, loaded once. */
 internal class JourneyArt(
@@ -55,6 +56,9 @@ internal class JourneyArt(
     val gulls: List<ImageBitmap>,
     val sailboat: List<ImageBitmap>,
     val fishingBoat: List<ImageBitmap>,
+    val land: List<ImageBitmap>,
+    val rabbit: List<ImageBitmap>,
+    val sparrow: List<ImageBitmap>,
 )
 
 @Composable
@@ -82,17 +86,30 @@ internal fun journeyArt(): JourneyArt = JourneyArt(
     ),
     sailboat = pictures(R.drawable.zen_sail_1, R.drawable.zen_sail_2, R.drawable.zen_sail_3, R.drawable.zen_sail_4),
     fishingBoat = pictures(R.drawable.zen_fish_1, R.drawable.zen_fish_2, R.drawable.zen_fish_3, R.drawable.zen_fish_4),
+    // in the order they go by: the coast, three stretches of meadow, the far coast
+    land = pictures(
+        R.drawable.zen_land_coast, R.drawable.zen_land_flowers, R.drawable.zen_land_stream,
+        R.drawable.zen_land_boulders, R.drawable.zen_land_leave,
+    ),
+    rabbit = pictures(
+        R.drawable.zen_rabbit_1, R.drawable.zen_rabbit_2, R.drawable.zen_rabbit_3, R.drawable.zen_rabbit_4,
+        R.drawable.zen_rabbit_5, R.drawable.zen_rabbit_6, R.drawable.zen_rabbit_7, R.drawable.zen_rabbit_8,
+    ),
+    sparrow = pictures(
+        R.drawable.zen_sparrow_1, R.drawable.zen_sparrow_2, R.drawable.zen_sparrow_3, R.drawable.zen_sparrow_4,
+        R.drawable.zen_sparrow_5, R.drawable.zen_sparrow_6, R.drawable.zen_sparrow_7, R.drawable.zen_sparrow_8,
+    ),
 )
 
 /** Units for one pixel of the sea drawings. */
-private const val SEA_UNITS = 4.3f / 5.4f
+internal const val SEA_UNITS = 4.3f / 5.4f
 
 /** How wide the range is drawn on the 200 unit board, and how many units a second it drifts. */
 private const val MOUNTAINS_WIDE = 255f
-private const val MOUNTAINS_SPEED = 3.9f
+private const val MOUNTAINS_SPEED = 1.2f
 
 /** The sea's horizon is this many of its drawing's pixels above its foot. */
-private const val HORIZON_UP = 158f
+internal const val HORIZON_UP = 158f
 
 /** A screen shorter than this many units shows everything on the sea smaller, to keep it well under the owl. */
 private const val FULL_HEIGHT = 420f
@@ -104,11 +121,23 @@ private val SEA_ORDER = intArrayOf(
     // off the coast
     4, 1, 2, 3, 7, 0, 1, 2, 7, 0, 3, 1, 2, 7, 0, 3, 7, 1, 2, 3, 7, 0, 3, 7,
 )
-private val SEA_STEP = JOURNEY_SECONDS / SEA_ORDER.size
+private const val SEA_STEP = 2 * STAGE_SECONDS / 48
+
+/** The first half of the order is the open sea's, the rest goes round off the coast. */
+private const val OPEN_SEA_DRAWINGS = 24
+
+private fun drawingAt(s: Float): Int = if (s < STAGE_SECONDS) {
+    SEA_ORDER[(s / SEA_STEP).toInt() % OPEN_SEA_DRAWINGS]
+} else {
+    SEA_ORDER[OPEN_SEA_DRAWINGS + ((s - STAGE_SECONDS) / SEA_STEP).toInt() % (SEA_ORDER.size - OPEN_SEA_DRAWINGS)]
+}
 
 /** The first drawings of the order are all calm: they are the sea before the journey is under way. */
 private const val CALM_DRAWINGS = 12
 private const val SEA_SPEED = 29f
+
+/** The land has covered the boats' water by now, this long after the second stage began. */
+private const val BOATS_GONE = 17f
 
 private val WHALE_SECONDS = floatArrayOf(0.5f, 0.5f, 0.5f, 0.5f, 0.8f, 0.8f, 0.6f, 0.6f)
 
@@ -132,8 +161,9 @@ private val FLYING_BODY = listOf(Offset(190f, 244f), Offset(184f, 222f), Offset(
  */
 private class Boat(val wide: Float, val deep: Float, val enters: Float, val drift: Float, val turn: Int)
 
-private val SAILBOAT = Boat(wide = 28f, deep = 10f, enters = 3.5f, drift = 14f, turn = 2)
-private val FISHING_BOAT = Boat(wide = 46f, deep = 32f, enters = 5.5f, drift = 18f, turn = 0)
+// quick enough to be gone before the coast reaches them
+private val SAILBOAT = Boat(wide = 28f, deep = 10f, enters = 3.5f, drift = 18f, turn = 2)
+private val FISHING_BOAT = Boat(wide = 46f, deep = 32f, enters = 5.5f, drift = 23f, turn = 0)
 
 /** By night the one set of drawings is darkened toward the sky's blue. */
 private val NightShade = ColorFilter.tint(Color(0xFF55708F), BlendMode.Modulate)
@@ -154,8 +184,9 @@ internal fun DrawScope.drawJourney(
 ) {
     val shade = if (night) NightShade else null
     val s = if (underWay) time % JOURNEY_SECONDS else 0f
-    val stage = if (s < STAGE_SECONDS) 1 else 2
-    val t = s % STAGE_SECONDS
+    // in the first stage, its own time; after it, the time since the second began
+    val u = s - STAGE_SECONDS
+    val t = if (u < 0f) s else u
     val size = min(1f, boardHeight / FULL_HEIGHT)
     val seaUnits = SEA_UNITS * size
     val horizon = boardHeight - HORIZON_UP * seaUnits
@@ -165,7 +196,7 @@ internal fun DrawScope.drawJourney(
 
     // off the coast the mountains rise from behind the horizon, as land does to someone sailing toward it, and sink behind it
     // again when the journey turns to the open sea; the water, drawn after them, hides what is still below
-    val risen = if (stage == 1) 0f else smoothStep(0f, 8f, t) * (1f - smoothStep(10f, 13f, t))
+    val risen = if (u < 0f) 0f else smoothStep(0f, 8f, u) * (1f - smoothStep(LAND_GONE - 4f, LAND_GONE, u))
     if (risen > 0f) {
         // one drawing, wide enough for the board and all it drifts in the stage, so it never has to repeat
         val width = maxOf(MOUNTAINS_WIDE * size, boardWidth + (MOUNTAINS_WIDE - 200f) * size)
@@ -173,14 +204,13 @@ internal fun DrawScope.drawJourney(
         val tall = art.mountains.height * units
         val top = horizon + 1.7f * size - tall + (1f - risen) * tall
         // hazier while they are far
-        picture(art.mountains, -t * MOUNTAINS_SPEED * size, top, units, shade, alpha = 0.6f + 0.4f * risen)
+        picture(art.mountains, -u * MOUNTAINS_SPEED * size, top, units, shade, alpha = 0.6f + 0.4f * risen)
     }
 
     // the sea: each drawing holds, then melts into the next, while the whole of it travels past
-    val step = (if (underWay) time else travelling) / SEA_STEP
-    val drawings = if (underWay) SEA_ORDER.size else CALM_DRAWINGS
-    val now = step.toInt() % drawings
-    val next = (now + 1) % drawings
+    val step = (if (underWay) s else travelling) / SEA_STEP
+    val now = if (underWay) drawingAt(s) else SEA_ORDER[step.toInt() % CALM_DRAWINGS]
+    val next = if (underWay) drawingAt((s + SEA_STEP) % JOURNEY_SECONDS) else SEA_ORDER[(step.toInt() + 1) % CALM_DRAWINGS]
     // a short melt: a long one shows two sets of waves at once
     val melt = ((step % 1f - 0.8f) / 0.2f).coerceIn(0f, 1f)
     val tile = art.sea[0].width * seaUnits
@@ -195,30 +225,30 @@ internal fun DrawScope.drawJourney(
         }
     }
     if (melt == 0f) {
-        sea(art.sea[SEA_ORDER[now]], 1f, BlendMode.SrcOver)
+        sea(art.sea[now], 1f, BlendMode.SrcOver)
     } else {
         // the two are added together, so no sky shows through the water while one turns into the other
         drawIntoCanvas { canvas ->
             canvas.saveLayer(Rect(0f, boardHeight - height, boardWidth, boardHeight), Paint())
-            sea(art.sea[SEA_ORDER[now]], 1f - melt, BlendMode.SrcOver)
-            sea(art.sea[SEA_ORDER[next]], melt, BlendMode.Plus)
+            sea(art.sea[now], 1f - melt, BlendMode.SrcOver)
+            sea(art.sea[next], melt, BlendMode.Plus)
             canvas.restore()
         }
     }
 
     if (!underWay) return
-    // the boats of the second stage go on into the first: farthest first, and behind everything that comes nearer
-    if (time >= STAGE_SECONDS) {
-        val since = (time - STAGE_SECONDS) % JOURNEY_SECONDS
-        drawBoat(art.sailboat, SAILBOAT, since, size, boardWidth, ::at, shade)
-        drawBoat(art.fishingBoat, FISHING_BOAT, since, size, boardWidth, ::at, shade)
-    }
-    if (stage == 1) {
+    if (u < 0f) {
         drawDolphins(art, t, size, ::at, shade)
         drawWhale(art, t, size, ::at, shade)
-    } else {
-        drawRocksAndGulls(art, time, t, size, ::at, shade)
+        return
     }
+    // farthest first: the boats out on the water, then the rocks, then the land that comes over them all
+    if (u < BOATS_GONE) {
+        drawBoat(art.sailboat, SAILBOAT, u, size, boardWidth, ::at, shade)
+        drawBoat(art.fishingBoat, FISHING_BOAT, u, size, boardWidth, ::at, shade)
+    }
+    if (u < STAGE_SECONDS) drawRocksAndGulls(art, time, u, size, ::at, shade)
+    drawLand(art, u, size, boardWidth, horizon, ::at, shade)
 }
 
 private fun DrawScope.drawDolphins(art: JourneyArt, t: Float, size: Float, at: (Float, Float) -> Offset, shade: ColorFilter?) {
@@ -308,8 +338,8 @@ private fun DrawScope.drawRocksAndGulls(art: JourneyArt, time: Float, t: Float, 
 }
 
 /**
- * A boat rocking as it goes by, nobody aboard: in over the right edge of the board and, unhurried, out over the left, into
- * the next stage if need be. [since] is how long ago the second stage last began.
+ * A boat rocking as it goes by, nobody aboard: in over the right edge of the board and out over the left. [since] is how
+ * long ago the second stage began.
  */
 private fun DrawScope.drawBoat(
     drawings: List<ImageBitmap>,
@@ -331,7 +361,7 @@ private fun DrawScope.drawBoat(
 }
 
 /** [drawing] with its top left at [x], [y], each of its pixels [units] wide. */
-private fun DrawScope.picture(
+internal fun DrawScope.picture(
     drawing: ImageBitmap,
     x: Float,
     y: Float,

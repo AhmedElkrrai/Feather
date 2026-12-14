@@ -126,10 +126,10 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
                     .graphicsLayer {
                         val unitPx = size.width / OWL_SIDE
                         translationX = flight.surge * unitPx
-                        // over the journey it drops a little to look at the whale, nose down
+                        // over the journey it drops a little to look at the whale or the rabbits, nose down
                         val time = if (fullBleed) journey() else 0f
-                        translationY = (flight.height + whaleDipUnits(time)) * unitPx
-                        rotationZ = flight.pitch + 7f * whaleDip(time)
+                        translationY = (flight.height + owlDipUnits(time)) * unitPx
+                        rotationZ = flight.pitch + 7f * owlDip(time)
                     },
             )
         }

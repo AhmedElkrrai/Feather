@@ -1,0 +1,151 @@
+package com.elkrrai.feather.ui.brand.scenes
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import com.elkrrai.feather.ui.brand.smoothStep
+import kotlin.math.PI
+import kotlin.math.min
+import kotlin.math.sin
+
+/*
+ * The third stage of the Zen journey, the meadow: a coast slides in over the sea, stretches of meadow follow it, rabbits
+ * sit and hop there and sparrows take off from the grass, and a far coast leaves it all behind. Times are in seconds since
+ * the second stage began, so that the coast can arrive while that stage ends. Places are on the 200 unit board, [across]
+ * from its left and [down] under the horizon, as in the rest of the journey; nothing appears in place, everything comes in
+ * over the right edge.
+ */
+
+/** When the coast shows at the right edge, and how long the land then takes to go by, whatever the screen's width. */
+private const val LAND_ENTERS = 9f
+private const val LAND_SECONDS = 33.4f
+
+/** When the open sea is all there is again, which ends the journey's round. */
+internal const val LAND_GONE = LAND_ENTERS + LAND_SECONDS + 0.1f
+
+/** The meadow's drawings have the horizon this many pixels down, and this many below it. */
+private const val LAND_HORIZON = 12f
+private const val LAND_DEPTH = 648f
+
+/** How far each drawing lies over the end of the one before, in pixels; the far coast's sand ends this far across it. */
+private const val LAND_OVERLAP = 110f
+private const val COAST_ENDS = 0.865f
+
+/** Units for one pixel of the rabbit and sparrow drawings, and where in them the animal's place is. */
+private const val RABBIT_UNITS = 0.157f
+private val RabbitFeet = Offset(107.1f, 205.8f)
+private const val SPARROW_UNITS = 0.14f
+private val SparrowPlace = Offset(91f, 118f)
+
+/** How long one hop takes. */
+private const val HOP_SECONDS = 0.55f
+
+/** A sparrow in the flock: where it enters in the ground's terms, how deep in the meadow it feeds. */
+private class Sparrow(val enters: Float, val deep: Float)
+
+private val FLOCK = listOf(Sparrow(19.3f, 72f), Sparrow(19.8f, 92f), Sparrow(20.2f, 60f), Sparrow(20.7f, 100f), Sparrow(21.2f, 80f))
+
+/**
+ * The meadow [u] seconds after the second stage began, the horizon [horizon] units down a board [boardWidth] wide, its
+ * sizes scaled by [size].
+ */
+internal fun DrawScope.drawLand(
+    art: JourneyArt,
+    u: Float,
+    size: Float,
+    boardWidth: Float,
+    horizon: Float,
+    at: (Float, Float) -> Offset,
+    shade: ColorFilter?,
+) {
+    if (u < LAND_ENTERS) return
+    // in the 200 unit board's terms: the right edge of the screen, however wide it is
+    val halfWidth = boardWidth / (2f * size)
+    val edge = 100f + halfWidth
+    val units = HORIZON_UP * SEA_UNITS / LAND_DEPTH
+    val wide = art.land[0].width * units
+    val step = (art.land[0].width - LAND_OVERLAP) * units
+    // the last coast is off the far edge when the time is up, however much screen there is to cross
+    val speed = (2f * halfWidth + step * (art.land.size - 1) + wide * COAST_ENDS) / LAND_SECONDS
+    art.land.forEachIndexed { index, piece ->
+        val left = edge - speed * (u - LAND_ENTERS) + index * step
+        if (left < edge && left + wide > 100f - halfWidth) {
+            picture(piece, at(left, 0f).x, horizon - LAND_HORIZON * units * size, units * size, shade)
+        }
+    }
+    drawRabbits(art.rabbit, u, size, edge, speed, at, shade)
+    drawSparrows(art.sparrow, u, size, edge, speed, at, shade)
+}
+
+private fun DrawScope.drawRabbits(
+    drawings: List<ImageBitmap>,
+    u: Float,
+    size: Float,
+    edge: Float,
+    speed: Float,
+    at: (Float, Float) -> Offset,
+    shade: ColorFilter?,
+) {
+    // frames 0 to 3 are a hop; 4 sits, 5 sits up, 7 looks out at us
+    fun rabbit(frame: Int, across: Float, down: Float) {
+        if (across > edge + 30f || across < 100f - (edge - 100f) - 30f) return
+        val units = RABBIT_UNITS * (0.7f + 0.5f * down.coerceAtLeast(0f) / 100f) * size
+        val place = at(across, down)
+        picture(drawings[frame], place.x - RabbitFeet.x * units, place.y - RabbitFeet.y * units, units, shade)
+    }
+    fun hop(since: Float, across: Float, down: Float) {
+        val p = (since / HOP_SECONDS) % 1f
+        val frame = if (p < 0.2f) 0 else if (p < 0.4f) 1 else if (p < 0.75f) 2 else 3
+        val lift = 9f * sin(PI.toFloat() * ((p - 0.2f) / 0.75f).coerceIn(0f, 1f))
+        rabbit(frame, across, down - lift)
+    }
+    // a small one far off, hopping along
+    if (u >= 17f) hop(u - 17f, edge + 12f - 14f * (u - 17f), 36f)
+    // one among the flowers sits up, looks at the owl and goes
+    val a = edge + 12f - speed * (u - 16.5f)
+    when {
+        u < 18.2f -> rabbit(4, a, 62f)
+        u < 18.8f -> rabbit(5, a, 62f)
+        u < 19.2f -> rabbit(7, a, 62f)
+        else -> hop(u - 19.2f, a + 28f * (u - 19.2f), 62f)
+    }
+    // one in front bounds off ahead
+    val c = edge + 12f - speed * (u - 18.5f)
+    if (u < 19.4f) rabbit(4, c, 96f) else if (u < 27f) hop(u - 19.4f, c + 50f * (u - 19.4f), 96f)
+}
+
+private fun DrawScope.drawSparrows(
+    drawings: List<ImageBitmap>,
+    u: Float,
+    size: Float,
+    edge: Float,
+    speed: Float,
+    at: (Float, Float) -> Offset,
+    shade: ColorFilter?,
+) {
+    fun sparrow(frame: Int, across: Float, down: Float) {
+        if (across > edge + 30f) return
+        val units = SPARROW_UNITS * (0.7f + 0.5f * down.coerceAtLeast(0f) / 100f) * size
+        val place = at(across, down)
+        picture(drawings[frame], place.x - SparrowPlace.x * units, place.y - SparrowPlace.y * units, units, shade)
+    }
+    FLOCK.forEachIndexed { i, bird ->
+        val rises = 22f + 0.18f * i
+        // feeding in the grass it goes by with the ground: frames 0 to 3, standing, pecking, head up, crouched
+        if (u < rises) {
+            val frame = if (u > rises - 0.25f) 3 else intArrayOf(0, 1, 1, 2, 0)[(u * 3.3f + i * 1.7f).toInt() % 5]
+            sparrow(frame, edge + 12f - speed * (u - bird.enters), bird.deep)
+        } else {
+            // then up and on ahead of the owl: frames 4 to 7 are a wing beat
+            val gone = u - rises
+            val climbing = min(gone, 3.9f)
+            val across = edge + 12f - speed * (rises - bird.enters) + (20f + 4f * i) * gone
+            val down = bird.deep - 14f - (55f * climbing - 7f * climbing * climbing)
+            sparrow(4 + (gone / 0.09f + i).toInt() % 4, across, down)
+        }
+    }
+}
+
+/** How far down (0 to 1) the owl is toward its look at the rabbits, [u] seconds after the second stage began. */
+internal fun rabbitDip(u: Float): Float = smoothStep(18f, 19.2f, u) - smoothStep(21f, 22.4f, u)
