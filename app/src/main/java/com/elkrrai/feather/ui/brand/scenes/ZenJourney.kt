@@ -1,0 +1,296 @@
+package com.elkrrai.feather.ui.brand.scenes
+
+import androidx.annotation.DrawableRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntSize
+import com.elkrrai.feather.R
+import com.elkrrai.feather.ui.brand.smoothStep
+import kotlin.math.ceil
+import kotlin.math.min
+import kotlin.math.sin
+
+/*
+ * The land and sea the owl flies over in Zen mode: a journey in stages, each [STAGE_SECONDS] long, that starts again when it
+ * ends. So far it has two: the open sea, where dolphins leap and a whale surfaces and mountains come into sight, and the sea
+ * off the coast, where gulls sit on rocks. Everything is measured on a board 200 units wide, from the middle and from the
+ * horizon, so it stands the same on a wider screen and shrinks together on a short one.
+ */
+
+internal const val STAGE_SECONDS = 13f
+private const val JOURNEY_SECONDS = 2 * STAGE_SECONDS
+
+/** How much lower the owl flies, in units, while it looks down at the whale: only a little. */
+private const val OWL_DIP = 19f
+
+/** How far down (0 to 1) the owl is toward its look at the whale, [time] seconds into the journey. */
+internal fun whaleDip(time: Float): Float {
+    val s = time % JOURNEY_SECONDS
+    return if (s >= STAGE_SECONDS) 0f else smoothStep(7.1f, 8.3f, s) - smoothStep(9.9f, 11.3f, s)
+}
+
+/** The same, in board units. */
+internal fun whaleDipUnits(time: Float): Float = OWL_DIP * whaleDip(time)
+
+/** The drawings, loaded once. */
+internal class JourneyArt(
+    val sea: List<ImageBitmap>,
+    val mountains: ImageBitmap,
+    val whale: List<ImageBitmap>,
+    val dolphins: List<ImageBitmap>,
+    val rocks: List<ImageBitmap>,
+    val gulls: List<ImageBitmap>,
+)
+
+@Composable
+private fun pictures(@DrawableRes vararg ids: Int): List<ImageBitmap> = ids.map { ImageBitmap.imageResource(it) }
+
+@Composable
+internal fun journeyArt(): JourneyArt = JourneyArt(
+    sea = pictures(
+        R.drawable.zen_sea_1, R.drawable.zen_sea_2, R.drawable.zen_sea_3, R.drawable.zen_sea_4,
+        R.drawable.zen_sea_5, R.drawable.zen_sea_6, R.drawable.zen_sea_7, R.drawable.zen_sea_8,
+    ),
+    mountains = ImageBitmap.imageResource(R.drawable.zen_mountains),
+    whale = pictures(
+        R.drawable.zen_whale_1, R.drawable.zen_whale_2, R.drawable.zen_whale_3, R.drawable.zen_whale_4,
+        R.drawable.zen_whale_5, R.drawable.zen_whale_6, R.drawable.zen_whale_7, R.drawable.zen_whale_8,
+    ),
+    dolphins = pictures(
+        R.drawable.zen_dolphin_1, R.drawable.zen_dolphin_2, R.drawable.zen_dolphin_3,
+        R.drawable.zen_dolphin_4, R.drawable.zen_dolphin_5, R.drawable.zen_dolphin_6,
+    ),
+    rocks = pictures(R.drawable.zen_rock_1, R.drawable.zen_rock_2, R.drawable.zen_rock_3),
+    gulls = pictures(
+        R.drawable.zen_gull_1, R.drawable.zen_gull_2, R.drawable.zen_gull_3, R.drawable.zen_gull_4,
+        R.drawable.zen_gull_5, R.drawable.zen_gull_6, R.drawable.zen_gull_7, R.drawable.zen_gull_8,
+    ),
+)
+
+/** Units for one pixel of the sea and mountain drawings. */
+private const val SEA_UNITS = 4.3f / 5.4f
+
+/** The sea's horizon is this many of its drawing's pixels above its foot. */
+private const val HORIZON_UP = 158f
+
+/** A screen shorter than this many units shows everything on the sea smaller, to keep it well under the owl. */
+private const val FULL_HEIGHT = 420f
+
+/** The sea's eight drawings in the order they are shown: calm most of the way, the high waves only as land comes near. */
+private val SEA_ORDER = intArrayOf(
+    // the open sea
+    0, 3, 7, 0, 7, 3, 0, 3, 7, 0, 7, 3, 0, 1, 2, 3, 7, 1, 2, 4, 5, 6, 4, 5,
+    // off the coast
+    4, 1, 2, 3, 7, 0, 1, 2, 7, 0, 3, 1, 2, 7, 0, 3, 7, 1, 2, 3, 7, 0, 3, 7,
+)
+private val SEA_STEP = JOURNEY_SECONDS / SEA_ORDER.size
+private const val SEA_SPEED = 29f
+
+private val WHALE_SECONDS = floatArrayOf(0.5f, 0.5f, 0.5f, 0.5f, 0.8f, 0.8f, 0.6f, 0.6f)
+
+/** A rock: where it is behind the first, how far under the horizon it sits, and in its drawing where its foot and top are. */
+private class Rock(val behind: Float, val deep: Float, val foot: Float, val top: Float)
+
+private val ROCKS = listOf(Rock(0f, 71f, 56f, 11f), Rock(83f, 60f, 46f, 11f), Rock(127f, 83f, 28f, 9f))
+private const val ROCK_UNITS = 0.639f
+
+/** A gull takes off at [leaves]; the first one looks about and calls at [calls] before that. */
+private class GullPerch(val leaves: Float, val calls: Float)
+
+private val PERCHES = listOf(GullPerch(10.6f, 7.6f), GullPerch(8.9f, 99f), GullPerch(9.5f, 99f))
+private const val GULL_UNITS = 0.1333f
+private val STANDING_FEET = Offset(190f, 352f)
+private val FLYING_BODY = listOf(Offset(190f, 244f), Offset(184f, 222f), Offset(198f, 177f), Offset(172f, 207f))
+
+/** By night the one set of drawings is darkened toward the sky's blue. */
+private val NightShade = ColorFilter.tint(Color(0xFF55708F), BlendMode.Modulate)
+private val Foam = Color(0xFFEBF8FA)
+
+/** The journey as it is [time] seconds after it began, on a board [boardWidth] by [boardHeight] units. */
+internal fun DrawScope.drawJourney(art: JourneyArt, time: Float, boardWidth: Float, boardHeight: Float, night: Boolean) {
+    val shade = if (night) NightShade else null
+    val s = time % JOURNEY_SECONDS
+    val stage = if (s < STAGE_SECONDS) 1 else 2
+    val t = s % STAGE_SECONDS
+    val size = min(1f, boardHeight / FULL_HEIGHT)
+    val seaUnits = SEA_UNITS * size
+    val horizon = boardHeight - HORIZON_UP * seaUnits
+
+    // a place on the 200 unit board, [across] from its left and [down] under the horizon
+    fun at(across: Float, down: Float) = Offset(boardWidth / 2f + (across - 100f) * size, horizon + down * size)
+
+    // the mountains come out of the haze, and sink back into it when the journey turns to the open sea again
+    val clear = if (stage == 1) smoothStep(10f, 12f, t) else 1f - smoothStep(11.5f, 13f, t)
+    if (clear > 0f) {
+        val gone = if (stage == 1) (t - 10f) * 5f else 15f + t * 3.9f
+        val width = art.mountains.width * seaUnits
+        val top = horizon + (1.7f + (if (stage == 1) (1f - clear) * 5.6f else 0f)) * size - art.mountains.height * seaUnits
+        var x = -gone * size
+        var flipped = false
+        while (x < boardWidth) {
+            picture(art.mountains, x, top, seaUnits, shade, alpha = clear, flipped = flipped)
+            x += width
+            flipped = !flipped
+        }
+    }
+
+    // the sea: each drawing holds, then melts into the next, while the whole of it travels past
+    val step = time / SEA_STEP
+    val now = step.toInt() % SEA_ORDER.size
+    val next = (now + 1) % SEA_ORDER.size
+    val melt = ((step % 1f - 0.55f) / 0.45f).coerceIn(0f, 1f)
+    val tile = art.sea[0].width * seaUnits
+    val height = art.sea[0].height * seaUnits
+    val travelled = (time * SEA_SPEED * size) % (2f * tile)
+    fun sea(drawing: ImageBitmap, alpha: Float, blend: BlendMode) {
+        // the drawing and its mirror image take turns, so that the joins always match
+        for (i in 0..ceil(boardWidth / tile).toInt() + 2) {
+            val x = i * tile - travelled
+            if (x + tile <= 0f || x >= boardWidth) continue
+            picture(drawing, x, boardHeight - height, seaUnits, shade, alpha = alpha, flipped = i % 2 == 1, blend = blend)
+        }
+    }
+    if (melt == 0f) {
+        sea(art.sea[SEA_ORDER[now]], 1f, BlendMode.SrcOver)
+    } else {
+        // the two are added together, so no sky shows through the water while one turns into the other
+        drawIntoCanvas { canvas ->
+            canvas.saveLayer(Rect(0f, boardHeight - height, boardWidth, boardHeight), Paint())
+            sea(art.sea[SEA_ORDER[now]], 1f - melt, BlendMode.SrcOver)
+            sea(art.sea[SEA_ORDER[next]], melt, BlendMode.Plus)
+            canvas.restore()
+        }
+    }
+
+    if (stage == 1) {
+        drawDolphins(art, t, size, ::at, shade)
+        drawWhale(art, t, size, ::at, shade)
+    } else {
+        drawRocksAndGulls(art, time, t, size, ::at, shade)
+    }
+}
+
+private fun DrawScope.drawDolphins(art: JourneyArt, t: Float, size: Float, at: (Float, Float) -> Offset, shade: ColorFilter?) {
+    if (t < 1.2f || t >= 3.6f) return
+    val drawing = art.dolphins[((t - 1.2f) / 0.4f).toInt().coerceAtMost(art.dolphins.lastIndex)]
+    val sunk = 16.7f * (1f - smoothStep(1.2f, 1.45f, t)) + 25f * smoothStep(3.3f, 3.6f, t)
+    val water = at(166.7f - (t - 1.2f) * 23.3f, 77.8f)
+    visitor(drawing, water, foot = 296f, units = 0.3056f * size, sunk = sunk * size, shade = shade)
+}
+
+private fun DrawScope.drawWhale(art: JourneyArt, t: Float, size: Float, at: (Float, Float) -> Offset, shade: ColorFilter?) {
+    if (t < 6.4f || t >= 11.2f) return
+    var into = t - 6.4f
+    var frame = 0
+    while (frame < WHALE_SECONDS.lastIndex && into >= WHALE_SECONDS[frame]) {
+        into -= WHALE_SECONDS[frame]
+        frame++
+    }
+    val sunk = 16.7f * (1f - smoothStep(6.4f, 6.8f, t)) + 72.2f * smoothStep(10.8f, 11.2f, t)
+    val water = at(183.3f - (t - 6.4f) * 25.6f, 83.3f)
+    visitor(art.whale[frame], water, foot = 268f, units = 0.5185f * size, sunk = sunk * size, shade = shade)
+}
+
+/** A creature whose waterline, [foot] pixels down its drawing, is at [water]; [sunk] under it, it is cut off there. */
+private fun DrawScope.visitor(drawing: ImageBitmap, water: Offset, foot: Float, units: Float, sunk: Float, shade: ColorFilter?) {
+    val top = water.y - foot * units + sunk
+    val showing = (drawing.height - sunk / units).toInt().coerceIn(1, drawing.height)
+    translate(water.x - drawing.width * units / 2f, top) {
+        scale(units, units, pivot = Offset.Zero) {
+            drawImage(
+                drawing,
+                srcSize = IntSize(drawing.width, showing),
+                dstSize = IntSize(drawing.width, showing),
+                colorFilter = shade,
+                filterQuality = FilterQuality.High,
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawRocksAndGulls(art: JourneyArt, time: Float, t: Float, size: Float, at: (Float, Float) -> Offset, shade: ColorFilter?) {
+    val alpha = smoothStep(4f, 5f, t) * (1f - smoothStep(11.5f, 13f, t))
+    if (alpha <= 0f) return
+    val units = ROCK_UNITS * size
+    val feet = ROCKS.map { rock ->
+        at(244.4f - (t - 4.5f) * 25.6f + rock.behind, rock.deep)
+    }
+    // the farther rocks first
+    ROCKS.indices.sortedBy { ROCKS[it].deep }.forEach { i ->
+        val rock = ROCKS[i]
+        val drawing = art.rocks[i]
+        val water = feet[i]
+        picture(drawing, water.x - drawing.width * units / 2f, water.y - rock.foot * units, units, shade, alpha = alpha)
+        // water breaking round its foot
+        val half = drawing.width * units * 0.40f
+        listOf(1f to 0.78f, 1.3f to 0.47f).forEachIndexed { ring, (wide, strength) ->
+            val g = wide + 0.08f * sin(time * 3.4f + i + ring * 2)
+            val topLeft = Offset(water.x - half * g, water.y - 3.9f * size * g)
+            val box = Size(2f * half * g, 7.8f * size * g)
+            val colour = Foam.copy(alpha = strength * alpha)
+            drawArc(colour, 5f, 65f, useCenter = false, topLeft = topLeft, size = box, style = Stroke(1.1f * size))
+            drawArc(colour, 95f, 80f, useCenter = false, topLeft = topLeft, size = box, style = Stroke(1.1f * size))
+        }
+    }
+    val gull = GULL_UNITS * size
+    PERCHES.forEachIndexed { i, perch ->
+        val rock = ROCKS[i]
+        val perched = Offset(feet[i].x, feet[i].y - (rock.foot - rock.top) * units + 2.2f * size)
+        if (t < perch.leaves) {
+            val frame = when {
+                t >= perch.leaves - 0.6f -> 3
+                t < perch.calls -> 0
+                t < perch.calls + 0.5f -> 1
+                t < perch.calls + 1.3f -> 2
+                else -> 0
+            }
+            picture(art.gulls[frame], perched.x - STANDING_FEET.x * gull, perched.y - STANDING_FEET.y * gull, gull, shade, alpha = alpha)
+        } else {
+            val gone = t - perch.leaves
+            val beat = (gone / 0.13f).toInt() % 4
+            val x = perched.x + (34f * gone + 10f) / 1.8f * size
+            val y = perched.y + (-22f - 62f * min(gone, 1.2f) + 4f * sin(gone * 5f)) / 1.8f * size
+            val body = FLYING_BODY[beat]
+            picture(art.gulls[4 + beat], x - body.x * gull, y - body.y * gull, gull, shade, alpha = alpha)
+        }
+    }
+}
+
+/** [drawing] with its top left at [x], [y], each of its pixels [units] wide; [flipped] shows it mirrored in the same place. */
+private fun DrawScope.picture(
+    drawing: ImageBitmap,
+    x: Float,
+    y: Float,
+    units: Float,
+    shade: ColorFilter?,
+    alpha: Float = 1f,
+    flipped: Boolean = false,
+    blend: BlendMode = BlendMode.SrcOver,
+) {
+    translate(if (flipped) x + drawing.width * units else x, y) {
+        scale(if (flipped) -units else units, units, pivot = Offset.Zero) {
+            drawImage(
+                drawing,
+                dstSize = IntSize(drawing.width, drawing.height),
+                alpha = alpha,
+                colorFilter = shade,
+                blendMode = blend,
+                filterQuality = FilterQuality.High,
+            )
+        }
+    }
+}
