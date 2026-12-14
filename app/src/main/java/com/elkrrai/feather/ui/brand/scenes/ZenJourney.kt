@@ -265,9 +265,14 @@ internal fun DrawScope.drawJourney(
     // a place on the 200 unit board, [across] from its left and [down] under the horizon
     fun at(across: Float, down: Float) = Offset(boardWidth / 2f + (across - 100f) * size, horizon + down * size)
 
+    // the right edge of the screen in the 200 unit board's terms
+    val edge = 100f + boardWidth / (2f * size)
+
     // off the coast the mountains rise from behind the horizon, as land does to someone sailing toward it, and sink behind it
     // again when the journey turns to the open sea; the water, drawn after them, hides what is still below
     if (u >= 0f) drawMountains(art.mountains, u, size, boardWidth, horizon, shade)
+    // behind the sea and the land, as the mountains are
+    if (u >= 0f) drawFarmHills(art.hills, u, size, edge, ::at, shade)
 
     // the sea: each drawing holds, then melts into the next, while the whole of it travels past
     val step = (if (underWay) s else travelling) / SEA_STEP
@@ -309,7 +314,6 @@ internal fun DrawScope.drawJourney(
         drawBoat(art.sailboat, SAILBOAT, u, size, boardWidth, ::at, shade)
         drawBoat(art.fishingBoat, FISHING_BOAT, u, size, boardWidth, ::at, shade)
     }
-    val edge = 100f + boardWidth / (2f * size)
     if (u < ROCKS_GONE) drawRocksAndGulls(art, time, u, size, edge, ::at, shade, aloft = false)
     drawLand(art, time, u, size, boardWidth, horizon, ::at, shade)
     // a gull on the wing is over whatever comes after the rocks

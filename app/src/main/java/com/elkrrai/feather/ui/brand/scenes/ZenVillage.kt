@@ -133,18 +133,6 @@ internal fun DrawScope.addVillage(
         picture(drawing, place.x - feet.x * units * size, place.y - feet.y * units * size, units * size, shade)
     }
 
-    // farm hills far off, one range and then the same turned round, their slopes lying over one another
-    things += 8f to {
-        val first = edge - HILLS_PACE * (now - HILLS_ENTER)
-        val wide = art.hills.width * HILLS_UNITS
-        band(art.hills, first, HILLS_FOOT, HILLS_UNITS)
-        val next = first + (art.hills.width - HILLS_SLOPE) * HILLS_UNITS
-        scale(scaleX = -1f, scaleY = 1f, pivot = at(next + wide / 2f, HILLS_FOOT)) {
-            // drawn where it would stand unturned, so it is culled by the same edges
-            band(art.hills, next, HILLS_FOOT, HILLS_UNITS)
-        }
-    }
-
     things += 70.9f to { band(art.entry, huts - ahead, VILLAGE_FOOT, VILLAGE_UNITS) }
 
     things += 71f to {
@@ -228,4 +216,32 @@ internal fun DrawScope.addVillage(
         }
         stand(art.donkey[frame], DonkeyFeet, x, 84f, DONKEY_UNITS)
     }
+}
+
+/**
+ * The farm hills [u] seconds after the second stage began: far off, one range and then the same turned round, their slopes
+ * lying over one another. They are drawn before the land, which hides their feet, so they stay behind it.
+ */
+internal fun DrawScope.drawFarmHills(
+    drawing: ImageBitmap,
+    u: Float,
+    size: Float,
+    edge: Float,
+    at: (Float, Float) -> Offset,
+    shade: ColorFilter?,
+) {
+    val wide = drawing.width * HILLS_UNITS
+    val first = edge - HILLS_PACE * (u - HILLS_ENTER)
+
+    fun range(x: Float) {
+        if (x < edge && x + wide > 200f - edge) {
+            val place = at(x, HILLS_FOOT)
+            picture(drawing, place.x, place.y - drawing.height * HILLS_UNITS * size, HILLS_UNITS * size, shade)
+        }
+    }
+
+    range(first)
+    val next = first + (drawing.width - HILLS_SLOPE) * HILLS_UNITS
+    // turned about its own middle, so it covers the same ground and is culled by the same edges
+    scale(scaleX = -1f, scaleY = 1f, pivot = at(next + wide / 2f, HILLS_FOOT)) { range(next) }
 }
