@@ -326,9 +326,9 @@ private const val FORWARD_REFERENCE = 340f
 /** How far down the sky the owl's middle is, as a share of its height. */
 private const val REST_HEIGHT = 0.48f
 
-// The owl's picture is boxed 170 board units across; its body is centred a little left of and
+// The owl's picture is boxed 136 board units across; its body is centred a little left of and
 // above the middle of that box.
-private const val OWL_SIDE = 170f
+private const val OWL_SIDE = 136f
 private const val OWL_ART_CENTRE_X = 0.44f
 private const val OWL_ART_CENTRE_Y = 0.5f
 
