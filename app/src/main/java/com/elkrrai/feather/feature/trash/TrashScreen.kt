@@ -30,14 +30,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.elkrrai.feather.R
 import com.elkrrai.feather.domain.model.Task
-import com.elkrrai.feather.domain.repository.TRASH_RETENTION_DAYS
 import com.elkrrai.feather.feature.tasklist.ConfirmDialog
 import com.elkrrai.feather.ui.brand.BirdMood
 import com.elkrrai.feather.ui.components.BackButton
-import com.elkrrai.feather.ui.components.EmptyState
 import com.elkrrai.feather.ui.components.MenuAction
 import com.elkrrai.feather.ui.components.OverflowButton
-import com.elkrrai.feather.ui.brand.scenes.SceneKind
 
 @Composable
 fun TrashScreen(
@@ -70,6 +67,12 @@ fun TrashContent(
     var confirmEmpty by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<Task?>(null) }
 
+    // with nothing in it, the Trash is a whole room of its own, with no bar over it
+    if (!state.isLoading && state.tasks.isEmpty()) {
+        TrashRoom(onBack = onBack, modifier = modifier)
+        return
+    }
+
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -94,13 +97,6 @@ fun TrashContent(
     ) { padding ->
         when {
             state.isLoading -> Box(Modifier.fillMaxSize().padding(padding))
-
-            state.tasks.isEmpty() -> EmptyState(
-                scene = SceneKind.TrashEmpty,
-                title = stringResource(R.string.scene_trash_empty),
-                body = stringResource(R.string.trash_empty_body, TRASH_RETENTION_DAYS.toInt()),
-                modifier = Modifier.padding(padding),
-            )
 
             else -> LazyColumn(
                 modifier = Modifier
