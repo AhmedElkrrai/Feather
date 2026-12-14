@@ -97,6 +97,9 @@ private val SEA_ORDER = intArrayOf(
     4, 1, 2, 3, 7, 0, 1, 2, 7, 0, 3, 1, 2, 7, 0, 3, 7, 1, 2, 3, 7, 0, 3, 7,
 )
 private val SEA_STEP = JOURNEY_SECONDS / SEA_ORDER.size
+
+/** The first drawings of the order are all calm: they are the sea before the journey is under way. */
+private const val CALM_DRAWINGS = 12
 private const val SEA_SPEED = 29f
 
 private val WHALE_SECONDS = floatArrayOf(0.5f, 0.5f, 0.5f, 0.5f, 0.8f, 0.8f, 0.6f, 0.6f)
@@ -119,10 +122,21 @@ private val FLYING_BODY = listOf(Offset(190f, 244f), Offset(184f, 222f), Offset(
 private val NightShade = ColorFilter.tint(Color(0xFF55708F), BlendMode.Modulate)
 private val Foam = Color(0xFFEBF8FA)
 
-/** The journey as it is [time] seconds after it began, on a board [boardWidth] by [boardHeight] units. */
-internal fun DrawScope.drawJourney(art: JourneyArt, time: Float, boardWidth: Float, boardHeight: Float, night: Boolean) {
+/**
+ * The journey as it is [time] seconds after it began, on a board [boardWidth] by [boardHeight] units, the sea having been
+ * travelling for [travelling] seconds. Until it is [underWay] there is only the calm sea: nothing comes by yet.
+ */
+internal fun DrawScope.drawJourney(
+    art: JourneyArt,
+    time: Float,
+    travelling: Float,
+    boardWidth: Float,
+    boardHeight: Float,
+    night: Boolean,
+    underWay: Boolean,
+) {
     val shade = if (night) NightShade else null
-    val s = time % JOURNEY_SECONDS
+    val s = if (underWay) time % JOURNEY_SECONDS else 0f
     val stage = if (s < STAGE_SECONDS) 1 else 2
     val t = s % STAGE_SECONDS
     val size = min(1f, boardHeight / FULL_HEIGHT)
@@ -146,14 +160,15 @@ internal fun DrawScope.drawJourney(art: JourneyArt, time: Float, boardWidth: Flo
     }
 
     // the sea: each drawing holds, then melts into the next, while the whole of it travels past
-    val step = time / SEA_STEP
-    val now = step.toInt() % SEA_ORDER.size
-    val next = (now + 1) % SEA_ORDER.size
+    val step = (if (underWay) time else travelling) / SEA_STEP
+    val drawings = if (underWay) SEA_ORDER.size else CALM_DRAWINGS
+    val now = step.toInt() % drawings
+    val next = (now + 1) % drawings
     // a short melt: a long one shows two sets of waves at once
     val melt = ((step % 1f - 0.8f) / 0.2f).coerceIn(0f, 1f)
     val tile = art.sea[0].width * seaUnits
     val height = art.sea[0].height * seaUnits
-    val travelled = (time * SEA_SPEED * size) % tile
+    val travelled = (travelling * SEA_SPEED * size) % tile
     fun sea(drawing: ImageBitmap, alpha: Float, blend: BlendMode) {
         // each drawing was made to run on into itself
         var x = -travelled
@@ -174,6 +189,7 @@ internal fun DrawScope.drawJourney(art: JourneyArt, time: Float, boardWidth: Flo
         }
     }
 
+    if (!underWay) return
     if (stage == 1) {
         drawDolphins(art, t, size, ::at, shade)
         drawWhale(art, t, size, ::at, shade)
