@@ -164,6 +164,9 @@ internal const val SEA_UNITS = 4.3f / 5.4f
 
 /** How wide the range is drawn on the 200 unit board, and how many units a second it drifts. */
 private const val MOUNTAINS_WIDE = 255f
+
+/** When the last of the mountains has left, in seconds since the second stage began. */
+private const val MOUNTAINS_GONE = 75f
 // the range is the drawing three times over, their sloping ends lying over one another
 private const val MOUNTAINS = 3
 private const val MOUNTAINS_OVERLAP = 330f
@@ -311,7 +314,7 @@ internal fun DrawScope.drawJourney(
 
 /**
  * The range [since] seconds after the second stage began: it comes in over the right edge, crosses the screen, far
- * slower than the land before it, and its end is off the left edge as the land ends.
+ * slower than the land before it, and its end is off the left edge before the village comes.
  */
 private fun DrawScope.drawMountains(
     drawing: ImageBitmap,
@@ -325,7 +328,7 @@ private fun DrawScope.drawMountains(
     val wide = drawing.width * units
     val step = (drawing.width - MOUNTAINS_OVERLAP) * units
     val span = wide + step * (MOUNTAINS - 1)
-    val left = boardWidth - (boardWidth + span) * since / LAND_GONE
+    val left = boardWidth - (boardWidth + span) * since / MOUNTAINS_GONE
     val top = horizon + 1.7f * size - drawing.height * units
     repeat(MOUNTAINS) { index ->
         val x = left + index * step
