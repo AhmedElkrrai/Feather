@@ -15,19 +15,29 @@ private val StarLight = Color(0xFFEAF2FF)
 /** One round of the stars' sparkling, in seconds: gentle, as in the menu. */
 private const val SPARKLE_SECONDS = 16f
 
-/** How many square units of sky there are to a star. */
+/** How many square units of sky there are to a star, as a rule. */
 private const val SKY_PER_STAR = 800f
 
 /**
- * The stars of a night sky [width] by [height] units, each brightening and dimming at its own pace, one in five a four-ray
+ * The stars of a stretch of night sky [width] by [height] units with its top left at [from], each brightening and dimming at its own pace, one in five a four-ray
  * sparkle that flares; none within [clear] units of the moon at [moon]. [time] is in seconds: held at zero, they hold still.
+ * [seed] sets where they fall, and there is one to each [perStar] square units.
  */
-internal fun DrawScope.drawNightStars(width: Float, height: Float, time: Float, moon: Offset, clear: Float) {
-    val random = Random(7)
-    val count = (width * height / SKY_PER_STAR).toInt().coerceIn(24, 110)
+internal fun DrawScope.drawNightStars(
+    width: Float,
+    height: Float,
+    time: Float,
+    moon: Offset,
+    clear: Float,
+    from: Offset = Offset.Zero,
+    seed: Int = 7,
+    perStar: Float = SKY_PER_STAR,
+) {
+    val random = Random(seed)
+    val count = (width * height / perStar).toInt().coerceIn(24, 110)
     repeat(count) { star ->
-        val x = 4f + random.nextFloat() * (width - 8f)
-        val y = 5f + random.nextFloat() * (height - 10f)
+        val x = from.x + 4f + random.nextFloat() * (width - 8f)
+        val y = from.y + 5f + random.nextFloat() * (height - 10f)
         val radius = 0.35f + random.nextFloat() * 0.5f
         val alpha = 0.43f + random.nextFloat() * 0.47f
         val spare = random.nextFloat()

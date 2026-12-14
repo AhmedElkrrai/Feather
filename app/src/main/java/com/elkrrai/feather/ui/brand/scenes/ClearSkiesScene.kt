@@ -98,6 +98,11 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
                     val horizon = boardHeight - HORIZON_UP * SEA_UNITS
                     val sky = if (horizon > 40f) horizon else boardHeight
                     drawNightStars(boardWidth, sky * STARS_DOWN, flight.elapsed, moon, MOON_CLEAR)
+                    // and more of them in the middle of the sky
+                    drawNightStars(
+                        boardWidth * 0.8f, sky * 0.34f, flight.elapsed, moon, MOON_CLEAR,
+                        from = Offset(boardWidth * 0.1f, sky * 0.32f), seed = 23, perStar = 450f,
+                    )
                     drawMoon(p, moon, 28f)
                 }
             }
