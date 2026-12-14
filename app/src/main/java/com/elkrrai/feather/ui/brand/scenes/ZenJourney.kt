@@ -163,14 +163,17 @@ internal fun DrawScope.drawJourney(
     // a place on the 200 unit board, [across] from its left and [down] under the horizon
     fun at(across: Float, down: Float) = Offset(boardWidth / 2f + (across - 100f) * size, horizon + down * size)
 
-    // off the coast the mountains come out of the haze, and sink back into it when the journey turns to the open sea again
-    val clear = if (stage == 1) 0f else smoothStep(0f, 2.5f, t) * (1f - smoothStep(11.5f, 13f, t))
-    if (clear > 0f) {
+    // off the coast the mountains rise from behind the horizon, as land does to someone sailing toward it, and sink behind it
+    // again when the journey turns to the open sea; the water, drawn after them, hides what is still below
+    val risen = if (stage == 1) 0f else smoothStep(0f, 8f, t) * (1f - smoothStep(10f, 13f, t))
+    if (risen > 0f) {
         // one drawing, wide enough for the board and all it drifts in the stage, so it never has to repeat
         val width = maxOf(MOUNTAINS_WIDE * size, boardWidth + (MOUNTAINS_WIDE - 200f) * size)
         val units = width / art.mountains.width
-        val top = horizon + 1.7f * size - art.mountains.height * units
-        picture(art.mountains, -t * MOUNTAINS_SPEED * size, top, units, shade, alpha = clear)
+        val tall = art.mountains.height * units
+        val top = horizon + 1.7f * size - tall + (1f - risen) * tall
+        // hazier while they are far
+        picture(art.mountains, -t * MOUNTAINS_SPEED * size, top, units, shade, alpha = 0.6f + 0.4f * risen)
     }
 
     // the sea: each drawing holds, then melts into the next, while the whole of it travels past
