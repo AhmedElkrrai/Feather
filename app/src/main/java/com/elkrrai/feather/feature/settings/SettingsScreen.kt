@@ -262,7 +262,7 @@ fun SettingsScreen(
             onVoiceLanguageChange = viewModel::setVoiceLanguage,
             onVoiceRegionChange = viewModel::setVoiceRegion,
             onHapticsChange = viewModel::setHaptics,
-            onMenuHintsChange = viewModel::setMenuHints,
+            onHideMenuTitlesChange = viewModel::setHideMenuTitles,
             onBirdAnimationsChange = viewModel::setBirdAnimations,
             onReduceMotionChange = viewModel::setReduceMotion,
             onCelebrationsChange = viewModel::setCelebrations,

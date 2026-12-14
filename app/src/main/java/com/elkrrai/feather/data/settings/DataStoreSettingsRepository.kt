@@ -44,7 +44,7 @@ class DataStoreSettingsRepository @Inject constructor(
         val voiceRegion = stringPreferencesKey("voice_region")
         val backupStyle = stringPreferencesKey("backup_style")
         val haptics = booleanPreferencesKey("haptics")
-        val menuHints = booleanPreferencesKey("menu_hints")
+        val hideMenuTitles = booleanPreferencesKey("hide_menu_titles")
         val welcomeSeen = booleanPreferencesKey("welcome_seen")
         val habitSwipeHintsShown = intPreferencesKey("habit_swipe_hints_shown")
         val habitSwipeHintWeek = stringPreferencesKey("habit_swipe_hint_week")
@@ -102,7 +102,7 @@ class DataStoreSettingsRepository @Inject constructor(
             voiceRegion = prefs[Keys.voiceRegion] ?: defaults.voiceRegion,
             backupStyle = prefs.enumOf(Keys.backupStyle, defaults.backupStyle),
             haptics = prefs[Keys.haptics] ?: defaults.haptics,
-            menuHints = prefs[Keys.menuHints] ?: defaults.menuHints,
+            hideMenuTitles = prefs[Keys.hideMenuTitles] ?: defaults.hideMenuTitles,
             welcomeSeen = prefs[Keys.welcomeSeen] ?: defaults.welcomeSeen,
             habitSwipeHintsShown = prefs[Keys.habitSwipeHintsShown] ?: defaults.habitSwipeHintsShown,
             habitSwipeHintWeek = prefs[Keys.habitSwipeHintWeek]?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
@@ -220,8 +220,8 @@ class DataStoreSettingsRepository @Inject constructor(
         dataStore.edit { it[Keys.appLock] = enabled }
     }
 
-    override suspend fun setMenuHints(enabled: Boolean) {
-        dataStore.edit { it[Keys.menuHints] = enabled }
+    override suspend fun setHideMenuTitles(enabled: Boolean) {
+        dataStore.edit { it[Keys.hideMenuTitles] = enabled }
     }
 
     override suspend fun setWelcomeSeen(seen: Boolean) {
@@ -385,7 +385,7 @@ class DataStoreSettingsRepository @Inject constructor(
     companion object {
         // Every preference is in one of these lists, by the type of its value, or in [deviceOnly]. A test fails when a new key is in neither.
         private val booleanKeys = listOf(
-            Keys.dailySummaryEnabled, Keys.pureBlack, Keys.dynamicColor, Keys.haptics, Keys.menuHints, Keys.welcomeSeen,
+            Keys.dailySummaryEnabled, Keys.pureBlack, Keys.dynamicColor, Keys.haptics, Keys.hideMenuTitles, Keys.welcomeSeen,
             Keys.birdAnimations, Keys.reduceMotion, Keys.celebrations, Keys.messages, Keys.squirrelMenu, Keys.weeklyFeather, Keys.voiceUsed, Keys.backedUp,
             Keys.morningCard, Keys.eveningCard, Keys.habitsInToday, Keys.habitHoldLearned,
         )

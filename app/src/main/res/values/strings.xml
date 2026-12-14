@@ -684,13 +684,6 @@
     <string name="habit_goal_amount">Goal: %1$d %2$s</string>
     <string name="habit_week_met">Goal met</string>
     <string name="habit_swipe_hint">Swipe to see earlier weeks</string>
-    <string name="drawer_hint_today">Due today</string>
-    <string name="drawer_hint_upcoming">From tomorrow on</string>
-    <string name="drawer_hint_overdue">Past their date</string>
-    <string name="drawer_hint_goals">No date, for whenever</string>
-    <string name="drawer_hint_completed">Finished tasks</string>
-    <string name="drawer_hint_habits">Weekly goals</string>
-    <string name="drawer_hint_progress">Finished tasks and habits</string>
     <string name="empty_upcoming_body">Tasks with a date after today wait here.</string>
     <string name="empty_overdue_body">Tasks past their date wait here, each with a button to move it to today.</string>
     <string name="welcome_title">Hi, I\u2019m Feather</string>
@@ -705,8 +698,8 @@
     <string name="welcome_habits_lead">Habits</string>
     <string name="welcome_habits_body">are things you repeat, with a goal for each week.</string>
     <string name="welcome_go">Let\u2019s go</string>
-    <string name="settings_menu_hints">Hints in the menu</string>
-    <string name="settings_menu_hints_summary">A dim line under each view saying what is in it.</string>
+    <string name="settings_hide_menu_titles">Hide titles in the menu</string>
+    <string name="settings_hide_menu_titles_summary">The menu shows only its pictures.</string>
     <string name="habit_btn_this_week">This week</string>
     <string name="habit_btn_all_time">All time</string>
     <plurals name="habit_tree_met">

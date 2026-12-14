@@ -812,13 +812,6 @@
     <string name="habit_goal_amount">الهدف: %1$d %2$s</string>
     <string name="habit_week_met">تحقق الهدف</string>
     <string name="habit_swipe_hint">اسحب لرؤية الأسابيع السابقة</string>
-    <string name="drawer_hint_today">المستحقة اليوم</string>
-    <string name="drawer_hint_upcoming">من الغد فصاعدًا</string>
-    <string name="drawer_hint_overdue">تجاوزت موعدها</string>
-    <string name="drawer_hint_goals">بلا تاريخ، لأي وقت</string>
-    <string name="drawer_hint_completed">المهام المنجزة</string>
-    <string name="drawer_hint_habits">أهداف أسبوعية</string>
-    <string name="drawer_hint_progress">المهام المنجزة والعادات</string>
     <string name="empty_upcoming_body">المهام ذات التاريخ بعد اليوم تنتظر هنا.</string>
     <string name="empty_overdue_body">المهام التي تجاوزت موعدها تنتظر هنا، ولكل منها زر لنقلها إلى اليوم.</string>
     <string name="welcome_title">مرحبًا، أنا ريشة</string>
@@ -833,8 +826,8 @@
     <string name="welcome_habits_lead">العادات</string>
     <string name="welcome_habits_body">أشياء تكررها، ولكل أسبوع هدف.</string>
     <string name="welcome_go">هيا بنا</string>
-    <string name="settings_menu_hints">تلميحات القائمة</string>
-    <string name="settings_menu_hints_summary">سطر خافت تحت كل عنصر يقول ما بداخله.</string>
+    <string name="settings_hide_menu_titles">إخفاء العناوين في القائمة</string>
+    <string name="settings_hide_menu_titles_summary">تعرض القائمة صورها فقط.</string>
     <string name="habit_btn_this_week">هذا الأسبوع</string>
     <string name="habit_btn_all_time">كل الوقت</string>
     <plurals name="habit_tree_met">

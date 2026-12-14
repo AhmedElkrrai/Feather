@@ -28,7 +28,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import com.elkrrai.feather.domain.support.TipResult
 import com.elkrrai.feather.feature.tasklist.DayCardsViewModel
 import com.elkrrai.feather.feature.tasklist.DrawerActions
+import com.elkrrai.feather.feature.tasklist.ICON_MENU_WIDTH
 import com.elkrrai.feather.feature.tasklist.TaskDrawerContent
+import com.elkrrai.feather.ui.DisplayPrefs
 import com.elkrrai.feather.feature.tasklist.TaskListViewModel
 import com.elkrrai.feather.feature.tip.TipSheet
 import com.elkrrai.feather.feature.tip.TipViewModel
@@ -77,7 +79,7 @@ internal fun TabletMenu(navController: NavController, listEntry: NavBackStackEnt
     )
     // A plain panel, not the stock drawer sheet: that one placed the menu's content off to one side on a tablet.
     Surface(
-        modifier = modifier.width(MENU_WIDTH),
+        modifier = modifier.width(if (DisplayPrefs.hideMenuTitles) ICON_MENU_WIDTH else MENU_WIDTH),
         color = DrawerDefaults.standardContainerColor,
     ) {
         TaskDrawerContent(

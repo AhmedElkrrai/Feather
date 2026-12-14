@@ -57,8 +57,8 @@ data class AppSettings(
     val voiceLanguage: VoiceLanguage = VoiceLanguage.EN_US,
     val voiceRegion: String = "",
     val haptics: Boolean = true,
-    /** The grey line under each item of the menu that says what is in it. */
-    val menuHints: Boolean = true,
+    /** The menu shows only its pictures. */
+    val hideMenuTitles: Boolean = false,
     /** The first-run welcome card was shown (and closed), so it does not come again. */
     val welcomeSeen: Boolean = false,
     /** How many times the "swipe to see earlier weeks" hint on a habit's weekly page was shown, and the week of the last time. */
@@ -147,7 +147,7 @@ interface SettingsRepository : BackupPreferences {
 
     suspend fun setHaptics(enabled: Boolean)
 
-    suspend fun setMenuHints(enabled: Boolean)
+    suspend fun setHideMenuTitles(enabled: Boolean)
 
     suspend fun setWelcomeSeen(seen: Boolean)
 

@@ -38,7 +38,7 @@ object DisplayPrefs {
         private set
     var haptics by mutableStateOf(true)
         private set
-    var menuHints by mutableStateOf(true)
+    var hideMenuTitles by mutableStateOf(false)
         private set
     /** The squirrel family's button on the Habits tab of Your progress. */
     var squirrelMenu by mutableStateOf(true)
@@ -63,7 +63,7 @@ object DisplayPrefs {
         dynamicColor = settings.dynamicColor
         pureBlack = settings.pureBlack
         haptics = settings.haptics
-        menuHints = settings.menuHints
+        hideMenuTitles = settings.hideMenuTitles
         squirrelMenu = settings.squirrelMenu
         birdAnimations = settings.birdAnimations
         reduceMotion = settings.reduceMotion

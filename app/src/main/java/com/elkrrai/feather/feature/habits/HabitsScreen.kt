@@ -101,6 +101,7 @@ import com.elkrrai.feather.domain.view.TaskScope
 import com.elkrrai.feather.feature.tasklist.ConfirmDialog
 import com.elkrrai.feather.feature.tasklist.DrawerActions
 import com.elkrrai.feather.feature.tasklist.TaskDrawerContent
+import com.elkrrai.feather.feature.tasklist.menuWidth
 import com.elkrrai.feather.ui.LocalPermanentMenu
 import com.elkrrai.feather.feature.tasklist.TaskListUiState
 import com.elkrrai.feather.ui.brand.BirdMood
@@ -170,7 +171,7 @@ fun HabitsScreen(
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
-            ModalDrawerSheet {
+            ModalDrawerSheet(Modifier.menuWidth()) {
                 TaskDrawerContent(
                     state = listState,
                     actions = drawerActions,

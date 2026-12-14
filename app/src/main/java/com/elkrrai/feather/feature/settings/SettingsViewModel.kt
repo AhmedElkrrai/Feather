@@ -85,8 +85,8 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { repository.setAppLock(enabled) }
     }
 
-    fun setMenuHints(enabled: Boolean) {
-        viewModelScope.launch { repository.setMenuHints(enabled) }
+    fun setHideMenuTitles(enabled: Boolean) {
+        viewModelScope.launch { repository.setHideMenuTitles(enabled) }
     }
 
     fun setCelebrations(enabled: Boolean) {

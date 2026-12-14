@@ -47,7 +47,7 @@ class AppearanceActions(
     val onVoiceLanguageChange: (VoiceLanguage) -> Unit = {},
     val onVoiceRegionChange: (String) -> Unit = {},
     val onHapticsChange: (Boolean) -> Unit = {},
-    val onMenuHintsChange: (Boolean) -> Unit = {},
+    val onHideMenuTitlesChange: (Boolean) -> Unit = {},
     val onBirdAnimationsChange: (Boolean) -> Unit = {},
     val onReduceMotionChange: (Boolean) -> Unit = {},
     val onCelebrationsChange: (Boolean) -> Unit = {},
@@ -153,11 +153,11 @@ internal fun AppearanceRows(
         trailing = { Switch(checked = settings.reduceMotion, onCheckedChange = actions.onReduceMotionChange) },
     )
     SettingsRow(
-        title = stringResource(R.string.settings_menu_hints),
+        title = stringResource(R.string.settings_hide_menu_titles),
         summary = null,
-        supporting = stringResource(R.string.settings_menu_hints_summary),
-        onClick = { actions.onMenuHintsChange(!settings.menuHints) },
-        trailing = { Switch(checked = settings.menuHints, onCheckedChange = actions.onMenuHintsChange) },
+        supporting = stringResource(R.string.settings_hide_menu_titles_summary),
+        onClick = { actions.onHideMenuTitlesChange(!settings.hideMenuTitles) },
+        trailing = { Switch(checked = settings.hideMenuTitles, onCheckedChange = actions.onHideMenuTitlesChange) },
     )
     SettingsRow(
         title = stringResource(R.string.settings_squirrel_menu),
