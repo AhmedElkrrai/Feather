@@ -79,6 +79,8 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
         }
         // clouds are white against a sunlit sky and a dim blue-grey against the night one
         val cloudColor = if (night) Color(0xFF3B5668) else Color.White.copy(alpha = 0.96f)
+        // over a whole screen the clouds are smaller, so the sky feels larger
+        val cloudScale = if (fullBleed) ZEN_CLOUD_SCALE else 1f
         val flight = rememberFlight(moving)
         val restY = (if (fullBleed) REST_HEIGHT - ZEN_OWL_LIFT else REST_HEIGHT) * boardHeight
         val cloudSpan = boardWidth + 2f * CLOUD_MARGIN
@@ -108,8 +110,8 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
             clipPath(panel) {
                 // the far clouds, small and slow
                 val farPhase = flight.distance * FAR_CLOUD_SPEED / cloudSpan
-                drawDriftingCloud(p, cloudColor, Offset(150f * wideness, 0.38f * boardHeight), 0.7f, farPhase, cloudSpan)
-                drawDriftingCloud(p, cloudColor, Offset(36f * wideness, 0.56f * boardHeight), 0.7f, farPhase, cloudSpan)
+                drawDriftingCloud(p, cloudColor, Offset(150f * wideness, 0.38f * boardHeight), 0.7f * cloudScale, farPhase, cloudSpan)
+                drawDriftingCloud(p, cloudColor, Offset(36f * wideness, 0.56f * boardHeight), 0.7f * cloudScale, farPhase, cloudSpan)
             }
         }
         // two rows of hills, the far one higher up and slower; on the light sky they are paler
@@ -138,8 +140,8 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
             clipPath(panel) {
                 // the near clouds, larger and quicker, pass in front of the sky and the hills
                 val nearPhase = flight.distance * NEAR_CLOUD_SPEED / cloudSpan
-                drawDriftingCloud(p, cloudColor, Offset(70f * wideness, 0.74f * boardHeight), 1.1f, nearPhase, cloudSpan)
-                drawDriftingCloud(p, cloudColor, Offset(170f * wideness, 0.14f * boardHeight), 1f, nearPhase, cloudSpan)
+                drawDriftingCloud(p, cloudColor, Offset(70f * wideness, 0.74f * boardHeight), 1.1f * cloudScale, nearPhase, cloudSpan)
+                drawDriftingCloud(p, cloudColor, Offset(170f * wideness, 0.14f * boardHeight), cloudScale, nearPhase, cloudSpan)
             }
             drawRoundRect(
                 p.ink.copy(alpha = 0.12f),
@@ -333,6 +335,7 @@ private const val REST_HEIGHT = 0.48f
 /** How much higher, as a share of the height, the owl and the sun or moon stand over a whole screen. */
 private const val ZEN_OWL_LIFT = 0.20f
 private const val ZEN_SUN_LIFT = 0.17f
+private const val ZEN_CLOUD_SCALE = 0.6f
 
 // The owl's picture is boxed 109 board units across; its body is centred a little left of and
 // above the middle of that box.
