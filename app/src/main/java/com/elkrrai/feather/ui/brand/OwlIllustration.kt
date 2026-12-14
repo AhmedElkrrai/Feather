@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -40,6 +41,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /**
  * What the owl wears, on its resting pose: the number of each garment (the first is 0), or -1 for
@@ -51,21 +53,41 @@ data class OwlDress(val scarf: Int = -1, val glasses: Int = -1, val hat: Int = -
     }
 }
 
-/** The pictures of the second preen, in order: the wing lifts, fans down with the head buried in it, and folds back. */
-private val WingPreenFrames = intArrayOf(
+/**
+ * The drawn moves of the resting owl: the second preen (the wing lifts, fans down with the head buried in it, and folds back),
+ * then the head scratch (a foot lifts, and scratches the cheek).
+ */
+private val IdleFrames = intArrayOf(
     R.drawable.owl_wing_preen_0, R.drawable.owl_wing_preen_1, R.drawable.owl_wing_preen_2,
     R.drawable.owl_wing_preen_3, R.drawable.owl_wing_preen_4, R.drawable.owl_wing_preen_5,
+    R.drawable.owl_scratch_1, R.drawable.owl_scratch_2, R.drawable.owl_scratch_3,
 )
 
-/** Where the glowing emblem sits on the chest in each of [WingPreenFrames] (as shares of the picture); null where the wing covers it. */
-private val WingPreenEmblem: List<Offset?> = listOf(
+/** Where the glowing emblem sits on the chest in each of [IdleFrames] (as shares of the picture); null where the wing covers it. */
+private val IdleEmblem: List<Offset?> = listOf(
     Offset(0.665f, 0.55f), Offset(0.659f, 0.563f), null, null, null, Offset(0.646f, 0.562f),
+    Offset(0.665f, 0.55f), Offset(0.635f, 0.555f), Offset(0.635f, 0.555f),
 )
 
 /** The second preen: which picture, and for how long. It lingers with the wing spread, combing it. */
 private val WingPreenSteps = listOf(
     0 to 220L, 1 to 260L, 2 to 280L, 3 to 650L, 4 to 750L, 3 to 380L, 4 to 700L, 2 to 240L, 5 to 650L,
 )
+
+/** The head scratch: the foot comes up, scratches back and forth, and goes down again. */
+private val ScratchSteps = listOf(6 to 260L, 7 to 180L, 8 to 180L, 7 to 180L, 8 to 180L, 7 to 180L, 8 to 260L, 6 to 260L)
+
+/** The pictures of waking and dozing: the yawn (sleepy, wide, drowsy), then a stretch of the wing. */
+private val WakeFrames = intArrayOf(
+    R.drawable.owl_yawn_1, R.drawable.owl_yawn_2, R.drawable.owl_yawn_3,
+    R.drawable.owl_stretch_1, R.drawable.owl_stretch_2, R.drawable.owl_stretch_3,
+)
+
+/** Waking: still drowsy, a yawn, then the wing stretched out and folded back. */
+private val WakeSteps = listOf(2 to 300L, 0 to 320L, 1 to 1_000L, 0 to 260L, 3 to 320L, 4 to 950L, 5 to 380L)
+
+/** Dozing off: a yawn, and the eyes falling shut. */
+private val DozeSteps = listOf(0 to 500L, 1 to 1_000L, 2 to 900L)
 
 private val Scarves = intArrayOf(
     R.drawable.owl_dress_scarf_0, R.drawable.owl_dress_scarf_1, R.drawable.owl_dress_scarf_2,
@@ -82,10 +104,12 @@ private val Hats = intArrayOf(
  * its layers stacked, and the movement is code.
  *
  * - [BirdMood.IDLE]: the upright owl, three quarters on: breathing, blinking, a curious head tilt
- *   and now and then a preen.
+ *   and now and then a preen or a scratch of the head.
  * - [BirdMood.SLEEPING]: the hunched owl with its eyes shut: slow breathing, a pulsing glow and
  *   floating z letters.
  * - [BirdMood.HAPPY], [BirdMood.FLYING]: the front-facing owl with spread wings, driven by [birdPose].
+ *
+ * An owl that goes from sleeping to sitting up while on screen yawns and stretches first, and yawns before it dozes off.
  *
  * [flightTrigger] counts up each time the owl should fly a lap and land again ([birdFlightPose]);
  * nothing happens when movement is not allowed or Little celebrations is off. Without movement the
@@ -116,6 +140,36 @@ fun OwlIllustration(
         }
     }
 
+    // The owl on show follows [mood] at once, except between sitting up and sleeping, where it yawns first.
+    var shown by remember { mutableStateOf(mood) }
+    var wakeFrame by remember { mutableIntStateOf(-1) }
+    // 0 to 1 as the drowsy owl gives way to the sleeping one
+    val nodOff = remember { Animatable(0f) }
+    val yawns = allowed && dress == OwlDress.None
+    LaunchedEffect(mood) {
+        wakeFrame = -1
+        nodOff.snapTo(0f)
+        if (yawns && shown == BirdMood.SLEEPING && mood == BirdMood.IDLE) {
+            shown = mood
+            for ((frame, millis) in WakeSteps) {
+                wakeFrame = frame
+                delay(millis)
+            }
+        } else if (yawns && shown == BirdMood.IDLE && mood == BirdMood.SLEEPING) {
+            // a beat first, and never during the lap that celebrates the last task
+            delay(BEFORE_DOZE_MILLIS)
+            snapshotFlow { flying }.first { !it }
+            for ((frame, millis) in DozeSteps) {
+                wakeFrame = frame
+                delay(millis)
+            }
+            nodOff.animateTo(1f, tween(NOD_OFF_MILLIS, easing = FastOutSlowInEasing))
+        }
+        shown = mood
+        wakeFrame = -1
+        nodOff.snapTo(0f)
+    }
+
     Box(modifier.describedAs(contentDescription)) {
         // The owl at rest gives way to the flying owl and comes back when it has landed.
         Box(
@@ -123,13 +177,27 @@ fun OwlIllustration(
                 .fillMaxSize()
                 .graphicsLayer { alpha = if (flying) 1f - flightBlend(flight.value) else 1f },
         ) {
-            when (mood) {
-                BirdMood.IDLE -> IdleOwl(dress, preens)
-                BirdMood.SLEEPING -> SleepingOwl(allowed)
-                BirdMood.HAPPY, BirdMood.FLYING -> {
-                    val phase = rememberAmbientPhase(periodMillis(mood), enabled = allowed)
-                    OwlFlight(pose = { birdPose(mood, phase.value) }, still = !allowed)
+            val now = shown
+            if (now != BirdMood.SLEEPING) {
+                // one of the two stays solid while the owl nods off, so it never turns see-through
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = (2f - 2f * nodOff.value).coerceIn(0f, 1f) }) {
+                    if (wakeFrame >= 0) {
+                        WakingOwl(wakeFrame)
+                    } else if (now == BirdMood.IDLE) {
+                        IdleOwl(dress, preens)
+                    } else {
+                        val phase = rememberAmbientPhase(periodMillis(now), enabled = allowed)
+                        OwlFlight(pose = { birdPose(now, phase.value) }, still = !allowed)
+                    }
                 }
+            }
+            // the same sleeping owl fades in and then stays, so its breathing carries on
+            if (now == BirdMood.SLEEPING || nodOff.value > 0f) {
+                Box(
+                    Modifier.fillMaxSize().graphicsLayer {
+                        alpha = if (now == BirdMood.SLEEPING) 1f else (2f * nodOff.value).coerceIn(0f, 1f)
+                    },
+                ) { SleepingOwl(allowed) }
             }
         }
         if (flying) {
@@ -187,17 +255,19 @@ private fun IdleOwl(dress: OwlDress, preens: Boolean) {
 
             delay(BEFORE_PREEN_MILLIS)
             if (preens) {
-                // one of the two preens, by chance
-                if (Random.nextBoolean()) {
+                // one of the two preens or the head scratch, by chance
+                val move = Random.nextInt(3)
+                if (move == 0) {
                     eyesOpen = false
                     preenPose.animateTo(1f, tween(PREEN_TRANSITION_MILLIS, easing = FastOutSlowInEasing))
                     delay(PREEN_HOLD_MILLIS)
                     preenPose.animateTo(0f, tween(PREEN_TRANSITION_MILLIS, easing = LinearOutSlowInEasing))
                     eyesOpen = true
                 } else {
-                    wingFrame = WingPreenSteps.first().first
+                    val steps = if (move == 1) WingPreenSteps else ScratchSteps
+                    wingFrame = steps.first().first
                     wingPose.animateTo(1f, tween(WING_PREEN_FADE_MILLIS, easing = FastOutSlowInEasing))
-                    for ((frame, millis) in WingPreenSteps) {
+                    for ((frame, millis) in steps) {
                         wingFrame = frame
                         delay(millis)
                     }
@@ -263,12 +333,12 @@ private fun IdleOwl(dress: OwlDress, preens: Boolean) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = wingPose.value }) {
                 // every picture of the preen stays loaded and the frame is chosen as it is drawn: a frame never waits to load
                 // or to be put together, and the picture and the emblem always change in the same frame
-                WingPreenFrames.forEachIndexed { index, drawable ->
+                IdleFrames.forEachIndexed { index, drawable ->
                     OwlLayer(drawable, Modifier.graphicsLayer { alpha = if (wingFrame == index) 1f else 0f })
                 }
                 // the same glowing emblem as on the resting owl, wherever the chest is not covered by the wing
                 Canvas(Modifier.fillMaxSize()) {
-                    val at = WingPreenEmblem[wingFrame] ?: return@Canvas
+                    val at = IdleEmblem[wingFrame] ?: return@Canvas
                     drawEmblem(
                         center = Offset(size.width * at.x, size.height * at.y),
                         halfWidth = CHEST_EMBLEM_HALF_WIDTH,
@@ -278,6 +348,26 @@ private fun IdleOwl(dress: OwlDress, preens: Boolean) {
                     )
                 }
             }
+        }
+    }
+}
+
+/** A picture of the yawn or the stretch, with the emblem painted over it as on the resting owl. */
+@Composable
+private fun WakingOwl(frame: Int) {
+    Box(Modifier.fillMaxSize()) {
+        // every picture stays loaded while this is on screen, so the next one never waits
+        WakeFrames.forEachIndexed { index, drawable ->
+            OwlLayer(drawable, Modifier.graphicsLayer { alpha = if (frame == index) 1f else 0f })
+        }
+        Canvas(Modifier.fillMaxSize()) {
+            drawEmblem(
+                center = Offset(size.width * CHEST_GLOW_X, size.height * CHEST_GLOW_Y),
+                halfWidth = CHEST_EMBLEM_HALF_WIDTH,
+                halfHeight = CHEST_EMBLEM_HALF_HEIGHT,
+                glowRadius = CHEST_GLOW_RADIUS + CHEST_GLOW_BREATH_RADIUS / 2f,
+                glowAlpha = CHEST_GLOW_BASE_ALPHA + CHEST_GLOW_BREATH_ALPHA / 2f,
+            )
         }
     }
 }
@@ -456,6 +546,10 @@ internal fun smoothStep(from: Float, to: Float, x: Float): Float {
 
 private const val EMBLEM_STROKE = 0.008f
 private const val EMBLEM_CORE_RADIUS = 0.009f
+
+/** A short pause before the yawn that leads to sleep, and how long the drowsy owl takes to give way to the sleeping one. */
+private const val BEFORE_DOZE_MILLIS = 500L
+private const val NOD_OFF_MILLIS = 900
 
 private const val BREATH_HALF_CYCLE_MILLIS = 2_100
 private const val BREATH_SCALE_X = 0.004f
