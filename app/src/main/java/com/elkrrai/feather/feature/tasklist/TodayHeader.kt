@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Size
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -455,7 +456,18 @@ private val BranchTop = 56.5.dp
 @Composable
 private fun TodayScene(status: TodayStatus, phase: DayPhase, flightTrigger: Int, chick: ChickState, modifier: Modifier = Modifier) {
     val feather = MaterialTheme.featherColors
-    val mood = todayBirdMood(status)
+    // A tap wakes the sleeping owl for a minute; with tasks open it is awake anyway.
+    var woken by remember { mutableStateOf(false) }
+    LaunchedEffect(woken) {
+        if (woken) {
+            delay(OWL_AWAKE_MILLIS)
+            woken = false
+        }
+    }
+    val haptics = rememberHaptics()
+    val dayMood = todayBirdMood(status)
+    val asleepOwl = dayMood == BirdMood.SLEEPING && !woken
+    val mood = if (dayMood == BirdMood.SLEEPING && woken) BirdMood.IDLE else dayMood
     val moon = showsMoon(phase)
     val moonPath = remember { moonShape() }
     val leaf = remember { leafShape() }
@@ -515,7 +527,11 @@ private fun TodayScene(status: TodayStatus, phase: DayPhase, flightTrigger: Int,
                         .size(84.dp)
                         // 3 dp lower than the old branch needed: this one rises to the right, and the owl's
                         // far foot would hang in the air.
-                        .offset(x = 36.dp, y = 20.dp),
+                        .offset(x = 36.dp, y = 20.dp)
+                        .clickable(interactionSource = null, indication = null, enabled = asleepOwl) {
+                            haptics.tick()
+                            woken = true
+                        },
                     mood = mood,
                     flightTrigger = flightTrigger,
                 )
@@ -624,6 +640,9 @@ private const val CHICK_Z_GROWTH = 3f
 private const val SUN_CENTER_X = 128f
 private const val SUN_CENTER_Y = 12f
 private const val SUN_UNITS = 40f
+
+/** How long the owl stays awake after a tap, before it dozes off again. */
+private const val OWL_AWAKE_MILLIS = 60_000L
 
 /** The sky, the sun and the moon change over this long. */
 private const val SKY_FADE_MILLIS = 600
