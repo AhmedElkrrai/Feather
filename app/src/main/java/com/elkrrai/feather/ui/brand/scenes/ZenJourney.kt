@@ -129,7 +129,7 @@ internal const val SEA_UNITS = 4.3f / 5.4f
 private const val MOUNTAINS_WIDE = 255f
 // the range is the drawing three times over, their sloping ends lying over one another
 private const val MOUNTAINS = 3
-private const val MOUNTAINS_OVERLAP = 230f
+private const val MOUNTAINS_OVERLAP = 330f
 
 /** The sea's horizon is this many of its drawing's pixels above its foot. */
 internal const val HORIZON_UP = 158f
