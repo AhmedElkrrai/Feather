@@ -24,10 +24,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -47,9 +45,8 @@ import kotlin.math.sin
 
 /**
  * The owl flying, seen from the side, always in view, in a rhythm of two parts: a glide, wings level
- * while it floats on a gentle wave and the clouds drift past; then a burst, where it beats its
- * wings fast, surges forward and nose up, rides a bigger wave, and the clouds rush
- * past; then it settles back into the glide. The scene is one rounded picture of sky, [width] by
+ * while it floats on a gentle wave; then a burst, where it beats its wings fast, surges forward
+ * and nose up and rides a bigger wave; then it settles back into the glide. The scene is one rounded picture of sky, [width] by
  * [height] (it can fill a screen: the board is 200 units wide and as tall as the shape needs), so
  * it follows the time of day: a blue sky and the sun by day, a dark one and the moon at night. With movement off, everything holds still with the owl in
  * the middle, wings level.
@@ -66,7 +63,7 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
         val radius = if (fullBleed) 0f else PANEL_RADIUS
         // the board is 200 units wide and this many tall
         val boardHeight = height / unit
-        // wider than the 200 units of a phone's: a wide picture shows more sky, with the owl, clouds and hills the same size
+        // wider than the 200 units of a phone's: a wide picture shows more sky, with the owl the same size
         val wideness = boardWidth / SCENE_BOARD
         // the sky is the one of the time of day, as on Today: dawn, day, dusk or night, with the moon at night
         val phase = remember { dayPhaseFor(LocalTime.now()) }
@@ -81,26 +78,14 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
         } else {
             (if (hazy) 0.34f else 0.26f) * boardHeight
         }
-        // clouds are white against a sunlit sky and a dim blue-grey against the night one
-        val cloudColor = if (night) Color(0xFF3B5668) else Color.White.copy(alpha = 0.96f)
         val flight = rememberFlight(moving)
         val restY = (if (fullBleed) ZEN_REST_HEIGHT else REST_HEIGHT) * boardHeight
-        val cloudSpan = boardWidth + 2f * CLOUD_MARGIN
         val art = journeyArt()
         // the journey begins when the sky takes the whole screen, not while it was still a panel; read without
         // watching it, or the scene would recompose every frame
         val began = remember(fullBleed) { Snapshot.withoutReadObservation { flight.elapsed } }
         val journey = { (flight.elapsed - began).coerceAtLeast(0f) }
         val owlX = boardWidth * OWL_X
-        // the near clouds: they pass behind the sea
-        val nearClouds: DrawScope.() -> Unit = {
-            val nearPhase = flight.distance * NEAR_CLOUD_SPEED / cloudSpan
-            // below the sun over a whole screen, and below the sentence written on a tall panel
-            val high = if (fullBleed) 0.46f else if (boardHeight > 300f) 0.30f else 0.14f
-            drawDriftingCloud(p, cloudColor, Offset(70f * wideness, 0.62f * boardHeight), 1.1f * CLOUD_SCALE, nearPhase, cloudSpan)
-            drawDriftingCloud(p, cloudColor, Offset(170f * wideness, high * boardHeight), CLOUD_SCALE, nearPhase, cloudSpan)
-        }
-
         val panel = Path().apply {
             addRoundRect(RoundRect(0f, 0f, boardWidth, boardHeight, CornerRadius(radius)))
         }
@@ -110,7 +95,7 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
                 if (night) drawMoon(p, Offset(146f * wideness, (skyBodyY - 14f).coerceAtLeast(36f)), 28f)
             }
         }
-        // the sun turns slowly behind the clouds: the bright one by day and dawn, the dark one at dusk
+        // the sun turns slowly: the bright one by day and dawn, the dark one at dusk
         if (!night) {
             Image(
                 painter = painterResource(if (phase == DayPhase.Dusk) R.drawable.sun_dusk else R.drawable.sun_day),
@@ -124,15 +109,6 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
         }
         Layer {
             clipPath(panel) {
-                // the far clouds, small and slow
-                val farPhase = flight.distance * FAR_CLOUD_SPEED / cloudSpan
-                drawDriftingCloud(p, cloudColor, Offset(150f * wideness, (if (fullBleed) 0.38f else 0.52f) * boardHeight), 0.7f * CLOUD_SCALE, farPhase, cloudSpan)
-                drawDriftingCloud(p, cloudColor, Offset(36f * wideness, 0.60f * boardHeight), 0.7f * CLOUD_SCALE, farPhase, cloudSpan)
-            }
-        }
-        Layer {
-            clipPath(panel) {
-                nearClouds()
                 drawJourney(art, journey(), flight.elapsed, boardWidth, boardHeight, night, underWay = fullBleed)
             }
         }
@@ -168,7 +144,7 @@ internal fun ClearSkiesScene(width: Dp, height: Dp, modifier: Modifier = Modifie
     }
 
 /**
- * How the owl is flying at this moment, and how far the world has gone past it. A round lasts
+ * How the owl is flying at this moment. A round lasts
  * [ROUND_SECONDS]: a glide, a burst, then back to the glide. Every number here is read while
  * drawing, so the scene moves without recomposing.
  */
@@ -183,9 +159,6 @@ private class Flight {
     /** Where in a wing beat the owl is (0 to 1), and where in a wave. */
     var beat by mutableFloatStateOf(0f)
     var wave by mutableFloatStateOf(0f)
-
-    /** How far the clouds' base speed has carried the world past the owl, in board units. */
-    var distance by mutableFloatStateOf(0f)
 
     /** How far the sun has turned, in degrees: at its own steady pace, whether the owl glides or bursts. */
     var sunTurn by mutableFloatStateOf(0f)
@@ -214,7 +187,6 @@ private class Flight {
         boost = 0f
         beat = 0f
         wave = 0f
-        distance = 0f
         sunTurn = 0f
         elapsed = 0f
     }
@@ -245,7 +217,6 @@ private fun rememberFlight(moving: Boolean): Flight {
                 }
             }
             flight.wave = (flight.wave + dt * (WAVE_HZ + WAVE_BURST_HZ * boost)) % 1f
-            flight.distance += dt * BASE_SPEED * (1f + SPEED_BURST * boost)
             flight.sunTurn += dt * SUN_TURN_DEGREES_PER_SECOND
             flight.elapsed += dt
         }
@@ -273,17 +244,6 @@ private fun skyOf(phase: DayPhase): Pair<Color, Color> = when (phase) {
     DayPhase.Night -> Color(0xFF0E1F2A) to Color(0xFF1D3B4A)
 }
 
-/**
- * A cloud drifting left once across the picture for each [phase] of 0 to 1, coming back in from the
- * right: [start] is where it is at a phase of 0.
- */
-private fun DrawScope.drawDriftingCloud(p: ScenePalette, color: Color, start: Offset, size: Float, phase: Float, span: Float) {
-    val travelled = (start.x + CLOUD_MARGIN - phase * span) % span
-    val x = (if (travelled < 0f) travelled + span else travelled) - CLOUD_MARGIN
-    val center = Offset(x, start.y)
-    scale(size, pivot = center) { drawCloud(p, center, color) }
-}
-
 // A round: a glide of 2 seconds, a burst that builds for a second, holds for three, eases for one
 // and a half, and a second of glide again, which joins the next round's: the wings are held up for
 // 3 seconds at a time.
@@ -299,13 +259,6 @@ private const val BEAT_HZ = 2.2f
 /** Waves a second in the glide, and how many more in the burst. */
 private const val WAVE_HZ = 0.15f
 private const val WAVE_BURST_HZ = 0.35f
-
-// The world's speed in the glide, in board units a second, and how many times more in the burst; each
-// row below is a share of it, the nearer the faster.
-private const val BASE_SPEED = 22f
-private const val SPEED_BURST = 3f
-private const val NEAR_CLOUD_SPEED = 1f
-private const val FAR_CLOUD_SPEED = 0.5f
 
 private const val SURGE = 16f
 private const val GLIDE_WAVE = 5f
@@ -324,7 +277,6 @@ private const val ZEN_REST_HEIGHT = 0.28f
 /** How far down a whole screen the sun or moon stands, by day and at dawn and dusk. */
 private const val ZEN_SUN = 0.09f
 private const val ZEN_LOW_SUN = 0.12f
-private const val CLOUD_SCALE = 0.6f
 
 /** The owl flies left of the middle, clear of the sun. */
 private const val OWL_X = 0.38f
@@ -340,4 +292,3 @@ private const val SUN_SIZE = 44f
 /** The sun turns this many degrees a second, always: it does not speed up with the owl. */
 private const val SUN_TURN_DEGREES_PER_SECOND = 7.7f
 private const val PANEL_RADIUS = 12f
-private const val CLOUD_MARGIN = 40f
