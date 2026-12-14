@@ -154,12 +154,12 @@ internal const val HORIZON_UP = 158f
 /** A screen shorter than this many units shows everything on the sea smaller, to keep it well under the owl. */
 private const val FULL_HEIGHT = 420f
 
-/** The sea's eight drawings in the order they are shown: calm most of the way, the high waves only as land comes near. */
+/** The sea's eight drawings in the order they are shown: calm most of the way and wherever there is land, high only far out. */
 private val SEA_ORDER = intArrayOf(
     // the open sea
-    0, 3, 7, 0, 7, 3, 0, 3, 7, 0, 7, 3, 0, 1, 2, 3, 7, 1, 2, 4, 5, 6, 5, 4,
-    // off the coast: none with a crest over the horizon, which would show above the land
-    0, 1, 2, 3, 7, 0, 1, 2, 7, 0, 3, 1, 2, 7, 0, 3, 7, 1, 2, 3, 7, 0, 3, 7,
+    0, 3, 7, 0, 7, 3, 1, 2, 4, 5, 6, 4, 2, 1, 3, 7, 0, 3, 7, 0, 7, 3, 0, 3,
+    // off the coast and along the land: only the calm three, with no breaking waves and nothing over the horizon
+    0, 3, 7, 0, 7, 3, 0, 3, 7, 0, 3, 7, 0, 7, 3, 0, 3, 7, 0, 3, 7, 0, 3, 7,
 )
 private const val SEA_STEP = 2 * STAGE_SECONDS / 48
 
@@ -173,7 +173,7 @@ private fun drawingAt(s: Float): Int = if (s < STAGE_SECONDS) {
 }
 
 /** The first drawings of the order are all calm: they are the sea before the journey is under way. */
-private const val CALM_DRAWINGS = 12
+private const val CALM_DRAWINGS = 6
 private const val SEA_SPEED = 29f
 
 /** The rocks go by as fast as the land behind them, so it never reaches them; by this long all is past. */
