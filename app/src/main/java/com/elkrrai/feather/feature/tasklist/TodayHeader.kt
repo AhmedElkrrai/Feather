@@ -1,5 +1,6 @@
 package com.elkrrai.feather.feature.tasklist
 
+import com.elkrrai.feather.ui.components.ArtIcon
 import androidx.compose.ui.geometry.Size
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
@@ -363,10 +364,7 @@ fun TodayHeader(
                     Spacer(Modifier.width(Space.x2))
                 } else {
                     IconButton(onClick = onMenuClick) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_menu),
-                            contentDescription = stringResource(R.string.action_open_menu),
-                        )
+                        ArtIcon(R.drawable.btn_menu, stringResource(R.string.action_open_menu))
                     }
                 }
                 Text(
@@ -381,10 +379,7 @@ fun TodayHeader(
                 )
                 if (showSearch) {
                     IconButton(onClick = onSearchClick) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_search),
-                            contentDescription = stringResource(R.string.action_search),
-                        )
+                        ArtIcon(R.drawable.btn_search, stringResource(R.string.action_search))
                     }
                 }
                 OverflowButton(actions = sortActions)

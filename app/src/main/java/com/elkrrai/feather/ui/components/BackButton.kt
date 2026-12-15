@@ -19,10 +19,6 @@ import com.elkrrai.feather.ui.LocalPermanentMenu
 fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val tablet = LocalPermanentMenu.current
     IconButton(onClick = onClick, modifier = modifier.size(if (tablet) 56.dp else 48.dp)) {
-        Icon(
-            painter = painterResource(R.drawable.ic_arrow_back),
-            contentDescription = stringResource(R.string.action_back),
-            modifier = Modifier.size(if (tablet) 32.dp else 24.dp),
-        )
+        ArtIcon(R.drawable.btn_back, stringResource(R.string.action_back), size = if (tablet) 32.dp else 26.dp, mirrored = true)
     }
 }

@@ -1,5 +1,6 @@
 package com.elkrrai.feather.feature.tasklist
 
+import com.elkrrai.feather.ui.components.ArtIcon
 import androidx.activity.compose.BackHandler
 import com.elkrrai.feather.domain.habit.ChickState
 import com.elkrrai.feather.ui.format.formatDoneHeader
@@ -662,20 +663,14 @@ fun TaskListContent(
                 navigationIcon = {
                     if (!LocalPermanentMenu.current) {
                         IconButton(onClick = onMenuClick) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_menu),
-                                contentDescription = stringResource(R.string.action_open_menu),
-                            )
+                            ArtIcon(R.drawable.btn_menu, stringResource(R.string.action_open_menu))
                         }
                     }
                 },
                 actions = {
                     if (canSearch) {
                         IconButton(onClick = onSearchClick) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_search),
-                                contentDescription = stringResource(R.string.action_search),
-                            )
+                            ArtIcon(R.drawable.btn_search, stringResource(R.string.action_search))
                         }
                     }
                     val clearAction = if (state.scope == TaskScope.Completed && !state.isEmpty) {

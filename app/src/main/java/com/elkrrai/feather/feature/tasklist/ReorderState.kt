@@ -1,5 +1,6 @@
 package com.elkrrai.feather.feature.tasklist
 
+import com.elkrrai.feather.ui.components.ArtIcon
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -142,10 +143,6 @@ fun DragHandle(reorder: ReorderState<*>, id: String, modifier: Modifier = Modifi
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_drag_handle),
-            contentDescription = stringResource(R.string.reorder_handle),
-            modifier = Modifier.size(24.dp),
-        )
+        ArtIcon(R.drawable.btn_move, stringResource(R.string.reorder_handle))
     }
 }

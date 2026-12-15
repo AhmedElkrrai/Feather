@@ -1,5 +1,6 @@
 package com.elkrrai.feather.feature.tasklist
 
+import com.elkrrai.feather.ui.components.ArtIcon
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
@@ -127,11 +128,7 @@ private fun DrawerHeader(titles: Boolean, onClose: () -> Unit) {
         Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
             if (closable) {
                 IconButton(onClick = onClose) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_close),
-                        contentDescription = stringResource(R.string.action_close_menu),
-                        modifier = Modifier.size(20.dp),
-                    )
+                    ArtIcon(R.drawable.btn_close, stringResource(R.string.action_close_menu), size = 24.dp)
                 }
             }
         }
@@ -156,11 +153,7 @@ private fun DrawerHeader(titles: Boolean, onClose: () -> Unit) {
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ),
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_close),
-                    contentDescription = stringResource(R.string.action_close_menu),
-                    modifier = Modifier.size(20.dp),
-                )
+                ArtIcon(R.drawable.btn_close, stringResource(R.string.action_close_menu), size = 24.dp)
             }
         }
     }

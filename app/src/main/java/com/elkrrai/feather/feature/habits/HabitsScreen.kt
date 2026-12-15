@@ -1,5 +1,6 @@
 package com.elkrrai.feather.feature.habits
 
+import com.elkrrai.feather.ui.components.ArtIcon
 import com.elkrrai.feather.domain.reminders.reminderMinute
 import com.elkrrai.feather.feature.tasklist.ReorderState
 import com.elkrrai.feather.feature.tasklist.DragHandle
@@ -247,7 +248,7 @@ internal fun HabitsContent(
                 navigationIcon = {
                     if (!LocalPermanentMenu.current) {
                         IconButton(onClick = onMenuClick) {
-                            Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.action_open_menu))
+                            ArtIcon(R.drawable.btn_menu, stringResource(R.string.action_open_menu))
                         }
                     }
                 },

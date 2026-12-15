@@ -1,5 +1,6 @@
 package com.elkrrai.feather.feature.habits
 
+import com.elkrrai.feather.ui.components.ArtIcon
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -334,12 +335,7 @@ private fun StageRow(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        painterResource(R.drawable.ic_drag_handle),
-                        contentDescription = stringResource(R.string.habit_stage_drag),
-                        tint = scheme.onSurfaceVariant,
-                        modifier = Modifier.size(22.dp),
-                    )
+                    ArtIcon(R.drawable.btn_move, stringResource(R.string.habit_stage_drag))
                 }
             }
             if (isOpen) {
