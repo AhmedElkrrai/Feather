@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.elkrrai.feather.R
+import com.elkrrai.feather.feature.habits.rememberNight
 import com.elkrrai.feather.domain.view.TaskScope
 import com.elkrrai.feather.ui.DisplayPrefs
 import com.elkrrai.feather.ui.LocalPermanentMenu
@@ -95,10 +96,12 @@ fun TaskDrawerContent(
     ) {
         DrawerHeader(titles, actions.onClose)
 
+        // under the night sky of the menu, Today is the moon
+        val night = rememberNight()
         smartViews.forEach { view ->
             MenuItem(
                 label = stringResource(view.label),
-                icon = view.icon,
+                icon = if (night && view.scope == TaskScope.Today) R.drawable.menu_moon else view.icon,
                 selected = highlightScope && state.scope == view.scope,
                 count = state.counts[view.scope],
                 onClick = { actions.onSelect(view.scope) },
