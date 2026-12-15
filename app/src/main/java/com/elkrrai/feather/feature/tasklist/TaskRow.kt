@@ -370,11 +370,9 @@ fun TaskRow(
                 }
             }
 
-            if (task.isPinned || hasReminder || dragHandle != null || canExpand || showCounterButton || onMoveToToday != null) {
+            if (task.isPinned || hasReminder || dragHandle != null || canExpand || showCounterButton) {
                 Row(
-                    // "To today" gets room above it, as much as it has beside it
                     modifier = Modifier
-                        .padding(top = if (onMoveToToday != null) 8.dp else 0.dp)
                         .height(48.dp)
                         .padding(start = Space.x2),
                     verticalAlignment = Alignment.CenterVertically,
@@ -416,7 +414,6 @@ fun TaskRow(
                             )
                         }
                     }
-                    if (onMoveToToday != null) MoveToTodayButton(title = task.title, onClick = onMoveToToday)
                     if (showCounterButton && counter != null && onCounterAdd != null) {
                         CounterStepButton(
                             counter = counter,
@@ -427,6 +424,12 @@ fun TaskRow(
                         )
                     }
                     dragHandle?.invoke()
+                }
+            }
+            // In the Overdue view "To today" sits at the right, at the bottom of the card, level with the chips (not beside the other buttons)
+            if (onMoveToToday != null) {
+                Box(Modifier.align(Alignment.Bottom).padding(start = Space.x2, bottom = 10.dp)) {
+                    MoveToTodayButton(title = task.title, onClick = onMoveToToday)
                 }
             }
         }
