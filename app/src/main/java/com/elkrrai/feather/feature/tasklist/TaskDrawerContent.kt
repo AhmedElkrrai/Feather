@@ -226,17 +226,20 @@ private fun MenuItem(
             .selectable(selected = selected, onClick = onClick, role = Role.Tab),
         contentAlignment = Alignment.Center,
     ) {
-        // the picture carries the name, for those who cannot see it
-        Image(painterResource(icon), contentDescription = label, modifier = Modifier.size(40.dp))
-        if (shownCount != null) {
-            Box(
-                Modifier.align(Alignment.TopEnd).size(18.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(shownCount.toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary)
+        // the count rides on the picture's corner: in the corner of the line the round highlight would cut it
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            // the picture carries the name, for those who cannot see it
+            Image(painterResource(icon), contentDescription = label, modifier = Modifier.size(40.dp))
+            if (shownCount != null) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).size(18.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(shownCount.toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary)
+                }
+            } else if (dot) {
+                newDot(Modifier.align(Alignment.TopEnd))
             }
-        } else if (dot) {
-            newDot(Modifier.align(Alignment.TopEnd))
         }
     }
 }
