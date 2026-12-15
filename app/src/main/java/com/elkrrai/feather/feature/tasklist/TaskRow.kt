@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +36,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -81,26 +83,29 @@ import com.elkrrai.feather.ui.theme.Dur
 
 /** "To today": the one-tap way out of the Overdue view. */
 @Composable
-private fun MoveToTodayButton(title: String, onClick: () -> Unit) {
+private fun MoveToTodayButton(title: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val haptics = rememberHaptics()
     val label = stringResource(R.string.action_move_to_today, title)
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier.heightIn(min = 40.dp),
+    // a round calendar icon, in a touch area as big as the ring above it
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .clickable(onClickLabel = label, role = Role.Button) {
+                haptics.tick()
+                onClick()
+            },
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .clickable(onClickLabel = label, role = Role.Button) {
-                    haptics.tick()
-                    onClick()
-                }
-                .heightIn(min = 40.dp)
-                .padding(horizontal = 14.dp),
-            contentAlignment = Alignment.Center,
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.size(36.dp),
         ) {
-            Text(text = stringResource(R.string.move_to_today_short), style = MaterialTheme.typography.labelLarge)
+            Box(contentAlignment = Alignment.Center) {
+                Icon(painter = painterResource(R.drawable.ic_calendar), contentDescription = label, modifier = Modifier.size(20.dp))
+            }
         }
     }
 }
@@ -207,6 +212,8 @@ fun TaskRow(
     val counter = task.counter
     val counterState = counter?.let { stringResource(R.string.subtasks_of, it.done, it.target) }
     val canExpand = onAddSubtask != null && onToggleSubtask != null && !task.isCompleted && counter == null
+    // In Overdue the task is not done yet, so there is no "+" to add a subtask; a task that has subtasks keeps its arrow
+    val showExpandButton = canExpand && !(onMoveToToday != null && subtaskTotal == 0)
     val showCounterButton = counter != null && !task.isCompleted && onCounterAdd != null
     var counterDialog by rememberSaveable(task.id) { mutableStateOf(false) }
     var expanded by rememberSaveable(task.id) { mutableStateOf(false) }
@@ -224,213 +231,219 @@ fun TaskRow(
         color = cardColor,
         border = BorderStroke(1.dp, scheme.outlineVariant),
     ) {
-        Row(
-            modifier = Modifier
-                .combinedClickable(
-                    onClickLabel = openLabel,
-                    onLongClickLabel = if (onLongClick != null) selectLabel else null,
-                    onLongClick = onLongClick,
-                    onClick = onClick,
-                )
-                .semantics {
-                    this.selected = selected
-                    if (waiting) stateDescription = waitingLabel else if (counterState != null) stateDescription = counterState
-                    customActions = buildList {
-                        add(CustomAccessibilityAction(doneActionLabel) { onToggle(!task.isCompleted); true })
-                        if (onDelete != null) add(CustomAccessibilityAction(deleteLabel) { onDelete(); true })
-                        if (onPinChange != null) {
-                            add(CustomAccessibilityAction(pinActionLabel) { onPinChange(!task.isPinned); true })
-                        }
-                        if (onMoveUp != null) add(CustomAccessibilityAction(moveUpLabel) { onMoveUp(); true })
-                        if (onMoveDown != null) add(CustomAccessibilityAction(moveDownLabel) { onMoveDown(); true })
-                    }
-                }
-                .padding(start = Space.x1, end = 14.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            // The ring is named after its task (and its priority), so it is not just "checkbox" in a list of them.
-            CompletionRing(
-                checked = task.isCompleted,
-                onCheckedChange = { checked ->
-                    haptics.tick()
-                    onToggle(checked)
-                },
-                ringColor = task.priority.ringColor(),
-                contentDescription = ringDescription,
-                barbs = task.priority.barbCount(),
-                onCelebrate = { origin -> onCelebrate(origin, 1f) },
-            )
-
-            Column(
+        Box {
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(top = Space.x3, bottom = Space.x3),
-            ) {
-                // The strike grows across the title; a finished title is dimmed to the secondary color.
-                StrikeText(
-                    text = task.title,
-                    struck = strikeTitle && task.isCompleted,
-                    activeColor = scheme.onSurface,
-                    doneColor = scheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (hasChips) {
-                    Spacer(Modifier.height(Space.x2))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        if (focus != null) FocusChip(focus)
-                        if (due != null) {
-                            val container = when {
-                                due.isWaiting -> scheme.surfaceVariant
-                                due.isToday -> scheme.secondaryContainer
-                                else -> scheme.surfaceContainer
+                    .combinedClickable(
+                        onClickLabel = openLabel,
+                        onLongClickLabel = if (onLongClick != null) selectLabel else null,
+                        onLongClick = onLongClick,
+                        onClick = onClick,
+                    )
+                    .semantics {
+                        this.selected = selected
+                        if (waiting) stateDescription = waitingLabel else if (counterState != null) stateDescription = counterState
+                        customActions = buildList {
+                            add(CustomAccessibilityAction(doneActionLabel) { onToggle(!task.isCompleted); true })
+                            if (onDelete != null) add(CustomAccessibilityAction(deleteLabel) { onDelete(); true })
+                            if (onPinChange != null) {
+                                add(CustomAccessibilityAction(pinActionLabel) { onPinChange(!task.isPinned); true })
                             }
-                            val content = if (due.isToday) scheme.onSecondaryContainer else scheme.onSurfaceVariant
-                            MetaChip(text = due.chipText(), container = container, content = content)
-                        }
-                        if (recurrence != null) {
-                            val plain = recurrence.interval == 1 && recurrence.weekdays.isEmpty() &&
-                                recurrence.until == null && recurrence.count == null &&
-                                recurrence.monthDay == null && recurrence.nthWeekday == null
-                            MetaChip(
-                                text = if (plain) stringResource(recurrence.frequency.chipLabel()) else recurrence.label(task.dueDate),
-                                container = scheme.surfaceContainer,
-                                content = scheme.onSurfaceVariant,
-                                leading = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_repeat),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(12.dp),
-                                        tint = scheme.onSurfaceVariant,
-                                    )
-                                },
-                            )
-                        }
-                        // Every tag shows; the row wraps onto another line when there are many.
-                        for (tag in task.tags) {
-                            MetaChip(
-                                text = tag.name,
-                                container = scheme.primaryContainer,
-                                content = scheme.onPrimaryContainer,
-                            )
+                            if (onMoveUp != null) add(CustomAccessibilityAction(moveUpLabel) { onMoveUp(); true })
+                            if (onMoveDown != null) add(CustomAccessibilityAction(moveDownLabel) { onMoveDown(); true })
                         }
                     }
-                }
-                // The bar fills as subtasks are finished, with the count beside it.
-                if (subtaskTotal > 0) {
-                    Spacer(Modifier.height(Space.x2))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Space.x2),
-                    ) {
-                        SubtaskProgressBar(done = subtasksDone, total = subtaskTotal, modifier = Modifier.weight(1f))
-                        Text(
-                            text = stringResource(R.string.subtasks_of, subtasksDone, subtaskTotal),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = scheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                // A counter task shows how far it has got, with the count beside the bar.
-                if (counter != null) {
-                    Spacer(Modifier.height(Space.x2))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Space.x2),
-                    ) {
-                        SubtaskProgressBar(done = counter.done, total = counter.target, modifier = Modifier.weight(1f))
-                        Text(
-                            text = stringResource(R.string.counter_of, counter.done, counter.target),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = scheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                if (canExpand) {
-                    AnimatedVisibility(
-                        visible = expanded,
-                        enter = expandVertically(tween(Dur.Medium1, easing = Ease.Settle)) + fadeIn(tween(Dur.Short2)),
-                        exit = shrinkVertically(tween(Dur.Short2, easing = Ease.Leave)) + fadeOut(tween(Dur.Micro)),
-                    ) {
-                        SubtaskPanel(
-                            subtasks = task.subtasks,
-                            onToggle = { id -> onToggleSubtask?.invoke(id) },
-                            onAdd = { title -> onAddSubtask?.invoke(title) },
-                            // Finishing the last subtask finishes the task, so that burst is a full one.
-                            onCelebrate = { origin ->
-                                onCelebrate(origin, if (subtasksDone + 1 >= subtaskTotal) 1f else 0.6f)
-                            },
-                            modifier = Modifier.padding(top = Space.x1),
-                        )
-                    }
-                }
-            }
+                    .padding(start = Space.x1, end = 14.dp)
+                // in Overdue the card is tall enough for the ring and the button under it
+                .heightIn(min = if (onMoveToToday != null) 100.dp else 0.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                // The ring is named after its task (and its priority), so it is not just "checkbox" in a list of them.
+                CompletionRing(
+                    checked = task.isCompleted,
+                    onCheckedChange = { checked ->
+                        haptics.tick()
+                        onToggle(checked)
+                    },
+                    ringColor = task.priority.ringColor(),
+                    contentDescription = ringDescription,
+                    barbs = task.priority.barbCount(),
+                    onCelebrate = { origin -> onCelebrate(origin, 1f) },
+                )
 
-            if (task.isPinned || hasReminder || dragHandle != null || canExpand || showCounterButton) {
-                Row(
+                Column(
                     modifier = Modifier
-                        .height(48.dp)
-                        .padding(start = Space.x2),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        .weight(1f)
+                        .padding(top = Space.x3, bottom = Space.x3),
                 ) {
-                    if (task.isPinned) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_pin),
-                            contentDescription = pinnedLabel,
-                            modifier = Modifier.size(16.dp),
-                            tint = scheme.primary,
-                        )
+                    // The strike grows across the title; a finished title is dimmed to the secondary color.
+                    StrikeText(
+                        text = task.title,
+                        struck = strikeTitle && task.isCompleted,
+                        activeColor = scheme.onSurface,
+                        doneColor = scheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (hasChips) {
+                        Spacer(Modifier.height(Space.x2))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            if (focus != null) FocusChip(focus)
+                            if (due != null) {
+                                val container = when {
+                                    due.isWaiting -> scheme.surfaceVariant
+                                    due.isToday -> scheme.secondaryContainer
+                                    else -> scheme.surfaceContainer
+                                }
+                                val content = if (due.isToday) scheme.onSecondaryContainer else scheme.onSurfaceVariant
+                                MetaChip(text = due.chipText(), container = container, content = content)
+                            }
+                            if (recurrence != null) {
+                                val plain = recurrence.interval == 1 && recurrence.weekdays.isEmpty() &&
+                                    recurrence.until == null && recurrence.count == null &&
+                                    recurrence.monthDay == null && recurrence.nthWeekday == null
+                                MetaChip(
+                                    text = if (plain) stringResource(recurrence.frequency.chipLabel()) else recurrence.label(task.dueDate),
+                                    container = scheme.surfaceContainer,
+                                    content = scheme.onSurfaceVariant,
+                                    leading = {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_repeat),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(12.dp),
+                                            tint = scheme.onSurfaceVariant,
+                                        )
+                                    },
+                                )
+                            }
+                            // Every tag shows; the row wraps onto another line when there are many.
+                            for (tag in task.tags) {
+                                MetaChip(
+                                    text = tag.name,
+                                    container = scheme.primaryContainer,
+                                    content = scheme.onPrimaryContainer,
+                                )
+                            }
+                        }
                     }
-                    if (hasReminder) {
-                        ReminderBell(description = reminderLabel, time = reminderTime)
+                    // The bar fills as subtasks are finished, with the count beside it.
+                    if (subtaskTotal > 0) {
+                        Spacer(Modifier.height(Space.x2))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Space.x2),
+                        ) {
+                            SubtaskProgressBar(done = subtasksDone, total = subtaskTotal, modifier = Modifier.weight(1f))
+                            Text(
+                                text = stringResource(R.string.subtasks_of, subtasksDone, subtaskTotal),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = scheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    // A counter task shows how far it has got, with the count beside the bar.
+                    if (counter != null) {
+                        Spacer(Modifier.height(Space.x2))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Space.x2),
+                        ) {
+                            SubtaskProgressBar(done = counter.done, total = counter.target, modifier = Modifier.weight(1f))
+                            Text(
+                                text = stringResource(R.string.counter_of, counter.done, counter.target),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = scheme.onSurfaceVariant,
+                            )
+                        }
                     }
                     if (canExpand) {
-                        val rotation by animateFloatAsState(
-                            targetValue = if (expanded) 180f else 0f,
-                            animationSpec = tween(Dur.Short2, easing = Ease.Soft),
-                            label = "chevron",
-                        )
-                        IconButton(onClick = { expanded = !expanded }, modifier = Modifier.size(40.dp)) {
-                            Icon(
-                                painter = painterResource(
-                                    if (subtaskTotal > 0) R.drawable.ic_chevron_down else R.drawable.ic_add
-                                ),
-                                contentDescription = stringResource(
-                                    when {
-                                        subtaskTotal == 0 -> R.string.add_subtask
-                                        expanded -> R.string.subtasks_hide
-                                        else -> R.string.subtasks_show
-                                    }
-                                ),
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .graphicsLayer { rotationZ = if (subtaskTotal > 0) rotation else 0f },
-                                tint = scheme.onSurfaceVariant,
+                        AnimatedVisibility(
+                            visible = expanded,
+                            enter = expandVertically(tween(Dur.Medium1, easing = Ease.Settle)) + fadeIn(tween(Dur.Short2)),
+                            exit = shrinkVertically(tween(Dur.Short2, easing = Ease.Leave)) + fadeOut(tween(Dur.Micro)),
+                        ) {
+                            SubtaskPanel(
+                                subtasks = task.subtasks,
+                                onToggle = { id -> onToggleSubtask?.invoke(id) },
+                                onAdd = { title -> onAddSubtask?.invoke(title) },
+                                // Finishing the last subtask finishes the task, so that burst is a full one.
+                                onCelebrate = { origin ->
+                                    onCelebrate(origin, if (subtasksDone + 1 >= subtaskTotal) 1f else 0.6f)
+                                },
+                                modifier = Modifier.padding(top = Space.x1),
                             )
                         }
                     }
-                    if (showCounterButton && counter != null && onCounterAdd != null) {
-                        CounterStepButton(
-                            counter = counter,
-                            title = task.title,
-                            onAdd = onCounterAdd,
-                            onLongClick = { counterDialog = true },
-                            onCelebrate = onCelebrate,
-                        )
+                }
+
+                if (task.isPinned || hasReminder || dragHandle != null || showExpandButton || showCounterButton) {
+                    Row(
+                        modifier = Modifier
+                            .height(48.dp)
+                            .padding(start = Space.x2),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (task.isPinned) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_pin),
+                                contentDescription = pinnedLabel,
+                                modifier = Modifier.size(16.dp),
+                                tint = scheme.primary,
+                            )
+                        }
+                        if (hasReminder) {
+                            ReminderBell(description = reminderLabel, time = reminderTime)
+                        }
+                        if (showExpandButton) {
+                            val rotation by animateFloatAsState(
+                                targetValue = if (expanded) 180f else 0f,
+                                animationSpec = tween(Dur.Short2, easing = Ease.Soft),
+                                label = "chevron",
+                            )
+                            IconButton(onClick = { expanded = !expanded }, modifier = Modifier.size(40.dp)) {
+                                Icon(
+                                    painter = painterResource(
+                                        if (subtaskTotal > 0) R.drawable.ic_chevron_down else R.drawable.ic_add
+                                    ),
+                                    contentDescription = stringResource(
+                                        when {
+                                            subtaskTotal == 0 -> R.string.add_subtask
+                                            expanded -> R.string.subtasks_hide
+                                            else -> R.string.subtasks_show
+                                        }
+                                    ),
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .graphicsLayer { rotationZ = if (subtaskTotal > 0) rotation else 0f },
+                                    tint = scheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        if (showCounterButton && counter != null && onCounterAdd != null) {
+                            CounterStepButton(
+                                counter = counter,
+                                title = task.title,
+                                onAdd = onCounterAdd,
+                                onLongClick = { counterDialog = true },
+                                onCelebrate = onCelebrate,
+                            )
+                        }
+                        dragHandle?.invoke()
                     }
-                    dragHandle?.invoke()
                 }
             }
-            // In the Overdue view "To today" sits at the right, at the bottom of the card, level with the chips (not beside the other buttons)
+            // In the Overdue view "To today" is a round icon at the bottom left, under the ring
             if (onMoveToToday != null) {
-                Box(Modifier.align(Alignment.Bottom).padding(start = Space.x2, bottom = 10.dp)) {
-                    MoveToTodayButton(title = task.title, onClick = onMoveToToday)
-                }
+                MoveToTodayButton(
+                    title = task.title,
+                    onClick = onMoveToToday,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(start = Space.x1, bottom = 4.dp),
+                )
             }
         }
     }
