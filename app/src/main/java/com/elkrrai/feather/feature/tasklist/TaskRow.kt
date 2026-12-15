@@ -372,7 +372,11 @@ fun TaskRow(
 
             if (task.isPinned || hasReminder || dragHandle != null || canExpand || showCounterButton || onMoveToToday != null) {
                 Row(
-                    modifier = Modifier.height(48.dp).padding(start = Space.x2),
+                    // "To today" gets room above it, as much as it has beside it
+                    modifier = Modifier
+                        .padding(top = if (onMoveToToday != null) 8.dp else 0.dp)
+                        .height(48.dp)
+                        .padding(start = Space.x2),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
