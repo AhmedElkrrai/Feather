@@ -88,6 +88,12 @@ private val LAND_PICTURES = intArrayOf(
 /** Which of [LAND_PICTURES] each stretch of the land is, in the order they go by. */
 internal val LAND_ORDER = intArrayOf(0, 1, 2, 3, 4, 5, 4, 3, 1, 4, 5, 4, 5, 4, 3, 1, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 6)
 
+// the shore's foam, laid over the coast and over the far coast: the swell run up the sand, and the water drawn back
+private val SHORE_PICTURES = intArrayOf(
+    R.drawable.zen_land_coast_surge, R.drawable.zen_land_coast_ebb,
+    R.drawable.zen_land_leave_surge, R.drawable.zen_land_leave_ebb,
+)
+
 // oak, birch, pine, blossom
 private val TREE_PICTURES = intArrayOf(
     R.drawable.zen_tree_oak, R.drawable.zen_tree_birch, R.drawable.zen_tree_pine, R.drawable.zen_tree_blossom,
@@ -181,7 +187,7 @@ private fun ids(vararg ids: Int) = ids
 private val NEEDED = listOf(
     Needed(-STAGE_SECONDS, WHALE + DOLPHINS + ROCKS + GULLS + SAILBOAT_PICTURES + FISHING_PICTURES, until = 5f),
     Needed(0f, ids(R.drawable.zen_mountains)),
-    Needed(LAND_ENTERS, ids(LAND_PICTURES[0])),
+    Needed(LAND_ENTERS, ids(LAND_PICTURES[0]) + SHORE_PICTURES.copyOfRange(0, 2)),
     Needed(16f, RABBIT + SPARROW, until = 22f),
     Needed(LAND_ENTERS, LAND_PICTURES.copyOfRange(1, 6), until = 236f),
     Needed(22f, TREE_PICTURES, until = 40f),
@@ -212,7 +218,7 @@ private val NEEDED = listOf(
             FACING_WINGS.flatMap { it.asList() }.toIntArray() + FACING_BODY + SIDE_BEAT,
         until = 236f,
     ),
-    Needed(182f, ids(LAND_PICTURES[6]), until = 236f),
+    Needed(182f, ids(LAND_PICTURES[6]) + SHORE_PICTURES.copyOfRange(2, 4), until = 236f),
 )
 
 /** The drawings, each to hand when asked for (see [tend]). */
@@ -230,6 +236,7 @@ internal class JourneyArt(resources: Resources) {
     val sailboat = many(SAILBOAT_PICTURES)
     val fishingBoat = many(FISHING_PICTURES)
     val land = many(IntArray(LAND_ORDER.size) { LAND_PICTURES[LAND_ORDER[it]] })
+    val shore = many(SHORE_PICTURES)
     val trees = many(TREE_PICTURES)
     val doe = many(DOE)
     val fawn = many(FAWN)
