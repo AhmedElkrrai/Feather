@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.elkrrai.feather.ui.brand.smoothStep
 import kotlin.math.PI
-import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -53,8 +53,8 @@ private val RabbitFeet = Offset(107.1f, 205.8f)
 private const val SPARROW_UNITS = 0.14f
 internal val SparrowPlace = Offset(91f, 118f)
 
-/** How fast the swell runs up the shore and back, in radians a second: one round, up and drawn back, takes four seconds. */
-private const val SHORE_SWELL = 1.57f
+/** How fast the water is drawn down the shore and comes back, in radians a second: one round takes about four and a half seconds. */
+private const val SHORE_SWELL = 1.4f
 
 /** How long one hop takes. */
 private const val HOP_SECONDS = 0.55f
@@ -99,12 +99,9 @@ internal fun DrawScope.drawLand(
             val x = at(left, 0f).x
             val y = horizon - LAND_HORIZON * units * size
             picture(art.land[index], x, y, units * size, shade)
-            // the foam moves: the swell runs up the sand, falls back, and the water is drawn down the beach
-            val shore = when (LAND_ORDER[index]) { 0 -> 0; 6 -> 2; else -> -1 }
-            if (shore >= 0) {
-                val swell = sin(time * SHORE_SWELL)
-                picture(art.shore[shore + if (swell > 0f) 0 else 1], x, y, units * size, shade, alpha = abs(swell))
-            }
+            // the foam moves: the water is drawn down the beach, and comes back to where the picture has it
+            val shore = when (LAND_ORDER[index]) { 0 -> 0; 6 -> 1; else -> -1 }
+            if (shore >= 0) picture(art.shore[shore], x, y, units * size, shade, alpha = 0.5f - 0.5f * cos(time * SHORE_SWELL))
         }
     }
     drawRabbits(art.rabbit, u, size, edge, speed, at, shade)
