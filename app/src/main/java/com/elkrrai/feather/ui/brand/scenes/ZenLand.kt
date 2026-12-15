@@ -56,9 +56,6 @@ internal val SparrowPlace = Offset(91f, 118f)
 /** How fast the water is drawn down the shore and comes back, in radians a second: one round takes about four and a half seconds. */
 private const val SHORE_SWELL = 1.4f
 
-/** How far the shallows reach out past the coast's picture, in the picture's pixels (see art/zen/shore_shallows.py). */
-private const val SHORE_PAD = 320f
-
 /** How long one hop takes. */
 private const val HOP_SECONDS = 0.55f
 
@@ -101,11 +98,9 @@ internal fun DrawScope.drawLand(
         if (left < edge && left + wide > 100f - halfWidth - HOME_PAN) {
             val x = at(left, 0f).x
             val y = horizon - LAND_HORIZON * units * size
-            val shore = when (LAND_ORDER[index]) { 0 -> 0; 6 -> 1; else -> -1 }
-            // the sea's big waves calm into shallows before they reach the sand (the coast's band reaches left, the far coast's right)
-            if (shore >= 0) picture(art.shore[2 + shore], if (shore == 0) x - SHORE_PAD * units * size else x, y, units * size, shade)
             picture(art.land[index], x, y, units * size, shade)
             // the foam moves: the water is drawn down the beach, and comes back to where the picture has it
+            val shore = when (LAND_ORDER[index]) { 0 -> 0; 6 -> 1; else -> -1 }
             if (shore >= 0) picture(art.shore[shore], x, y, units * size, shade, alpha = 0.5f - 0.5f * cos(time * SHORE_SWELL))
         }
     }
