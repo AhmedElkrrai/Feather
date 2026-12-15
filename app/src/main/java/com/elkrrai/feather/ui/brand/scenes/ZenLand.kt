@@ -6,7 +6,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.elkrrai.feather.ui.brand.smoothStep
 import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -53,8 +52,14 @@ private val RabbitFeet = Offset(107.1f, 205.8f)
 private const val SPARROW_UNITS = 0.14f
 internal val SparrowPlace = Offset(91f, 118f)
 
-/** How fast the water is drawn down the shore and comes back, in radians a second: one round takes about four and a half seconds. */
-private const val SHORE_SWELL = 1.4f
+/** How long the shore's foam takes to go round: it holds, melts quickly into the other drawing, holds, and melts back (as the sea does). */
+private const val SHORE_SECONDS = 4f
+
+/** How much of the second foam drawing shows [time] seconds in: none, then all of it, held, with short melts between. */
+private fun shoreMelt(time: Float): Float {
+    val phase = (time / SHORE_SECONDS) % 1f
+    return smoothStep(0.40f, 0.50f, phase) - smoothStep(0.90f, 1f, phase)
+}
 
 /** How long one hop takes. */
 private const val HOP_SECONDS = 0.55f
@@ -99,9 +104,9 @@ internal fun DrawScope.drawLand(
             val x = at(left, 0f).x
             val y = horizon - LAND_HORIZON * units * size
             picture(art.land[index], x, y, units * size, shade)
-            // the foam moves: the water is drawn down the beach, and comes back to where the picture has it
+            // the foam moves: it slides forward over the wet sand and back, each held, melting quickly between (a slow fade shows two sets)
             val shore = when (LAND_ORDER[index]) { 0 -> 0; 6 -> 1; else -> -1 }
-            if (shore >= 0) picture(art.shore[shore], x, y, units * size, shade, alpha = 0.5f - 0.5f * cos(time * SHORE_SWELL))
+            if (shore >= 0) picture(art.shore[shore], x, y, units * size, shade, alpha = shoreMelt(time))
         }
     }
     drawRabbits(art.rabbit, u, size, edge, speed, at, shade)
