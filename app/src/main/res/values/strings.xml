@@ -437,12 +437,12 @@
 
     <!-- About and support -->
     <string name="settings_support">Leave a tip</string>
-    <string name="tip_sheet_title">Say thanks to the bird</string>
+    <string name="tip_sheet_title">Say thanks to the developer</string>
     <string name="tip_sheet_body">Feather has no ads, no accounts and no tracking. Tips keep it that way. Nothing is unlocked.</string>
     <string name="tip_small">A seed</string>
     <string name="tip_medium">A feather</string>
     <string name="tip_large">A whole nest</string>
-    <string name="tip_thanks">Thank you. The bird is delighted.</string>
+    <string name="tip_thanks">Thank you. The developer is delighted.</string>
     <string name="tip_pending">Your tip is waiting for approval. Thank you.</string>
     <string name="tip_failed">That did not go through. Please try again later.</string>
     <string name="settings_about">About Feather</string>

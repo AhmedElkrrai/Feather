@@ -509,12 +509,12 @@
 
     <!-- About and support -->
     <string name="settings_support">اترك إكرامية</string>
-    <string name="tip_sheet_title">اشكر الطائر</string>
+    <string name="tip_sheet_title">اشكر المطوّر</string>
     <string name="tip_sheet_body">Feather بلا إعلانات ولا حسابات ولا تتبّع، والإكراميات تُبقيه كذلك. لا شيء يُفتح بها.</string>
     <string name="tip_small">بذرة</string>
     <string name="tip_medium">ريشة</string>
     <string name="tip_large">عُشّ كامل</string>
-    <string name="tip_thanks">شكرًا لك. الطائر سعيد جدًا.</string>
+    <string name="tip_thanks">شكرًا لك. المطوّر سعيد جدًا.</string>
     <string name="tip_pending">إكراميتك بانتظار الموافقة. شكرًا لك.</string>
     <string name="tip_failed">لم تتم العملية. حاول لاحقًا.</string>
     <string name="settings_about">عن Feather</string>
