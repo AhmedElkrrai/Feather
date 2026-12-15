@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
@@ -20,7 +21,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /*
- * The land and sea the owl flies over in Zen mode: a journey in stages, each [STAGE_SECONDS] long, that starts again when it
+ * The land and sea the owl flies over in Zen mode: a journey in stages, the first of them [STAGE_SECONDS] long, that starts again when it
  * ends. It has nine: the open sea, where a whale surfaces and dolphins leap; the sea off the coast, where
  * mountains come into sight, gulls sit on rocks and small boats sail by; the meadow (see [drawLand]); and
  * the meadow with a few trees (see [drawWoods]); a forest
@@ -29,7 +30,27 @@ import kotlin.math.sin
  * horizon, so it stands the same on a wider screen and shrinks together on a short one.
  */
 
-internal const val STAGE_SECONDS = 13f
+/** How long the open sea lasts, the first stage: a ship far away, the whale, the dolphins, a lighthouse far away and an abandoned ship go by in it. */
+internal const val STAGE_SECONDS = 70f
+
+// The open sea's visitors, in seconds since the journey began. The foreground ones (the whale, the dolphins, the abandoned ship) are
+// spread out, each with the sea to itself; the two far ones are small and slow, and cross the whole screen.
+private const val SHIP_FROM = 8f
+private const val SHIP_TO = 30f
+private const val WHALE_AT = 16f
+private const val DOLPHINS_FIRST = 29f
+private const val LIGHT_FROM = 40f
+private const val LIGHT_TO = 56f
+private const val WRECK_FROM = 46f
+private const val WRECK_TO = 60f
+
+/** The dolphins come again this long after the abandoned ship has gone by. */
+private const val DOLPHINS_SECOND = WRECK_TO + 3f
+
+/** How wide the far ship, the far lighthouse and the abandoned ship are, in board units. */
+private const val FAR_SHIP_WIDE = 16f
+private const val LIGHTHOUSE_WIDE = 30f
+private const val WRECK_WIDE = 140f
 // the meadow is left behind for the open sea again, until there are stages to go on to
 internal const val JOURNEY_SECONDS = STAGE_SECONDS + LAND_GONE
 
@@ -39,7 +60,9 @@ private const val OWL_DIP = 19f
 /** How far down (0 to 1) the owl is toward its look at the whale, the rabbits or the deer, [time] seconds into the journey. */
 internal fun owlDip(time: Float): Float {
     val s = time % JOURNEY_SECONDS
-    return if (s >= STAGE_SECONDS) landDip(s - STAGE_SECONDS) else smoothStep(1.9f, 3.1f, s) - smoothStep(4.7f, 6.1f, s)
+    // in the open sea the owl looks down only at the whale
+    val look = s - (WHALE_AT - 1.2f)
+    return if (s >= STAGE_SECONDS) landDip(s - STAGE_SECONDS) else smoothStep(1.9f, 3.1f, look) - smoothStep(4.7f, 6.1f, look)
 }
 
 /** The same, in board units. */
@@ -67,16 +90,24 @@ private const val FULL_HEIGHT = 420f
 internal fun sceneSize(boardHeight: Float): Float = min(1f, boardHeight / FULL_HEIGHT)
 
 /** The sea's drawings in the order they are shown: high only far out, and wherever there is land the gentle two (8 and 9). */
-private val SEA_ORDER = intArrayOf(
-    // the open sea
-    0, 3, 7, 0, 7, 3, 1, 2, 4, 5, 6, 4, 2, 1, 3, 7, 0, 3, 7, 0, 7, 3, 0, 3,
-    // off the coast and along the land: only the gentle two, with no ridges, no breaking waves and nothing over the horizon
-    8, 8, 9, 9, 8, 8, 9, 9, 8, 8, 9, 9, 8, 8, 9, 9, 8, 8, 9, 9, 8, 8, 9, 9,
-)
-private const val SEA_STEP = 2 * STAGE_SECONDS / 48
+private val CALM_SEA = intArrayOf(0, 3, 7, 0, 7, 3)
+private val HIGH_SEA = intArrayOf(1, 2, 4, 5, 6, 4, 2, 1, 3, 7, 0, 3, 7, 0, 7, 3, 0, 3)
 
-/** The first half of the order is the open sea's, the rest goes round off the coast. */
-private const val OPEN_SEA_DRAWINGS = 24
+// the high drawings come only late, after the abandoned ship has gone by; before and after them the sea is calm
+private const val HIGH_FROM_STEP = 108
+private const val OPEN_SEA_DRAWINGS = 130
+private val OPEN_SEA = IntArray(OPEN_SEA_DRAWINGS) { step ->
+    if (step in HIGH_FROM_STEP until HIGH_FROM_STEP + HIGH_SEA.size) HIGH_SEA[step - HIGH_FROM_STEP] else CALM_SEA[step % CALM_SEA.size]
+}
+
+// off the coast and along the land: only the gentle two, with no ridges, no breaking waves and nothing over the horizon
+private val LAND_SEA = intArrayOf(8, 8, 9, 9, 8, 8, 9, 9, 8, 8, 9, 9, 8, 8, 9, 9, 8, 8, 9, 9, 8, 8, 9, 9)
+
+/** The first part of the order is the open sea's, the rest goes round off the coast. */
+private val SEA_ORDER = OPEN_SEA + LAND_SEA
+
+/** How long a drawing of the sea holds, as it always did (the open sea is longer now, but its drawings are not slower). */
+private const val SEA_STEP = 2 * 13f / 48
 
 private fun drawingAt(s: Float): Int = if (s < STAGE_SECONDS) {
     SEA_ORDER[(s / SEA_STEP).toInt() % OPEN_SEA_DRAWINGS]
@@ -141,9 +172,8 @@ internal fun DrawScope.drawJourney(
 ) {
     val shade = if (night) NightShade else null
     val s = if (underWay) time % JOURNEY_SECONDS else 0f
-    // in the first stage, its own time; after it, the time since the second began
+    // in the first stage this is negative; after it, the time since the second began
     val u = s - STAGE_SECONDS
-    val t = if (u < 0f) s else u
     val size = sceneSize(boardHeight)
     val seaUnits = SEA_UNITS * size
     val horizon = boardHeight - HORIZON_UP * seaUnits
@@ -201,8 +231,13 @@ internal fun DrawScope.drawJourney(
 
     if (!underWay) return
     if (u < 0f) {
-        drawDolphins(art, t, size, ::at, shade)
-        drawWhale(art, t, size, ::at, shade)
+        // farthest first: the far ship and the far lighthouse on the horizon, then the visitors, then the abandoned ship
+        drawFarShip(art.shipFar, s, size, boardWidth, ::at, shade)
+        drawLighthouse(art.lighthouse, s, size, boardWidth, ::at, shade)
+        drawDolphins(art, s - DOLPHINS_FIRST + 7.6f, size, ::at, shade)
+        drawDolphins(art, s - DOLPHINS_SECOND + 7.6f, size, ::at, shade)
+        drawWhale(art, s - WHALE_AT + 1.2f, size, ::at, shade)
+        drawWreck(art.wreck, s, size, boardWidth, ::at, shade)
         return
     }
     // farthest first: the boats out on the water, then the rocks, then the land that comes over them all
@@ -217,6 +252,74 @@ internal fun DrawScope.drawJourney(
     // home stands over the land, and has the owl while it is there
     val way = landSpeed(edge - 100f) * (begins + HOME_STOPS - ground)
     if (way < edge + HOME_REACH) drawHome(art, time, h, way, size, boardWidth, boardHeight, flyer, night, shade)
+}
+
+/** What is far away is hazed a third of the way toward the sky's colour. */
+private val HazeShade = ColorFilter.colorMatrix(
+    ColorMatrix(
+        floatArrayOf(
+            0.65f, 0f, 0f, 0f, 52.5f,
+            0f, 0.65f, 0f, 0f, 57.75f,
+            0f, 0f, 0.65f, 0f, 64.75f,
+            0f, 0f, 0f, 1f, 0f,
+        ),
+    ),
+)
+
+/**
+ * Where, across the board, the middle of a thing [width] wide is [s] seconds in, when it comes in over the right edge at [from] and is
+ * off the left edge at [to]: however wide the screen, it crosses all of it in that time.
+ */
+private fun crossing(width: Float, from: Float, to: Float, s: Float, boardWidth: Float, size: Float): Float {
+    val screen = boardWidth / size
+    return 100f + screen / 2f + width / 2f + 2f - (screen + width + 4f) * (s - from) / (to - from)
+}
+
+/** A ship far out on the horizon, small and slow, bobbing a little. */
+private fun DrawScope.drawFarShip(
+    drawing: ImageBitmap,
+    s: Float,
+    size: Float,
+    boardWidth: Float,
+    at: (Float, Float) -> Offset,
+    shade: ColorFilter?,
+) {
+    if (s < SHIP_FROM || s > SHIP_TO) return
+    val units = FAR_SHIP_WIDE * size / drawing.width
+    val water = at(crossing(FAR_SHIP_WIDE, SHIP_FROM, SHIP_TO, s, boardWidth, size), 2.5f + 0.4f * sin(s * 1.1f))
+    picture(drawing, water.x - drawing.width * units / 2f, water.y - drawing.height * units, units, shade ?: HazeShade)
+}
+
+/** A lighthouse on a rock far out on the horizon, going by as slowly as the far ship. */
+private fun DrawScope.drawLighthouse(
+    drawing: ImageBitmap,
+    s: Float,
+    size: Float,
+    boardWidth: Float,
+    at: (Float, Float) -> Offset,
+    shade: ColorFilter?,
+) {
+    if (s < LIGHT_FROM || s > LIGHT_TO) return
+    val units = LIGHTHOUSE_WIDE * size / drawing.width
+    val water = at(crossing(LIGHTHOUSE_WIDE, LIGHT_FROM, LIGHT_TO, s, boardWidth, size), 3.5f)
+    picture(drawing, water.x - drawing.width * units / 2f, water.y - drawing.height * units, units, shade ?: HazeShade)
+}
+
+/** An old ship with nobody aboard, adrift near the screen: it rocks on its four drawings as it goes by. */
+private fun DrawScope.drawWreck(
+    drawings: List<ImageBitmap>,
+    s: Float,
+    size: Float,
+    boardWidth: Float,
+    at: (Float, Float) -> Offset,
+    shade: ColorFilter?,
+) {
+    if (s < WRECK_FROM || s > WRECK_TO) return
+    val drawing = drawings[(s / 0.55f).toInt() % drawings.size]
+    val units = WRECK_WIDE * size / drawing.width
+    val water = at(crossing(WRECK_WIDE, WRECK_FROM, WRECK_TO, s, boardWidth, size), 88f)
+    // the foam at its waterline reaches a little under the water
+    picture(drawing, water.x - drawing.width * units / 2f, water.y - drawing.height * units * 0.97f, units, shade)
 }
 
 /**

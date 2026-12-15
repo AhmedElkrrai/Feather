@@ -73,6 +73,8 @@ private val DOLPHINS = intArrayOf(
     R.drawable.zen_dolphin_1, R.drawable.zen_dolphin_2, R.drawable.zen_dolphin_3,
     R.drawable.zen_dolphin_4, R.drawable.zen_dolphin_5, R.drawable.zen_dolphin_6,
 )
+// an old ship with nobody aboard, adrift, rocking on four drawings; the far ship and the far lighthouse are one drawing each
+private val WRECK = intArrayOf(R.drawable.zen_wreck_1, R.drawable.zen_wreck_2, R.drawable.zen_wreck_3, R.drawable.zen_wreck_4)
 private val ROCKS = intArrayOf(R.drawable.zen_rock_1, R.drawable.zen_rock_2, R.drawable.zen_rock_3)
 private val GULLS = intArrayOf(
     R.drawable.zen_gull_1, R.drawable.zen_gull_2, R.drawable.zen_gull_3, R.drawable.zen_gull_4,
@@ -187,7 +189,12 @@ private fun ids(vararg ids: Int) = ids
 
 /** When each picture is first drawn; the stretches of meadow that come round again and again are wanted all along. */
 private val NEEDED = listOf(
-    Needed(-STAGE_SECONDS, WHALE + DOLPHINS + ROCKS + GULLS + SAILBOAT_PICTURES + FISHING_PICTURES, until = 5f),
+    Needed(
+        -STAGE_SECONDS,
+        WHALE + DOLPHINS + WRECK + ids(R.drawable.zen_ship_far, R.drawable.zen_lighthouse_far) + ROCKS + GULLS +
+            SAILBOAT_PICTURES + FISHING_PICTURES,
+        until = 5f,
+    ),
     Needed(0f, ids(R.drawable.zen_mountains)),
     Needed(LAND_ENTERS, ids(LAND_PICTURES[0], SHORE_PICTURES[0], SHORE_PICTURES[2])),
     Needed(16f, RABBIT + SPARROW, until = 22f),
@@ -232,6 +239,9 @@ internal class JourneyArt(resources: Resources) {
     val sea = many(SEA)
     val mountains: ImageBitmap get() = store.get(R.drawable.zen_mountains)
     val whale = many(WHALE)
+    val wreck = many(WRECK)
+    val shipFar: ImageBitmap get() = store.get(R.drawable.zen_ship_far)
+    val lighthouse: ImageBitmap get() = store.get(R.drawable.zen_lighthouse_far)
     val dolphins = many(DOLPHINS)
     val rocks = many(ROCKS)
     val gulls = many(GULLS)
