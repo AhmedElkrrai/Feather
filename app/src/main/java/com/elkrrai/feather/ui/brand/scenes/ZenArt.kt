@@ -90,8 +90,8 @@ private val LAND_PICTURES = intArrayOf(
 /** Which of [LAND_PICTURES] each stretch of the land is, in the order they go by. */
 internal val LAND_ORDER = intArrayOf(0, 1, 2, 3, 4, 5, 4, 3, 1, 4, 5, 4, 5, 4, 3, 1, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 6)
 
-// the shore's foam, laid over the coast and over the far coast: the water drawn back down the beach
-private val SHORE_PICTURES = intArrayOf(R.drawable.zen_land_coast_ebb, R.drawable.zen_land_leave_ebb)
+// the shore's foam, laid over the coast and over the far coast: the foam slid forward over the wet sand
+private val SHORE_PICTURES = intArrayOf(R.drawable.zen_land_coast_wash, R.drawable.zen_land_leave_wash)
 
 // oak, birch, pine, blossom
 private val TREE_PICTURES = intArrayOf(
