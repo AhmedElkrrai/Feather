@@ -52,6 +52,9 @@ private val RabbitFeet = Offset(107.1f, 205.8f)
 private const val SPARROW_UNITS = 0.14f
 internal val SparrowPlace = Offset(91f, 118f)
 
+/** How far the shallows reach out past the coast's picture, in the picture's pixels (see art/zen/shore_shallows.py). */
+private const val SHORE_PAD = 400f
+
 /** How long the shore's foam takes to go round: it holds, melts quickly into the other drawing, holds, and melts back (as the sea does). */
 private const val SHORE_SECONDS = 4f
 
@@ -103,9 +106,12 @@ internal fun DrawScope.drawLand(
         if (left < edge && left + wide > 100f - halfWidth - HOME_PAN) {
             val x = at(left, 0f).x
             val y = horizon - LAND_HORIZON * units * size
+            val shore = when (LAND_ORDER[index]) { 0 -> 0; 6 -> 1; else -> -1 }
+            // the sea's waves flatten out in calm shallows before they reach the sand, and do not stop dead at the foam
+            // (the coast's band reaches to the left of its picture, the far coast's to the right)
+            if (shore >= 0) picture(art.shore[2 + shore], if (shore == 0) x - SHORE_PAD * units * size else x, y, units * size, shade)
             picture(art.land[index], x, y, units * size, shade)
             // the foam moves: it slides forward over the wet sand and back, each held, melting quickly between (a slow fade shows two sets)
-            val shore = when (LAND_ORDER[index]) { 0 -> 0; 6 -> 1; else -> -1 }
             if (shore >= 0) picture(art.shore[shore], x, y, units * size, shade, alpha = shoreMelt(time))
         }
     }
