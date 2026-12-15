@@ -62,8 +62,8 @@ private class Pictures(private val store: ArtStore, private val ids: IntArray) :
 private val SEA = intArrayOf(
     R.drawable.zen_sea_1, R.drawable.zen_sea_2, R.drawable.zen_sea_3, R.drawable.zen_sea_4,
     R.drawable.zen_sea_5, R.drawable.zen_sea_6, R.drawable.zen_sea_7, R.drawable.zen_sea_8,
-    // the gentle sea beside the coast: a low swell that grows, passes and settles, round and round
-    R.drawable.zen_sea_calm_1, R.drawable.zen_sea_calm_2, R.drawable.zen_sea_calm_3, R.drawable.zen_sea_calm_4,
+    // the gentle sea beside the coast: thin foam lying flat on the water, spread out and then settling; no ridges, no crests
+    R.drawable.zen_sea_calm_1, R.drawable.zen_sea_calm_2,
 )
 private val WHALE = intArrayOf(
     R.drawable.zen_whale_1, R.drawable.zen_whale_2, R.drawable.zen_whale_3, R.drawable.zen_whale_4,

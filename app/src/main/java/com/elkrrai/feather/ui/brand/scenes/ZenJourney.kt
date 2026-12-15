@@ -66,12 +66,12 @@ private const val FULL_HEIGHT = 420f
 /** How much smaller than usual everything on the sea is drawn on a board [boardHeight] units tall. */
 internal fun sceneSize(boardHeight: Float): Float = min(1f, boardHeight / FULL_HEIGHT)
 
-/** The sea's drawings in the order they are shown: high only far out, and wherever there is land the gentle four (8 to 11). */
+/** The sea's drawings in the order they are shown: high only far out, and wherever there is land the gentle two (8 and 9). */
 private val SEA_ORDER = intArrayOf(
     // the open sea
     0, 3, 7, 0, 7, 3, 1, 2, 4, 5, 6, 4, 2, 1, 3, 7, 0, 3, 7, 0, 7, 3, 0, 3,
-    // off the coast and along the land: only the gentle four, with no breaking waves and nothing over the horizon
-    8, 9, 10, 11, 8, 9, 10, 11, 8, 9, 10, 11, 8, 9, 10, 11, 8, 9, 10, 11, 8, 9, 10, 11,
+    // off the coast and along the land: only the gentle two, with no ridges, no breaking waves and nothing over the horizon
+    8, 8, 9, 9, 8, 8, 9, 9, 8, 8, 9, 9, 8, 8, 9, 9, 8, 8, 9, 9, 8, 8, 9, 9,
 )
 private const val SEA_STEP = 2 * STAGE_SECONDS / 48
 
