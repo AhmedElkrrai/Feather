@@ -255,7 +255,7 @@ fun TaskRow(
                     }
                     .padding(start = Space.x1, end = 14.dp)
                 // in Overdue the card is tall enough for the ring and the button under it
-                .heightIn(min = if (onMoveToToday != null) 100.dp else 0.dp),
+                .heightIn(min = if (onMoveToToday != null) 112.dp else 0.dp),
                 verticalAlignment = Alignment.Top,
             ) {
                 // The ring is named after its task (and its priority), so it is not just "checkbox" in a list of them.
